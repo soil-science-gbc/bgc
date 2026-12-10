@@ -1,0 +1,174 @@
+rules_version = '2';
+// BGC Soil Science — Firestore Security Rules (v2)
+// Deploy: Firebase Console → Firestore Database → Rules → paste this file → Publish.
+// Test first with the Rules Playground or the Firebase emulator. Rules are not part of the website files.
+// Note: a time-based rule (publishAt) cannot be used on list queries, so scheduled posts are hidden only in the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function approved() { return verified() && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)); }
+    function opt(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    function parentPublished(nid) { return get(/databases/$(database)/documents/notices/$(nid)).data.status == 'published'; }
+
+    function okPerson(d) {
+      return d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+        && d.roll is string && d.roll.size() >= 1 && d.roll.size() <= 20
+        && d.year in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
+        && d.session in ['2020-2021','2021-2022','2022-2023','2023-2024','2024-2025','2025-2026','2026-2027'];
+    }
+
+    function okPhone(d) {
+      return 'phone' in d && d.phone is string && d.phone.matches('^([+]?88)?01[3-9][0-9]{8}$');
+    }
+
+    function okPoll(d) {
+      return d.keys().hasOnly(['question','options','open','createdAt'])
+        && d.keys().hasAll(['question','options','open','createdAt'])
+        && d.question is string && d.question.size() >= 1 && d.question.size() <= 200
+        && d.options is list && d.options.size() >= 2 && d.options.size() <= 6
+        && d.open is bool;
+    }
+
+    function okNotice(d) {
+      return d.keys().hasOnly(['category','title','description','noticeDate','attachmentUrl','subject','department','classYear','issuedDate','deadline','teacher','examTime','authorUid','authorName','status','createdAt','pinned','publishAt'])
+        && d.keys().hasAll(['category','title','description','authorUid','authorName','status','createdAt'])
+        && d.category in ['Notice','Assignment','Exam','Resource']
+        && d.status in ['pending','published','rejected']
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 150
+        && d.description is string && d.description.size() >= 1 && d.description.size() <= 5000
+        && d.authorUid is string && d.authorName is string && d.authorName.size() <= 80
+        && opt(d,'noticeDate',20) && opt(d,'issuedDate',20) && opt(d,'deadline',20)
+        && opt(d,'subject',100) && opt(d,'department',60) && opt(d,'classYear',40)
+        && opt(d,'teacher',80) && opt(d,'examTime',40)
+        && (!('pinned' in d) || d.pinned is bool)
+        && (!('publishAt' in d) || d.publishAt is number)
+        && (!('attachmentUrl' in d) || (d.attachmentUrl is string && d.attachmentUrl.size() <= 500 && d.attachmentUrl.matches('https?://.*')));
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','email','createdAt','phone'])
+        && request.resource.data.keys().hasAll(['name','roll','year','session','email','createdAt','phone'])
+        && okPerson(request.resource.data) && okPhone(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','email','createdAt','phone'])
+        && okPerson(request.resource.data) && okPhone(request.resource.data)
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if isAdmin() || approved();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name','roll','year','session'])
+        && request.resource.data.keys().hasAll(['name','roll','year','session'])
+        && okPerson(request.resource.data);
+      allow update: if (isAdmin() || (verified() && request.auth.uid == uid))
+        && request.resource.data.keys().hasOnly(['name','roll','year','session'])
+        && request.resource.data.keys().hasAll(['name','roll','year','session'])
+        && okPerson(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /notices/{id} {
+      allow read: if resource.data.status == 'published'
+        || (signedIn() && resource.data.authorUid == request.auth.uid)
+        || isAdmin();
+      // Only approved students can submit, and a submission always starts as pending.
+      allow create: if approved() && okNotice(request.resource.data)
+        && request.resource.data.status == 'pending'
+        && !('pinned' in request.resource.data)
+        && !('publishAt' in request.resource.data)
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
+      allow update: if (isAdmin() && okNotice(request.resource.data)
+          && request.resource.data.authorUid == resource.data.authorUid
+          && request.resource.data.createdAt == resource.data.createdAt)
+        || (signedIn() && resource.data.authorUid == request.auth.uid
+          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
+          && okNotice(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.authorUid == request.auth.uid);
+
+      // Views, reactions and comments are allowed only on published notices.
+      match /views/{uid} {
+        allow read: if isAdmin();
+        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow delete: if isAdmin();
+      }
+
+      match /reactions/{uid} {
+        allow read: if approved() || isAdmin();
+        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
+          && request.resource.data.keys().hasOnly(['type','at'])
+          && request.resource.data.type in ['like','love','thanks']
+          && request.resource.data.at == request.time;
+        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      }
+
+      match /comments/{cid} {
+        allow read: if approved() || isAdmin();
+        allow create: if approved() && parentPublished(id)
+          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
+      }
+    }
+
+    match /settings/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && id == 'announcement'
+        && request.resource.data.keys().hasOnly(['text','updatedAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 200;
+      allow delete: if isAdmin();
+    }
+
+    match /routines/{y} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
+        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
+        && request.resource.data.rows is list
+        && request.resource.data.rows.size() <= 80;
+    }
+
+    match /polls/{pid} {
+      allow read: if approved() || isAdmin();
+      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+      match /votes/{uid} {
+        allow read: if approved() || isAdmin();
+        allow create: if approved() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['choice'])
+          && request.resource.data.choice is int
+          && request.resource.data.choice >= 0
+          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
+          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}
