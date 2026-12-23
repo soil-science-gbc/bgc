@@ -300,7 +300,7 @@ document.addEventListener("click",e=>{
  if(o){menu(false);const k=o.dataset.open;
   if((k=="post"||k=="prd"||k=="mine")&&!prof){toast("Your profile could not be loaded. Log out, log in again, and make sure your email is verified.");return}
   if(k=="prd"){const f=$("mf").elements;f.n.value=prof.name;f.r.value=prof.roll;f.y.value=prof.year;f.s.value=prof.session;f.ph.value="";getDoc(doc(db,"users",me.uid)).then(d=>{if(d.exists())f.ph.value=d.data().phone||""}).catch(()=>{})}
-  if(k=="mine")loadMine();$(k).showModal()}
+  if(k=="mine")loadMine();if(k=="reg"&&$("login").open)$("login").close();$(k).showModal()}
  if(e.target.closest("[data-close]"))e.target.closest("dialog").close();
  if(e.target.tagName=="DIALOG")e.target.close();
  if(e.target.closest("nav a"))menu(false)});
