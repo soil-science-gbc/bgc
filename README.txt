@@ -1,36 +1,32 @@
-GBC Soil Science — Student Notice Board (v5)
-==============================================
+GBC Soil Science — Student Notice Board
+=========================================
 
-WEBSITE FILES (upload to the ROOT of the GitHub Pages repository, replacing old ones)
+Live website: https://soil-science-gbc.pages.dev/
+GitHub repository: https://github.com/soil-science-gbc/bgc
+
+Website files (Cloudflare Pages root):
 - index.html
 - style.css
 - script.js
 - sw.js
 - manifest.webmanifest
 - logo.png, icon-192.png, icon-512.png
-- admin.jpg (optional): the admin photo, square, placed next to index.html
 
-SECURITY RULES (NOT uploaded to GitHub Pages; deploy in Firebase)
-- firestore.rules
-  Firebase Console → Firestore Database → Rules → paste the whole file → Publish.
-  Test in the Rules Playground or the Firebase emulator before publishing.
+Firebase security files:
+- firestore.rules — publish separately in Firebase Console → Firestore Database → Rules.
+- storage.rules — publish separately in Firebase Console → Storage → Rules.
 
-AFTER UPLOADING
-1. Wait for GitHub Pages to finish deploying.
-2. Open the site and do a hard refresh (on a phone: close the tab and reopen it).
-3. The files are loaded with ?v=5 and the service worker cache is named gbc-v4.
+Deployment:
+- Cloudflare Pages deploys from the main branch.
+- The site uses versioned CSS/JS assets and a versioned service-worker cache.
+- Verify the production deployment before testing a release.
 
-QUICK TEST CHECKLIST
-[ ] Admin panel → Posts → Pending → "Approve" on one notice works (it did not before).
-[ ] Admin panel → Students → "Approve" on a waiting student works.
-[ ] Search and filters update smoothly; the subject dropdown filters notices.
-[ ] "Share" opens a link that goes straight to the notice.
-[ ] Comments and reactions work for approved students only.
-[ ] Routine page and "Upcoming deadlines & exams" box show correctly.
-[ ] Bangla / English toggle works; Bangla is the default.
+Important behaviour:
+- Public notices are visible without login; posting requires an approved, verified student account.
+- Student directory and polls are visible to approved students and admins.
+- Routine and announcement data are read from Firestore.
+- User choices and offline cache data are stored on the current device.
 
-NOTES
-- Firebase web config in script.js is public by design. Real security comes from firestore.rules.
-- Saved notices, done marks and the language/theme choice are stored only on this device.
-- Notices are scheduled by admin using "Publish at". Hiding them until that time is done in the app only.
-  A full scheduled publish needs a Cloud Function (Blaze plan).
+Security:
+- Firebase web configuration in script.js is public client configuration, not a secret.
+- Firestore and Storage security rules enforce access. Never rely on hidden buttons or frontend checks for security.

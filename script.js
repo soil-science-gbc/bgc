@@ -101,6 +101,7 @@ setTheme(["light","dark","system"].includes(st)?st:"system");
 let HASPOLL=false,PG="",FS=1,DIP=null,LAST=0,DONE=new Set(),RX={},MYRX="",CM=[],REPLY=null,CURN=null,SEEN=[];try{DONE=new Set(JSON.parse(localStorage.getItem("bgc-done")||"[]"));SEEN=JSON.parse(localStorage.getItem("bgc-seen")||"[]")}catch(e){}try{FS=+localStorage.getItem("bgc-fs")||1;LAST=+localStorage.getItem("bgc-last")||0}catch(e){}
 let LG="bn";try{LG=localStorage.getItem("bgc-lang")||"bn"}catch(e){}
 let AUTH_READY=false,PUB_ERROR="";let me=null,prof=null,adm=false,PUB=[],ALL=[],cat="All";
+let RR=[],RY="1st Year",RD="Saturday";
 
 function extras(p){const L=[["Subject",p.subject],["Teacher",p.teacher],["Department",p.department],["Class",p.classYear],["Issued",p.issuedDate],["Deadline",p.deadline],["Time",p.examTime]].filter(x=>x[1]).map(x=>x[0]+": "+esc(x[1]));
  let h=L.length?'<div class="meta">'+L.join(" · ")+"</div>":"";
@@ -250,7 +251,6 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
  try{await addDoc(collection(db,"notices"),d);pf.reset();sync();m.textContent="";$("post").close();toast("Submitted! It will appear after admin approval.");burst()}catch(x){m.textContent=err(x),shake(m)}};
 
 // admin panel
-let RR=[],RY="1st Year",RD="Saturday";
 const iso=p=>p.noticeDate||isoDay(p);
 function drawAdmin(){
  const s=String($("afs").value||"all").toLowerCase(),c=String($("afc").value||"All"),q=String($("afq").value||"").trim().toLowerCase(),dt=$("afd").value;
@@ -289,7 +289,7 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
  if(a=="rsave"){await saveRou("Routine saved.");return}
  if(a=="asave"||a=="aclear"){const viewTicket=ADMIN_VIEW_TOKEN;try{await setDoc(doc(db,"settings","announcement"),{text:a=="asave"?$("at").value.trim().slice(0,200):"",updatedAt:serverTimestamp()});toast("Announcement saved.");loadAnn();if(a=="aclear"&&isCurrentAdminView("announcement",viewTicket)&&$("at"))$("at").value=""}catch(x){toast(err(x))}return}
  if(a=="pin"){try{await updateDoc(doc(db,"notices",id),{pinned:b.dataset.o!="1"});await loadAll();loadPub()}catch(x){toast(err(x))}return}
- if(a=="approveall"){const P=ALL.filter(x=>x.status=="pending").slice(0,400);if(!P.length||!confirm("Approve all "+P.length+" pending posts?"))return;
+ if(a=="approveall"){const P=ALL.filter(x=>String(x.status||"pending").trim().toLowerCase()=="pending").slice(0,400);if(!P.length||!confirm("Approve all "+P.length+" pending posts?"))return;
   try{const wb=writeBatch(db);P.forEach(x=>wb.update(doc(db,"notices",x.id),{status:"published"}));await wb.commit();await loadAll();loadPub();toast("Approved "+P.length+" posts.")}catch(x){toast(err(x))}return}
  if(a=="pcreate"){const q=$("pq").value.trim(),o=$("po").value.split("\n").map(x=>x.trim().slice(0,100)).filter(Boolean);
   if(!q||o.length<2||o.length>6){toast("Add a question and 2 to 6 options.");return}
@@ -447,7 +447,7 @@ function applyLang(){document.documentElement.lang=LG;
  $("lgEN").classList.toggle("on",LG=="en");$("lgBN").classList.toggle("on",LG=="bn");render();renderUpcoming();renderDashboard();renderExamCountdown();walk(document.body);document.querySelectorAll("nav [data-t]").forEach(e=>{e.title=e.textContent})}
 const setLang=l=>{LG=l;try{localStorage.setItem("bgc-lang",l)}catch(e){}applyLang()};
 $("lgEN").onclick=()=>setLang("en");$("lgBN").onclick=()=>setLang("bn");
-function updateSettingsLabels(){const bn=LG==="bn";$("settingsTitle").textContent=bn?"সেটিংস":"Settings";$("themeLabel").textContent=bn?"থিম":"Appearance";$("themeHint").textContent=bn?"লাইট, ডার্ক অথবা ডিভাইসের থিম অনুসরণ করুন।":"Choose light, dark or follow your device.";$("lightText").textContent=bn?"লাইট":"Light";$("darkText").textContent=bn?"ডার্ক":"Dark";$("systemText").textContent=bn?"সিস্টেম":"System";$("languageLabel").textContent=bn?"ভাষা":"Language";$("textSizeLabel").textContent=bn?"লেখার আকার":"Text size";$("settingsFoot").textContent=bn?"আপনার পছন্দ এই ডিভাইসে সংরক্ষিত থাকবে।":"Your choices are saved on this device.";if($("apkLabel"))$("apkLabel").textContent=bn?"অ্যান্ড্রয়েড অ্যাপ":"Android App";if($("apkHint"))$("apkHint").textContent=bn?"নেটিভ Android অ্যাপ ডাউনলোড করুন।":"Download the native Android application.";if($("apkText"))$("apkText").textContent=bn?"Android APK ডাউনলোড":"Download Android APK";$("settingsTabLabel").textContent=bn?"আরও":"More";$("settingsEN").classList.toggle("active",!bn);$("settingsBN").classList.toggle("active",bn)}
+function updateSettingsLabels(){const bn=LG==="bn";$("settingsTitle").textContent=bn?"সেটিংস":"Settings";$("themeLabel").textContent=bn?"থিম":"Appearance";$("themeHint").textContent=bn?"লাইট, ডার্ক অথবা ডিভাইসের থিম অনুসরণ করুন।":"Choose light, dark or follow your device.";$("lightText").textContent=bn?"লাইট":"Light";$("darkText").textContent=bn?"ডার্ক":"Dark";$("systemText").textContent=bn?"সিস্টেম":"System";$("languageLabel").textContent=bn?"ভাষা":"Language";$("textSizeLabel").textContent=bn?"লেখার আকার":"Text size";$("settingsFoot").textContent=bn?"আপনার পছন্দ এই ডিভাইসে সংরক্ষিত থাকবে।":"Your choices are saved on this device.";if($("apkLabel"))$("apkLabel").textContent=bn?"অ্যান্ড্রয়েড অ্যাপ":"Android App";if($("apkHint"))$("apkHint").textContent=bn?"নেটিভ Android অ্যাপ ডাউনলোড করুন।":"Download the native Android application.";if($("apkText"))$("apkText").textContent=bn?"Android APK ডাউনলোড":"Download Android APK";if($("settingsTabLabel"))$("settingsTabLabel").textContent=bn?"আরও":"More";$("settingsEN").classList.toggle("active",!bn);$("settingsBN").classList.toggle("active",bn)}
 $("settingsOpen").onclick=()=>{$("settings").showModal();updateSettingsLabels();updateNoticeAlertUI()};
 function updateNoticeAlertUI(){const on=localStorage.getItem("gbc-notice-alerts")==="1",permission=("Notification" in window)?Notification.permission:"unsupported";$("noticeAlertToggle").textContent=on?(LG==="bn"?"নোটিস অ্যালার্ট বন্ধ করুন":"Disable notice alerts"):(LG==="bn"?"নোটিস অ্যালার্ট চালু করুন":"Enable notice alerts");$("noticeAlertStatus").textContent=permission==="granted"?(LG==="bn"?"সাইট খোলা থাকলে নতুন নোটিসের অ্যালার্ট পাবেন।":"You will be alerted about new notices while the site is open."):(permission==="denied"?(LG==="bn"?"ব্রাউজার সেটিংসে নোটিফিকেশন অনুমতি চালু করুন।":"Enable notifications in your browser settings."):(LG==="bn"?"এটি চালু করলে নোটিফিকেশন অনুমতি চাইবে।":"This will ask for notification permission."))}
 $("noticeAlertToggle").onclick=async()=>{if(localStorage.getItem("gbc-notice-alerts")==="1"){localStorage.removeItem("gbc-notice-alerts");updateNoticeAlertUI();return}if(!("Notification" in window)){toast(LG==="bn"?"এই ব্রাউজারে নোটিফিকেশন নেই":"Notifications are not supported in this browser");return}const p=await Notification.requestPermission();if(p==="granted"){localStorage.setItem("gbc-notice-alerts","1");toast(LG==="bn"?"নোটিস অ্যালার্ট চালু হয়েছে":"Notice alerts enabled")}else toast(LG==="bn"?"নোটিফিকেশন অনুমতি পাওয়া যায়নি":"Notification permission was not granted");updateNoticeAlertUI()};
@@ -559,10 +559,10 @@ function drawRou(){const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","
 $("alist").onchange=e=>{if(e.target.id=="rry")adminRou(e.target.value)};
 // Routine and Announcement are handled by the capture listener below.
 
-function newBadge(){const n=LAST?PUB.filter(p=>p.category!="Resource"&&secs(p)*1000>LAST).length:0,b=$("nb");b.hidden=!n;b.textContent=n>9?"9+":n}
+function newBadge(){const b=$("nb");if(!b)return;const n=LAST?PUB.filter(p=>p.category!="Resource"&&secs(p)*1000>LAST).length:0;b.hidden=!n;b.textContent=n>9?"9+":n}
 const saveLast=()=>{try{localStorage.setItem("bgc-last",Date.now())}catch(e){}};
 addEventListener("pagehide",saveLast);document.addEventListener("visibilitychange",()=>{if(document.hidden)saveLast()});if(!LAST)saveLast();
-{const a=document.querySelector('.tabbar a[href="#board"]');if(a)a.addEventListener("click",()=>{$("nb").hidden=true})}
+{const a=document.querySelector('.tabbar a[href="#/notices"]');if(a)a.addEventListener("click",()=>{if($("nb"))$("nb").hidden=true})}
 
 function setFS(v){FS=Math.max(.85,Math.min(1.4,v));document.documentElement.style.setProperty("--fs",FS);try{localStorage.setItem("bgc-fs",FS)}catch(e){}}
 $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);

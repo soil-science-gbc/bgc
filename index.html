@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body class="no-polls">
 <div id="splash"><img src="logo.png" alt=""></div>
@@ -26,7 +26,7 @@
 <a class="brand" href="#top"><img src="logo.png" alt="Government Barishal College logo"><span>Soil Science</span></a>
 <div class="lg"><button id="lgEN">EN</button><button id="lgBN">বাং</button></div>
 <button class="btn burger" id="bg" aria-label="Menu" data-ic="menu"></button>
-<nav id="nav"><button class="btn" id="settingsOpen" type="button" data-ic="settings">Settings</button>
+<nav id="nav"><button class="btn" id="settingsOpen" type="button" data-ic="settings"><span id="settingsTabLabel">Settings</span></button>
 <a href="#/students" data-t="nStu" data-ic="users">Students</a><a class="btn" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/GBC-Soil-Science.apk" data-ic="down">Android APK</a>
 <button class="btn" data-open="adm" data-t="nAdm" data-ic="user">Admin Info</button>
 <a class="btn" href="https://m.me/j/AbYNxrHn5dzL3oXn/?send_source=gc%3Acopy_invite_link_t" target="_blank" rel="noopener" data-t="nGrp" data-ic="chat">Notice Group</a>
@@ -160,7 +160,7 @@
 <input id="afd" type="date" aria-label="Date"><input id="afq" type="search" placeholder="Search…"></div>
 <div id="alist" class="grid" style="grid-template-columns:1fr"></div></dialog>
 
-<div class="tabbar" role="navigation" aria-label="Quick navigation"><a href="#top" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t="tHome">Home</span></a><a href="#/notices" data-tab="notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span data-t="tNot">Notice</span></a><a href="#/students" data-tab="students"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/></svg><span data-t="tStu">Students</span></a><a href="#/routine" data-tab="routine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="nRou">Routine</span></a><button class="out" data-open="login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tLog">Log in</span></button><button class="apr" data-open="prd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tPrf">Profile</span></button></div>
+<div class="tabbar" role="navigation" aria-label="Quick navigation"><a href="#top" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t="tHome">Home</span></a><a href="#/notices" data-tab="notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span data-t="tNot">Notice</span><span id="nb" class="nav-badge" hidden></span></a><a href="#/students" data-tab="students"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/></svg><span data-t="tStu">Students</span></a><a href="#/routine" data-tab="routine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="nRou">Routine</span></a><button class="out" data-open="login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tLog">Log in</span></button><button class="apr" data-open="prd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tPrf">Profile</span></button></div>
 
 <dialog id="settings" class="settings-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2 id="settingsTitle">Settings</h2>
@@ -173,6 +173,6 @@
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
 <div id="toast" role="status"></div>
 
-<script type="module" src="script.js?v=18"></script>
+<script type="module" src="script.js?v=19"></script>
 </body>
 </html>
