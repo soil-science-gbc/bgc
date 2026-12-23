@@ -11,7 +11,7 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function approved() { return verified() && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)); }
     function opt(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
-    function parentPublished(nid) { return get(/databases/$(database)/documents/notices/$(nid)).data.status == 'published'; }
+    function parentPublished(nid) { return get(/databases/$(database)/documents/notices/$(nid)).data.status in ['published', 'Published', 'PUBLISHED']; }
 
     function okPerson(d) {
       return d.name is string && d.name.size() >= 2 && d.name.size() <= 80
@@ -36,7 +36,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['category','title','description','noticeDate','attachmentUrl','subject','department','classYear','issuedDate','deadline','teacher','examTime','authorUid','authorName','status','createdAt','pinned','publishAt'])
         && d.keys().hasAll(['category','title','description','authorUid','authorName','status','createdAt'])
         && d.category in ['Notice','Assignment','Exam','Resource']
-        && d.status in ['pending','published','rejected']
+        && d.status in ['pending','published','Published','PUBLISHED','rejected']
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 150
         && d.description is string && d.description.size() >= 1 && d.description.size() <= 5000
         && d.authorUid is string && d.authorName is string && d.authorName.size() <= 80
@@ -83,7 +83,7 @@ service cloud.firestore {
     }
 
     match /notices/{id} {
-      allow read: if resource.data.status == 'published'
+      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
         || (signedIn() && resource.data.authorUid == request.auth.uid)
         || isAdmin();
       // Only approved students can submit, and a submission always starts as pending.

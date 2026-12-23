@@ -127,21 +127,30 @@ function publishTimeVisible(v){
  else if(typeof v==="string")t=Date.parse(v);
  return !Number.isFinite(t)||t<=Date.now();
 }
+const PUBLISHED_STATUSES=["published","Published","PUBLISHED"];
+let PUB_LOAD=0;
 async function loadPub(){
- const oldIds=new Set(PUB.map(p=>p.id));
+ const ticket=++PUB_LOAD,oldIds=new Set(PUB.map(p=>p.id));
  try{
-  const snap=adm?await getDocs(collection(db,"notices")):await getDocs(query(collection(db,"notices"),where("status","==","published")));
+  let snap;
+  if(adm)snap=await getDocs(collection(db,"notices"));
+  else{
+   try{snap=await getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES)))}
+   catch(queryError){snap=await getDocs(query(collection(db,"notices"),where("status","==","published")))}
+  }
+  if(ticket!==PUB_LOAD)return;
   const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
   PUB=rows.filter(p=>String(p.status||"").trim().toLowerCase()==="published"&&publishTimeVisible(p.publishAt));
-  PUB_ERROR="";
-  cacheSet("published",storePosts(PUB));
+  PUB_ERROR="";cacheSet("published",storePosts(PUB));
   if(NOTICE_BOOTSTRAPPED)notifyNewNotices(PUB.filter(p=>!oldIds.has(p.id)));
   NOTICE_BOOTSTRAPPED=true;
  }catch(e){
+  if(ticket!==PUB_LOAD)return;
   const saved=cacheGet("published");
   if(saved){PUB=revivePosts(saved);PUB_ERROR=""}else{PUB=[];PUB_ERROR=err(e)}
   if(navigator.onLine)toast(err(e));else toast(L("off"));
  }
+ if(ticket!==PUB_LOAD)return;
  fillSubj();render();renderUpcoming();renderDashboard();renderExamCountdown();stats();newBadge();openDeep()
 }
 let DEEP=false;
@@ -246,24 +255,38 @@ function drawAdmin(){
  const s=String($("afs").value||"all").toLowerCase(),c=String($("afc").value||"All"),q=String($("afq").value||"").trim().toLowerCase(),dt=$("afd").value;
  const r=ALL.filter(p=>{const st=String(p.status||"pending").trim().toLowerCase(),cat=String(p.category||"Notice");return (s==="all"||st===s)&&(c==="All"||cat===c)&&(!dt||p.noticeDate===dt||isoDay(p)===dt)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().includes(q))}).sort(byNew);
  $("alist").innerHTML=summary()+'<div class="meta" style="margin:8px 2px">Showing '+r.length+' of '+ALL.length+' posts</div>'+(r.length?r.map(p=>{const st=String(p.status||"pending").trim().toLowerCase(),cat=String(p.category||"Notice");return '<div class="card"><div class="row"><span class="tag '+esc(cat)+'">'+esc(cat)+'</span><span class="tag">'+esc(st)+'</span></div><h3>'+esc(p.title)+'</h3><p>'+esc(p.description)+'</p>'+extras(p)+'<div class="meta">By '+esc(p.authorName)+" · "+esc(fd(p))+(p.publishAt&&p.publishAt>Date.now()?" · Scheduled "+esc(new Date(p.publishAt).toLocaleString()):"")+'</div><div class="acts">'+(st==="pending"?'<input type="datetime-local" class="pa" data-pa="'+p.id+'" title="Publish at (optional)">':"")+'<button class="btn pri" data-act="approve" data-id="'+p.id+'">Approve</button><button class="btn" data-act="reject" data-id="'+p.id+'">Reject</button>'+(st==="published"?'<button class="btn" data-act="pin" data-o="'+(p.pinned?1:0)+'" data-id="'+p.id+'">'+(p.pinned?"Unpin":"Pin")+'</button>':"")+'<button class="btn" data-act="edit" data-id="'+p.id+'">Edit</button><button class="btn" data-act="del" data-id="'+p.id+'">Delete</button></div></div>'}).join(""):'<div class="empty">Nothing here. Check that the selected filters are set to All.</div>')}
+let ADMIN_VIEW="posts",ADMIN_VIEW_TOKEN=0;
+const beginAdminView=view=>{ADMIN_VIEW=view;return ++ADMIN_VIEW_TOKEN};
+const isCurrentAdminView=(view,ticket)=>ADMIN_VIEW===view&&ADMIN_VIEW_TOKEN===ticket;
 async function loadAll(){
+ const ticket=beginAdminView("posts");
  $("afs").value="all";$("afc").value="All";$("afd").value="";$("afq").value="";
  $("alist").innerHTML='<div class="empty">Loading all notices from Firebase…</div>';
- try{const snap=await getDocs(collection(db,"notices"));ALL=snap.docs.map(d=>Object.assign({id:d.id},d.data()));drawAdmin()}
- catch(x){$("alist").innerHTML='<div class="empty">Could not load notices: '+esc(err(x))+'</div>'}
+ try{const snap=await getDocs(collection(db,"notices"));if(!isCurrentAdminView("posts",ticket))return;ALL=snap.docs.map(d=>Object.assign({id:d.id},d.data()));drawAdmin()}
+ catch(x){if(isCurrentAdminView("posts",ticket))$("alist").innerHTML='<div class="empty">Could not load notices: '+esc(err(x))+'</div>'}
 }
 ["afs","afc","afd","afq"].forEach(i=>{$(i).oninput=drawAdmin});
 $("aposts").onclick=loadAll;
 let SU=[];
-$("astu").onclick=async()=>{try{const [s,p]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles"))]);const ok=new Set(p.docs.map(d=>d.id));
- SU=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>x.name.localeCompare(y.name));
- $("alist").innerHTML=SU.map(u=>{const v=ok.has(u.id);return '<div class="card"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(v?"Approved":"Waiting")+'</span></div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(v?'<button class="btn" data-act="unapprove" data-id="'+u.id+'">Remove from list</button>':'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button><button class="btn" data-act="deluser" data-id="'+u.id+'">Delete record</button>')+"</div></div>"}).join("")||'<div class="empty">No students.</div>'}catch(x){toast(err(x))}};
+$("astu").onclick=async()=>{
+ const ticket=beginAdminView("students");
+ try{
+  const [users,profiles]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles"))]);
+  if(!isCurrentAdminView("students",ticket))return;
+  const ok=new Set(profiles.docs.map(d=>d.id));
+  SU=users.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
+  $("alist").innerHTML=SU.map(u=>{
+   const approved=ok.has(u.id);
+   return '<div class="card"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(approved?"Approved":"Waiting")+'</span></div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(approved?'<button class="btn" data-act="unapprove" data-id="'+u.id+'">Remove from list</button>':'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button><button class="btn" data-act="deluser" data-id="'+u.id+'">Delete record</button>')+"</div></div>"
+  }).join("")||'<div class="empty">No students.</div>';
+ }catch(x){if(isCurrentAdminView("students",ticket))toast(err(x))}
+};
 $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act,p=ALL.find(x=>x.id==id);
  if(a=="radd"){const v=k=>$(k).value.trim(),r={day:$("rd").value,time:v("rt"),subject:v("rs"),teacher:v("rth"),room:v("rr")};
   if(!r.time||!r.subject){toast("Add the time and the subject.");return}RR.push(r);RD=r.day;drawRou();await saveRou("Class added and saved.");return}
  if(a=="rdel"){RR.splice(+b.dataset.i,1);drawRou();await saveRou("Class removed.");return}
  if(a=="rsave"){await saveRou("Routine saved.");return}
- if(a=="asave"||a=="aclear"){try{await setDoc(doc(db,"settings","announcement"),{text:a=="asave"?$("at").value.trim().slice(0,200):"",updatedAt:serverTimestamp()});toast("Announcement saved.");loadAnn();if(a=="aclear")$("at").value=""}catch(x){toast(err(x))}return}
+ if(a=="asave"||a=="aclear"){const viewTicket=ADMIN_VIEW_TOKEN;try{await setDoc(doc(db,"settings","announcement"),{text:a=="asave"?$("at").value.trim().slice(0,200):"",updatedAt:serverTimestamp()});toast("Announcement saved.");loadAnn();if(a=="aclear"&&isCurrentAdminView("announcement",viewTicket)&&$("at"))$("at").value=""}catch(x){toast(err(x))}return}
  if(a=="pin"){try{await updateDoc(doc(db,"notices",id),{pinned:b.dataset.o!="1"});await loadAll();loadPub()}catch(x){toast(err(x))}return}
  if(a=="approveall"){const P=ALL.filter(x=>x.status=="pending").slice(0,400);if(!P.length||!confirm("Approve all "+P.length+" pending posts?"))return;
   try{const wb=writeBatch(db);P.forEach(x=>wb.update(doc(db,"notices",x.id),{status:"published"}));await wb.commit();await loadAll();loadPub();toast("Approved "+P.length+" posts.")}catch(x){toast(err(x))}return}
@@ -314,8 +337,15 @@ async function loadPolls(){const el=$("pl");
   L.sort(byNew);cacheSet("polls",L);HASPOLL=L.length>0;B.classList.toggle("no-polls",!HASPOLL);el.innerHTML=L.length?L.map(pollCard).join(""):'<div class="empty" style="grid-column:1/-1">No polls right now.</div>'}
  catch(x){el.innerHTML='<div class="empty" style="grid-column:1/-1">'+esc(err(x))+"</div>"}}
 async function vote(pid,i){try{await setDoc(doc(db,"polls",pid,"votes",me.uid),{choice:i});toast("Vote saved.");burst();loadPolls()}catch(x){toast(err(x))}}
-async function adminPolls(){try{const ps=await getDocs(collection(db,"polls")),L=ps.docs.map(d=>Object.assign({id:d.id},d.data())).sort(byNew);
- $("alist").innerHTML='<div class="card"><h3>New poll</h3><input id="pq" maxlength="200" placeholder="Question"><textarea id="po" placeholder="One option per line (2 to 6)"></textarea><div class="acts"><button class="btn pri" data-act="pcreate">Create poll</button></div></div>'+L.map(p=>'<div class="card"><div class="row"><span class="tag">'+(p.open?"Open":"Closed")+"</span></div><h3>"+esc(p.question)+'</h3><div class="meta">'+p.options.map(esc).join(" · ")+'</div><div class="acts"><button class="btn" data-act="ptoggle" data-o="'+(p.open?1:0)+'" data-id="'+p.id+'">'+(p.open?"Close":"Reopen")+'</button><button class="btn" data-act="pdel" data-id="'+p.id+'">Delete</button></div></div>').join("")}catch(x){toast(err(x))}}
+async function adminPolls(){
+ const ticket=beginAdminView("polls");
+ try{
+  const ps=await getDocs(collection(db,"polls"));
+  if(!isCurrentAdminView("polls",ticket))return;
+  const L=ps.docs.map(d=>Object.assign({id:d.id},d.data())).sort(byNew);
+  $("alist").innerHTML='<div class="card"><h3>New poll</h3><input id="pq" maxlength="200" placeholder="Question"><textarea id="po" placeholder="One option per line (2 to 6)"></textarea><div class="acts"><button class="btn pri" data-act="pcreate">Create poll</button></div></div>'+L.map(p=>'<div class="card"><div class="row"><span class="tag">'+(p.open?"Open":"Closed")+"</span></div><h3>"+esc(p.question)+'</h3><div class="meta">'+p.options.map(esc).join(" · ")+'</div><div class="acts"><button class="btn" data-act="ptoggle" data-o="'+(p.open?1:0)+'" data-id="'+p.id+'">'+(p.open?"Close":"Reopen")+'</button><button class="btn" data-act="pdel" data-id="'+p.id+'">Delete</button></div></div>').join("");
+ }catch(x){if(isCurrentAdminView("polls",ticket))toast(err(x))}
+}
 $("apolls").onclick=adminPolls;
 
 // Reliable admin tab handling: capture taps before other delegated UI handlers.
@@ -508,7 +538,7 @@ async function poster(p){try{await Promise.all([document.fonts.load('700 56px "N
 
 async function loadAnn(){let t="";try{const d=await getDoc(doc(db,"settings","announcement"));t=d.exists()?String(d.data().text||"").trim():"";cacheSet("announcement",t)}catch(e){t=cacheGet("announcement")||""}let hid="";try{hid=sessionStorage.getItem("bgc-ann")}catch(e){}$("annT").textContent=t;$("ann").hidden=!t||hid==t}
 $("annX").onclick=()=>{try{sessionStorage.setItem("bgc-ann",$("annT").textContent)}catch(e){}$("ann").hidden=true};
-async function adminAnn(){let cur="",readError="";try{const d=await getDoc(doc(db,"settings","announcement"));if(d.exists())cur=d.data().text||""}catch(e){readError=err(e)}
+async function adminAnn(){const ticket=beginAdminView("announcement");let cur="",readError="";try{const d=await getDoc(doc(db,"settings","announcement"));if(d.exists())cur=d.data().text||""}catch(e){readError=err(e)}if(!isCurrentAdminView("announcement",ticket))return;
  $("alist").innerHTML=(readError?'<div class="empty">Could not load saved announcement: '+esc(readError)+'</div>':"")+'<div class="card"><h3>Announcement</h3><div class="meta">Shown at the very top for everyone. Leave empty and press Clear to remove it.</div><textarea id="at" maxlength="200" style="min-height:80px">'+esc(cur)+'</textarea><div class="acts"><button class="btn pri" data-act="asave">Save</button><button class="btn" data-act="aclear">Clear</button></div></div>'}
 
 
@@ -523,7 +553,7 @@ async function loadRoutine(){const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").va
 $("ry").onchange=loadRoutine;
 let RR=[],RY="1st Year",RD="Saturday";
 async function saveRou(msg){try{await setDoc(doc(db,"routines",RY),{rows:RR,updatedAt:serverTimestamp()});toast(msg);okTick()}catch(x){toast(err(x))}}
-async function adminRou(y){RY=y||RY;let readError="";try{const d=await getDoc(doc(db,"routines",RY));RR=d.exists()?(d.data().rows||[]):[]}catch(e){RR=[];readError=err(e)}drawRou();if(readError)$("alist").insertAdjacentHTML("afterbegin",'<div class="empty">Could not load routine: '+esc(readError)+'</div>')}
+async function adminRou(y){const ticket=beginAdminView("routine");RY=y||RY;let readError="";try{const d=await getDoc(doc(db,"routines",RY));RR=d.exists()?(d.data().rows||[]):[]}catch(e){RR=[];readError=err(e)}if(!isCurrentAdminView("routine",ticket))return;drawRou();if(readError)$("alist").insertAdjacentHTML("afterbegin",'<div class="empty">Could not load routine: '+esc(readError)+'</div>')}
 function drawRou(){const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"];
  $("alist").innerHTML='<div class="card"><h3>Class routine</h3><select id="rry">'+YR.map(v=>"<option"+(v==RY?" selected":"")+">"+v+"</option>").join("")+'</select><select id="rd">'+D.map(v=>"<option>"+v+"</option>").join("")+'</select><input id="rt" maxlength="30" placeholder="Time, e.g. 9:00 - 10:00"><input id="rs" maxlength="80" placeholder="Subject"><input id="rth" maxlength="60" placeholder="Teacher"><input id="rr" maxlength="30" placeholder="Room"><div class="acts"><button class="btn pri" data-act="radd">Add class</button><button class="btn" data-act="rsave">Save routine</button></div></div>'+RR.map((r,i)=>'<div class="card"><b>'+esc(r.day)+" · "+esc(r.time)+"</b><div>"+esc(r.subject)+'</div><div class="meta">'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</div><div class="acts"><button class="btn" data-act="rdel" data-i="'+i+'">Delete</button></div></div>').join("");if($("rd"))$("rd").value=RD}
 $("alist").onchange=e=>{if(e.target.id=="rry")adminRou(e.target.value)};
@@ -553,22 +583,21 @@ $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);
 
 // ---- pages: #/students  #/library  #/routine ----
 let lastPG="";
-function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.match(/^#notice=(.+)$/);
+function route(){
+ const hash=location.hash.split("?")[0],noticeMatch=hash.match(/^#notice=(.+)$/);
  if(noticeMatch){
   const nid=decodeURIComponent(noticeMatch[1]);PG="not";
   B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");B.classList.add("pg","pg-not");
-  ["board","students","routine"].forEach(id=>{const el=$(id);if(el)el.style.setProperty("display",id==="board"?"block":"none","important")});
   document.querySelectorAll(".tabbar [data-tab]").forEach(el=>el.classList.toggle("on",el.dataset.tab==="notices"));
   if(PUB.some(p=>p.id===nid)){DEEP=true;openNotice(nid)}
   else if(AUTH_READY){DEEP=false;$("list").innerHTML='<div class="empty">Loading notice details…</div>';loadPub()}
   else $("list").innerHTML='<div class="empty">Loading notice details…</div>';
-  return
+  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
+  return;
  }
  if($("nd").open)$("nd").close();
  const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[hash]||"";
  B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");if(PG)B.classList.add("pg","pg-"+PG);
- const activeSection=PG==="not"?"board":PG==="st"?"students":PG==="rou"?"routine":null;
- ["board","students","routine"].forEach(id=>{const el=$(id);if(!el)return;el.style.setProperty("display",activeSection?(id===activeSection?"block":"none"):(id==="board"||id==="students"||id==="routine"?"":"none"),"important");if(!activeSection)el.style.removeProperty("display")});
  document.querySelectorAll(".tabbar [data-tab]").forEach(el=>{const k=el.dataset.tab;el.classList.toggle("on",k===(PG==="st"?"students":PG==="not"?"notices":PG==="rou"?"routine":"home"))});
  if(PG==="st"){if(AUTH_READY)loadDir();else $("dir").innerHTML='<div class="empty">Checking login and loading students…</div>'}
  if(PG==="not"){cat="All";$("q").value="";$("sub").value="";fillSubj();render();if(AUTH_READY)loadPub();else $("list").innerHTML='<div class="empty">Loading notices…</div>'}
@@ -576,9 +605,9 @@ function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.m
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-document.querySelector(".tabbar").addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();const dest=a.getAttribute("href");if(location.hash===dest)route();else{location.hash=dest;setTimeout(route,0)}});
-document.querySelectorAll('a[href="#/students"],a[href="#/notices"],a[href="#/routine"]').forEach(a=>a.addEventListener("click",()=>setTimeout(route,0)));
-addEventListener("hashchange",route);route();
+document.querySelectorAll('a[href^="#/"]').forEach(a=>a.addEventListener("click",e=>{if(location.hash===a.getAttribute("href")){e.preventDefault();route()}}));
+addEventListener("hashchange",route);
+route();
 
 
 // ================= comments, reactions, views, today, lightbox =================

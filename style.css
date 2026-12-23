@@ -602,21 +602,13 @@ body.offline .out{display:none!important}
 /* Keep the top navigation logo round; crop the homepage hero logo to a clean circle without a white badge */
 .brand img{border-radius:50%;background:#fff;padding:2px;object-fit:contain}
 .hero .hl{width:84px;height:84px;border-radius:50%;background:transparent;padding:0;margin-bottom:12px;object-fit:cover;box-shadow:none;outline:0;filter:none}
-/* The dedicated Notices route must override the generic .pg hidden-board rule */
-.pg-not #board{display:block!important;visibility:visible!important;min-height:75vh;padding-top:24px}
-.pg-not #list{display:grid!important;visibility:visible!important;opacity:1!important}
-.pg-not #board .notice-list-card{display:flex!important;visibility:visible!important}
-
-/* Homepage-only college and notice-group information */
-
-
-
-/* Reliable dedicated page visibility for bottom navigation routes */
-body.pg-not #board{display:block!important;visibility:visible!important;}
-body.pg-st #students{display:block!important;visibility:visible!important;}
-body.pg-rou #routine{display:block!important;visibility:visible!important;}
-body.pg-not #students,body.pg-not #routine,body.pg-st #board,body.pg-st #routine,body.pg-rou #board,body.pg-rou #students{display:none!important;}
-
+/* Single authoritative visibility overrides for dedicated routes. */
+body.pg-not #board{display:block!important;visibility:visible!important;min-height:75vh;padding-top:24px}
+body.pg-not #list{display:grid!important;visibility:visible!important;opacity:1!important}
+body.pg-not #board .notice-list-card{display:flex!important;visibility:visible!important}
+body.pg-st #students{display:block!important;visibility:visible!important}
+body.pg-rou #routine{display:block!important;visibility:visible!important}
+body.pg-not #students,body.pg-not #routine,body.pg-st #board,body.pg-st #routine,body.pg-rou #board,body.pg-rou #students{display:none!important}
 
 /* Dialog close controls: keep an obvious X at the top-right of every popup */
 dialog:not(#lb){position:relative;padding-top:54px}
