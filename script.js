@@ -148,6 +148,7 @@ onAuthStateChanged(auth,async u=>{
   try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){}
  }
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+ $("adminPhotoTools").hidden=!adm;
  if(PG=="st")loadDir();if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
 });
 
@@ -525,6 +526,11 @@ async function loadToday(){const w=$("todayw");if(!w)return;if(!(me&&me.emailVer
   nx=rows.findIndex(r=>mins(r.time)!=null&&mins(r.time)>now);
   $("today").innerHTML='<div class="row"><b>'+ico("clock")+T("Today\'s classes")+" · "+T(day)+"</b></div>"+(rows.length?rows.map((r,i)=>'<div class="rrow'+(i==nx?" nx":"")+'"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b>"+(i==nx?' <span class="chip new">'+T("Next class")+"</span>":"")+"<small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join(""):'<div class="meta">'+T("No classes today.")+"</div>");
   w.hidden=false}catch(e){w.hidden=true}}
+
+
+async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&d.data().photoURL){im.src=d.data().photoURL;cacheSet("admin-photo",d.data().photoURL)}}catch(e){}}
+loadAdminPhoto();
+$("adminPhotoUpload").onclick=async()=>{const f=$("adminPhotoFile").files[0],m=$("adminPhotoMsg");if(!adm){m.textContent="Only the admin can upload a photo.";return}if(!f){m.textContent="Choose an image first.";return}if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>5*1024*1024){m.textContent="Choose JPG, PNG or WEBP up to 5 MB.";return}m.textContent="Uploading…";try{const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[f.type],ref=storageRef(storage,"admin/profile-"+Date.now()+"."+ext);await uploadBytes(ref,f,{contentType:f.type});const url=await getDownloadURL(ref);await setDoc(doc(db,"settings","adminProfile"),{photoURL:url,updatedAt:serverTimestamp()});$("admImg").src=url;cacheSet("admin-photo",url);m.textContent="Admin photo updated."}catch(e){m.textContent=err(e)}};
 
 // iPhone has no install button: show the Add to Home Screen tip once.
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone){try{if(!localStorage.getItem("bgc-ios")){localStorage.setItem("bgc-ios","1");setTimeout(()=>toast(LG=="bn"?"iPhone-এ অ্যাপ হিসেবে যোগ করতে: Share → Add to Home Screen":"On iPhone: tap Share, then Add to Home Screen"),4000)}}catch(e){}}
