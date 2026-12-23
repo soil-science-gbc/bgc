@@ -615,3 +615,7 @@ body.offline .out{display:none!important}
 .home-info .home-group:hover{background:rgba(255,255,255,.27)}
 .home-info .home-official{font-size:.82rem;opacity:.78;margin-bottom:0}
 @media(max-width:520px){.home-info{padding:15px 13px;margin:12px auto 18px}.home-info p{font-size:.84rem}}
+
+/* Keep the department information at the very bottom of the homepage only */
+.pg .home-bottom-info{display:none!important}
+.home-bottom-info{margin:28px auto 110px}
