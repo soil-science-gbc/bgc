@@ -502,7 +502,7 @@ function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.m
  ["board","students","routine"].forEach(id=>{const el=$(id);if(!el)return;el.style.setProperty("display",activeSection?(id===activeSection?"block":"none"):(id==="board"||id==="students"||id==="routine"?"":"none"),"important");if(!activeSection)el.style.removeProperty("display")});
  document.querySelectorAll(".tabbar [data-tab]").forEach(el=>{const k=el.dataset.tab;el.classList.toggle("on",k===(PG==="st"?"students":PG==="not"?"notices":PG==="rou"?"routine":"home"))});
  if(PG==="st")loadDir();if(PG==="not"){fillSubj();render()}if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}loadRoutine()}
- if(PG!==lastPG){lastPG=PG;scrollTo({top:0,behavior:"instant"})}
+ if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
 document.querySelector(".tabbar").addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();const dest=a.getAttribute("href");if(location.hash===dest)route();else{location.hash=dest;setTimeout(route,0)}});
 document.querySelectorAll('a[href="#/students"],a[href="#/notices"],a[href="#/routine"]').forEach(a=>a.addEventListener("click",()=>setTimeout(route,0)));
