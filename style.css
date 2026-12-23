@@ -544,3 +544,16 @@ body.offline .out{display:none!important}
 .admin-photo-tools[hidden]{display:none}
 .admin-photo-tools small{color:var(--mu);font-size:.78rem}
 .admin-photo-tools .msg{margin:0;font-size:.85rem}
+
+/* App-like settings sheet */
+.themes,.lg{display:none!important}
+.settings-d{width:min(480px,calc(100vw - 24px));border-radius:24px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.settings-d[open]{animation:settingsIn .22s ease-out}
+@keyframes settingsIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.settings-group{padding:15px 0;border-bottom:1px solid var(--ln)}
+.settings-group>b{display:block;font-size:.96rem}.settings-group>p{margin:3px 0 10px;color:var(--mu);font-size:.83rem}
+.settings-options{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.settings-options button{flex:1;min-width:90px;border:1px solid var(--ln);border-radius:13px;background:var(--bg);padding:10px 12px;color:var(--tx);font-weight:600;cursor:pointer}
+.settings-options button.active{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--s));box-shadow:0 0 0 1px var(--ac)}
+.settings-foot{color:var(--mu);font-size:.78rem;margin:14px 0 0}
+#settingsOpen svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
