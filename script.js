@@ -150,7 +150,7 @@ onAuthStateChanged(auth,async u=>{
   try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null}catch(e){}
   try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){}
  }
- B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
+ B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");route();
  $("adminPhotoTools").hidden=!adm;
  if(PG=="st")loadDir();if(PG=="not"){fillSubj();render()}if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
 });
@@ -491,13 +491,17 @@ $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);
 
 // ---- pages: #/students  #/library  #/routine ----
 let lastPG="";
-function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.match(/^#notice=(.+)$/);if(noticeMatch){const nid=decodeURIComponent(noticeMatch[1]);if(PUB.some(p=>p.id===nid))openNotice(nid);return}else if($("nd").open){$("nd").close()}const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[hash]||"";
+function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.match(/^#notice=(.+)$/);if(noticeMatch){const nid=decodeURIComponent(noticeMatch[1]);if(PUB.some(p=>p.id===nid))openNotice(nid);return}else if($("nd").open){$("nd").close()}
+ const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[hash]||"";
  B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");if(PG)B.classList.add("pg","pg-"+PG);
  const activeSection=PG==="not"?"board":PG==="st"?"students":PG==="rou"?"routine":null;
- ["board","students","routine"].forEach(id=>{const el=$(id);if(!el)return;if(activeSection)el.style.setProperty("display",id===activeSection?"block":"none","important");else el.style.removeProperty("display")});
- document.querySelectorAll(".tabbar [data-tab]").forEach(a=>{const k=a.dataset.tab;a.classList.toggle("on",k===(PG=="st"?"students":PG=="not"?"notices":PG=="rou"?"routine":"home"))});
- if(PG=="st")loadDir();if(PG=="not"){fillSubj();render()}if(PG=="rou"){const s=$("ry");if(prof&&prof.year&&!s.dataset.set){s.value=prof.year;s.dataset.set=1}loadRoutine()}
- if(PG!==lastPG){lastPG=PG;if(PG)scrollTo(0,0);else{const t=hash.length>2?$(hash.slice(1)):null;requestAnimationFrame(()=>t?t.scrollIntoView():scrollTo(0,0))}}}
+ ["board","students","routine"].forEach(id=>{const el=$(id);if(!el)return;el.style.setProperty("display",activeSection?(id===activeSection?"block":"none"):(id==="board"||id==="students"||id==="routine"?"":"none"),"important");if(!activeSection)el.style.removeProperty("display")});
+ document.querySelectorAll(".tabbar [data-tab]").forEach(el=>{const k=el.dataset.tab;el.classList.toggle("on",k===(PG==="st"?"students":PG==="not"?"notices":PG==="rou"?"routine":"home"))});
+ if(PG==="st")loadDir();if(PG==="not"){fillSubj();render()}if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}loadRoutine()}
+ if(PG!==lastPG){lastPG=PG;scrollTo({top:0,behavior:"instant"})}
+}
+document.querySelector(".tabbar").addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();const dest=a.getAttribute("href");if(location.hash===dest)route();else{location.hash=dest;setTimeout(route,0)}});
+document.querySelectorAll('a[href="#/students"],a[href="#/notices"],a[href="#/routine"]').forEach(a=>a.addEventListener("click",()=>setTimeout(route,0)));
 addEventListener("hashchange",route);route();
 
 
