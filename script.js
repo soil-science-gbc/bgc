@@ -153,8 +153,9 @@ function renderUpcoming(){const w=$("upw"),el=$("upcoming");if(!w||!el)return;co
  el.innerHTML=U.length?'<div class="row"><b>'+ico("clock")+esc(L("upT"))+"</b></div>"+U.map(x=>'<div class="rrow"><span class="rt">'+esc(fd({noticeDate:x.d}))+'</span><span><b'+bn(x.p.title)+">"+esc(x.p.title)+'</b><small>'+esc(x.p.category)+" · "+esc(x.p.subject||x.p.teacher||"")+"</small></span></div>").join(""):""}
 function renderDashboard(){const w=$("smartDashWrap"),el=$("smartDashboard");if(!w||!el)return;const upcoming=PUB.filter(p=>p.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(p.noticeDate||"")&&new Date(p.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];const greeting=prof?((LG==="bn"?"স্বাগতম, ":"Welcome, ")+esc(prof.name)):(LG==="bn"?"GBC Soil Science ড্যাশবোর্ড":"GBC Soil Science dashboard");const next=upcoming?(LG==="bn"?"পরবর্তী পরীক্ষা: ":"Next exam: ")+esc(upcoming.title):(LG==="bn"?"এখনো পরীক্ষার তারিখ দেওয়া হয়নি":"No upcoming exam date published");el.innerHTML='<div class="sd-head"><div><small>'+(LG==="bn"?"স্মার্ট ড্যাশবোর্ড":"SMART DASHBOARD")+'</small><h3>'+greeting+'</h3><p>'+next+'</p></div><a class="btn" href="#board">'+(LG==="bn"?"নোটিস দেখুন":"View notices")+'</a></div><div class="sd-stats"><div><b>'+PUB.length+'</b><span>'+(LG==="bn"?"মোট নোটিস":"Published notices")+'</span></div><div><b>'+PUB.filter(p=>p.category==="Assignment").length+'</b><span>'+(LG==="bn"?"অ্যাসাইনমেন্ট":"Assignments")+'</span></div><div><b>'+PUB.filter(p=>p.category==="Exam").length+'</b><span>'+(LG==="bn"?"পরীক্ষার নোটিস":"Exam notices")+'</span></div></div></div>'}
 function renderExamCountdown(){const wrap=$("examCountdownWrap"),el=$("examCountdown");if(!wrap||!el)return;const p=PUB.filter(x=>x.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(x.noticeDate||"")&&new Date(x.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];if(!p){wrap.hidden=true;return}wrap.hidden=false;const target=new Date(p.noticeDate+"T09:00:00").getTime(),left=Math.max(0,target-Date.now()),days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);el.innerHTML='<div class="row"><b>'+(LG==="bn"?"পরবর্তী পরীক্ষার কাউন্টডাউন":"NEXT EXAM COUNTDOWN")+'</b><span>'+esc(fd(p))+'</span></div><h3>'+esc(p.title)+'</h3><div class="countdown-units"><div><b>'+days+'</b><small>'+(LG==="bn"?"দিন":"Days")+'</small></div><div><b>'+hours+'</b><small>'+(LG==="bn"?"ঘণ্টা":"Hours")+'</small></div><div><b>'+mins+'</b><small>'+(LG==="bn"?"মিনিট":"Minutes")+'</small></div><div><b>'+secs+'</b><small>'+(LG==="bn"?"সেকেন্ড":"Seconds")+'</small></div></div>'}
+let DIR_LOAD=0;
 async function loadDir(){
- const el=$("dir");
+ const ticket=++DIR_LOAD,el=$("dir");
  if(!AUTH_READY){el.innerHTML='<div class="empty">Loading student directory…</div>';return}
  if(!navigator.onLine){
   const saved=cacheGet("directory");
@@ -168,10 +169,11 @@ async function loadDir(){
  el.innerHTML='<div class="empty">Loading students…</div>';
  try{
   const snap=await getDocs(collection(db,"publicProfiles"));
+  if(ticket!==DIR_LOAD||PG!=="st")return;
   const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
   cacheSet("directory",a);
   el.innerHTML=a.length?'<div class="grid">'+a.map(p=>'<div class="card"><h3><button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
- }catch(e){el.innerHTML='<div class="empty">Could not load students: '+esc(err(e))+"</div>"}
+ }catch(e){if(ticket===DIR_LOAD&&PG==="st")el.innerHTML='<div class="empty">Could not load students: '+esc(err(e))+"</div>"}
 }
 async function openProfile(uid){
  if(!(me&&me.emailVerified&&(prof||adm))){toast("Student profiles are visible to approved students only.");if(!me)$("login").showModal();return}
@@ -197,10 +199,7 @@ onAuthStateChanged(auth,async u=>{
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  route();
  $("adminPhotoTools").hidden=!adm;
- if(PG==="st")loadDir();
- if(PG==="not"){fillSubj();render()}
- if(PG==="rou")loadRoutine();
- loadPolls();loadPub();loadAnn();loadToday();
+ loadPolls();loadAnn();loadToday();
 });
 
 // forms
@@ -513,9 +512,12 @@ async function adminAnn(){let cur="",readError="";try{const d=await getDoc(doc(d
  $("alist").innerHTML=(readError?'<div class="empty">Could not load saved announcement: '+esc(readError)+'</div>':"")+'<div class="card"><h3>Announcement</h3><div class="meta">Shown at the very top for everyone. Leave empty and press Clear to remove it.</div><textarea id="at" maxlength="200" style="min-height:80px">'+esc(cur)+'</textarea><div class="acts"><button class="btn pri" data-act="asave">Save</button><button class="btn" data-act="aclear">Clear</button></div></div>'}
 
 
-async function loadRoutine(){const el=$("rl"),y=$("ry").value;let R=[];
+let ROUTINE_LOAD=0;
+async function loadRoutine(){const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").value||"1st Year";let R=[];
+ el.innerHTML='<div class="empty" style="grid-column:1/-1">Loading class routine…</div>';
  try{const d=await getDoc(doc(db,"routines",y));R=d.exists()?(d.data().rows||[]):[];cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}}
  catch(e){R=cacheGet("routine-"+y)||[];if(navigator.onLine)toast(err(e))}
+ if(ticket!==ROUTINE_LOAD||PG!=="rou"||$("ry").value!==y)return;
  const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
  el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty" style="grid-column:1/-1">No routine has been added yet.</div>'}
 $("ry").onchange=loadRoutine;
@@ -557,7 +559,10 @@ function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.m
  const activeSection=PG==="not"?"board":PG==="st"?"students":PG==="rou"?"routine":null;
  ["board","students","routine"].forEach(id=>{const el=$(id);if(!el)return;el.style.setProperty("display",activeSection?(id===activeSection?"block":"none"):(id==="board"||id==="students"||id==="routine"?"":"none"),"important");if(!activeSection)el.style.removeProperty("display")});
  document.querySelectorAll(".tabbar [data-tab]").forEach(el=>{const k=el.dataset.tab;el.classList.toggle("on",k===(PG==="st"?"students":PG==="not"?"notices":PG==="rou"?"routine":"home"))});
- if(PG==="st")loadDir();if(PG==="not"){cat="All";$("q").value="";$("sub").value="";fillSubj();render()}if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}loadRoutine()}
+ if(PG==="st"){if(AUTH_READY)loadDir();else $("dir").innerHTML='<div class="empty">Checking login and loading students…</div>'}
+ if(PG==="not"){cat="All";$("q").value="";$("sub").value="";fillSubj();render();if(AUTH_READY)loadPub();else $("list").innerHTML='<div class="empty">Loading notices…</div>'}
+ if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}if(AUTH_READY)loadRoutine();else $("rl").innerHTML='<div class="empty" style="grid-column:1/-1">Loading class routine…</div>'}
+ if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
 document.querySelector(".tabbar").addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();const dest=a.getAttribute("href");if(location.hash===dest)route();else{location.hash=dest;setTimeout(route,0)}});
