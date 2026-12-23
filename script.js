@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendEmailVerification,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,getDocs,query,where,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
 // Public web config (not secret). Security comes from firestore.rules.
@@ -12,6 +12,8 @@ const cfg={
   appId:"1:876986624931:web:1ecc605e1d880fe1ca8816"
 };
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+let googleRegUser=null;
+function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFields");if(!f||!pw)return;pw.hidden=!!u;f.elements.e.readOnly=!!u;if(u){f.elements.e.value=u.email||"";f.elements.n.value=u.displayName||"";f.elements.p.required=false;f.elements.p2.required=false}else{f.elements.e.readOnly=false;f.elements.p.required=true;f.elements.p2.required=true}}
 const $=i=>document.getElementById(i),B=document.body;
 const ICN={
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
@@ -145,16 +147,18 @@ onAuthStateChanged(auth,async u=>{
 
 // forms
 $("rf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=f.querySelector(".msg"),g=k=>f.elements[k].value.trim();
- if(f.elements.p.value!==f.elements.p2.value){m.textContent="Passwords do not match.";return}
+ if(!googleRegUser&&f.elements.p.value!==f.elements.p2.value){m.textContent="Passwords do not match.";return}
  const ph=g("ph");if(!PH.test(ph)){m.textContent="A valid Bangladeshi phone number is required (like 01XXXXXXXXX).";return}
  m.textContent="Creating account…";
  const v={name:g("n"),roll:g("r"),year:f.elements.y.value,session:f.elements.s.value};
- try{const c=await createUserWithEmailAndPassword(auth,g("e"),f.elements.p.value);
+ try{let account=googleRegUser;if(!account)account=(await createUserWithEmailAndPassword(auth,g("e"),f.elements.p.value)).user;
   const b=writeBatch(db);
-  b.set(doc(db,"users",c.user.uid),Object.assign({},v,{phone:ph},{email:c.user.email,createdAt:serverTimestamp()}));
-  await b.commit();await sendEmailVerification(c.user);
-  f.reset();m.textContent="";$("reg").close();toast("Account created. Verify your email (check Spam). The admin will then confirm your account.")}
+  b.set(doc(db,"users",account.uid),Object.assign({},v,{phone:ph},{email:account.email,createdAt:serverTimestamp()}));
+  await b.commit();if(!googleRegUser)await sendEmailVerification(account);
+  googleRegUser=null;f.reset();setGoogleRegMode(null);m.textContent="";$("reg").close();toast("Registration submitted. Your account will appear after admin approval.")}
  catch(x){m.textContent=err(x),shake(m)}};
+$("googleLogin").onclick=async()=>{const m=$("lf").querySelector(".msg");m.textContent="Connecting to Google…";try{const provider=new GoogleAuthProvider();const result=await signInWithPopup(auth,provider);const existing=await getDoc(doc(db,"users",result.user.uid));$("login").close();if(existing.exists()){m.textContent="";return}setGoogleRegMode(result.user);$("rf").querySelector(".msg").textContent="Complete your student details to submit registration."; $("reg").showModal();m.textContent=""}catch(x){m.textContent=err(x);shake(m)}};
+document.querySelectorAll('[data-open="reg"]').forEach(b=>b.addEventListener("click",()=>setGoogleRegMode(null)));
 $("lf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=f.querySelector(".msg");m.textContent="Logging in…";
  try{await signInWithEmailAndPassword(auth,f.elements.e.value.trim(),f.elements.p.value);f.reset();m.textContent="";$("login").close()}catch(x){m.textContent=err(x),shake(m)}};
 $("forgot").onclick=async()=>{const m=$("lf").querySelector(".msg"),em=$("lf").elements.e.value.trim();
