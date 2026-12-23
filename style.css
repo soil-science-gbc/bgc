@@ -557,3 +557,6 @@ body.offline .out{display:none!important}
 .settings-options button.active{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--s));box-shadow:0 0 0 1px var(--ac)}
 .settings-foot{color:var(--mu);font-size:.78rem;margin:14px 0 0}
 #settingsOpen svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+
+.login-register-cta{margin:16px 0 2px;padding:13px 12px;text-align:center;border:1px solid var(--ln);border-radius:13px;background:var(--card);font-size:.92rem;color:var(--mu)}
+.login-register-cta button{font-weight:700;margin-left:4px;text-decoration:underline;text-underline-offset:3px}
