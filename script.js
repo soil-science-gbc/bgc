@@ -491,12 +491,11 @@ $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);
 
 // ---- pages: #/students  #/library  #/routine ----
 let lastPG="";
-function route(){const noticeMatch=location.hash.match(/^#notice=(.+)$/);if(noticeMatch){const nid=decodeURIComponent(noticeMatch[1]);if(PUB.some(p=>p.id===nid))openNotice(nid);return}else if($("nd").open){$("nd").close()}const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[location.hash]||"";
+function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.match(/^#notice=(.+)$/);if(noticeMatch){const nid=decodeURIComponent(noticeMatch[1]);if(PUB.some(p=>p.id===nid))openNotice(nid);return}else if($("nd").open){$("nd").close()}const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[hash]||"";
  B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");if(PG)B.classList.add("pg","pg-"+PG);
- [].forEach.call(document.querySelectorAll(".tabbar [data-tab]"),a=>{const k=a.dataset.tab;a.classList.toggle("on",k===(PG=="st"?"students":PG=="not"?"notices":PG=="rou"?"routine":"home"))});
- if(PG=="st")loadDir();
- if(PG=="rou"){const s=$("ry");if(prof&&prof.year&&!s.dataset.set){s.value=prof.year;s.dataset.set=1}loadRoutine()}
- if(PG!==lastPG){lastPG=PG;if(PG)scrollTo(0,0);else{const t=location.hash.length>2?$(location.hash.slice(1)):null;requestAnimationFrame(()=>t?t.scrollIntoView():scrollTo(0,0))}}}
+ document.querySelectorAll(".tabbar [data-tab]").forEach(a=>{const k=a.dataset.tab;a.classList.toggle("on",k===(PG=="st"?"students":PG=="not"?"notices":PG=="rou"?"routine":"home"))});
+ if(PG=="st")loadDir();if(PG=="not"){fillSubj();render()}if(PG=="rou"){const s=$("ry");if(prof&&prof.year&&!s.dataset.set){s.value=prof.year;s.dataset.set=1}loadRoutine()}
+ if(PG!==lastPG){lastPG=PG;if(PG)scrollTo(0,0);else{const t=hash.length>2?$(hash.slice(1)):null;requestAnimationFrame(()=>t?t.scrollIntoView():scrollTo(0,0))}}}
 addEventListener("hashchange",route);route();
 
 
