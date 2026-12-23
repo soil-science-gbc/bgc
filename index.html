@@ -172,37 +172,7 @@
 <div class="settings-group"><b id="textSizeLabel">Text size</b><div class="settings-options"><button type="button" id="settingsSmaller">A−</button><button type="button" id="settingsLarger">A+</button></div></div>
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
 <div id="toast" role="status"></div>
-<script>
-/* Independent page navigation: keeps the three main pages reachable even if app-module code fails. */
-(function(){
-  const ids=["board","students","routine"];
-  function applyPage(){
-    const h=location.hash.split("?")[0];
-    const map={"#/notices":"board","#/students":"students","#/routine":"routine"};
-    const active=map[h]||"";
-    const wanted=new Set(active?["pg",active==="board"?"pg-not":active==="students"?"pg-st":"pg-rou"]:[]);
-    ["pg","pg-not","pg-st","pg-rou"].forEach(c=>{if(document.body.classList.contains(c)!==wanted.has(c))document.body.classList.toggle(c,wanted.has(c))});
-    ids.forEach(id=>{
-      const el=document.getElementById(id);
-      if(el) el.style.setProperty("display",active?(id===active?"block":"none"):"none","important");
-    });
-    document.querySelectorAll(".tabbar [data-tab]").forEach(el=>{
-      const key=el.getAttribute("data-tab");
-      el.classList.toggle("on",key===(active==="board"?"notices":active==="students"?"students":active==="routine"?"routine":"home"));
-    });
-    if(active) window.scrollTo(0,0);
-  }
-  document.addEventListener("click",function(e){
-    const a=e.target.closest('.tabbar a[href^="#/"],a[href="#/notices"],a[href="#/students"],a[href="#/routine"]');
-    if(!a)return;
-    const dest=a.getAttribute("href");
-    if(location.hash===dest){e.preventDefault();applyPage()}
-  },true);
-  window.addEventListener("hashchange",applyPage);
-  new MutationObserver(applyPage).observe(document.body,{attributes:true,attributeFilter:["class"]});
-  applyPage();
-})();
-</script>
+
 <script type="module" src="script.js?v=15"></script>
 </body>
 </html>
