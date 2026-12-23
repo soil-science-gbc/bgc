@@ -598,3 +598,10 @@ body.offline .out{display:none!important}
 .notice-list-foot span:last-child{color:var(--ac);font-weight:600}
 .pg-not .back{margin-bottom:10px}
 @media(max-width:600px){.notice-list-card{padding:15px}.notice-title{font-size:1.02rem}}
+
+/* Fix GBC header logo: no white circular badge or halo */
+.brand img{width:40px;height:40px;border-radius:0!important;background:transparent!important;padding:0!important;object-fit:contain;box-shadow:none!important;animation:none!important;filter:none!important}
+/* The dedicated Notices route must override the generic .pg hidden-board rule */
+.pg-not #board{display:block!important;visibility:visible!important;min-height:75vh;padding-top:24px}
+.pg-not #list{display:grid!important;visibility:visible!important;opacity:1!important}
+.pg-not #board .notice-list-card{display:flex!important;visibility:visible!important}
