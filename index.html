@@ -180,8 +180,8 @@
     const h=location.hash.split("?")[0];
     const map={"#/notices":"board","#/students":"students","#/routine":"routine"};
     const active=map[h]||"";
-    document.body.classList.remove("pg","pg-not","pg-st","pg-rou");
-    if(active) document.body.classList.add("pg",active==="board"?"pg-not":active==="students"?"pg-st":"pg-rou");
+    const wanted=new Set(active?["pg",active==="board"?"pg-not":active==="students"?"pg-st":"pg-rou"]:[]);
+    ["pg","pg-not","pg-st","pg-rou"].forEach(c=>{if(document.body.classList.contains(c)!==wanted.has(c))document.body.classList.toggle(c,wanted.has(c))});
     ids.forEach(id=>{
       const el=document.getElementById(id);
       if(el) el.style.setProperty("display",active?(id===active?"block":"none"):"none","important");
