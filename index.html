@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="no-polls">
 <div id="splash"><img src="logo.png" alt=""></div>
@@ -52,7 +52,7 @@
 <div class="soil" aria-hidden="true"></div>
 <div class="w"><div class="stats"><div class="stat"><b id="sN">0</b><span data-t="sN">Notices</span></div><div class="stat"><b id="sA">0</b><span data-t="sA">Assignments</span></div><div class="stat"><b id="sE">0</b><span data-t="sE">Exams</span></div></div></div>
 
-<div class="w quick-w" id="todayw" hidden><div class="today" id="today"></div></div>
+<div class="w quick-w" id="todayw" hidden><div class="today" id="today"></div><div class="today" id="examRoutineHome" hidden></div></div>
 <div class="w quick-w" id="upw" hidden><div class="today" id="upcoming"></div></div>
 <div class="w quick-w" id="examCountdownWrap" hidden><div class="today exam-countdown" id="examCountdown"></div></div>
 <div class="w quick-w" id="smartDashWrap"><div class="smart-dashboard" id="smartDashboard"></div></div>
@@ -159,7 +159,7 @@
 
 <dialog id="ap"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>Admin panel</h2>
-<div class="acts"><button class="btn pri" id="aposts">Posts</button><button class="btn" id="astu">Students</button><button class="btn" id="apolls">Polls</button><button class="btn" id="arou">Routine</button><button class="btn" id="aann">Announcement</button><button class="btn" id="acsv">⬇ Students CSV</button></div>
+<div class="acts"><button class="btn pri" id="aposts">Posts</button><button class="btn" id="astu">Students</button><button class="btn" id="apolls">Polls</button><button class="btn" id="arou">Routine</button><button class="btn" id="aexam">Exam Routine</button><button class="btn" id="aoff">College Off Time</button><button class="btn" id="aann">Announcement</button><button class="btn" id="acsv">⬇ Students CSV</button></div>
 <div class="af"><select id="afs"><option value="all" selected>All</option><option value="pending">Pending</option><option value="published">Published</option><option value="rejected">Rejected</option><option value="all">All</option></select>
 <select id="afc"><option>All</option><option>Notice</option><option>Assignment</option><option>Exam</option></select>
 <input id="afd" type="date" aria-label="Date"><input id="afq" type="search" placeholder="Search…"></div>

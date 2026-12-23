@@ -680,3 +680,13 @@ body.pg-not #board{display:block!important;visibility:visible!important;min-heig
  #nd .notice-site-head .btn{font-size:.8rem;padding:7px 10px}
  #nd .notice-paper{width:100%;padding:22px 17px 90px}
 }
+
+/* Home today timetable, exam routine and college closure */
+.today-year{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}
+.today-year>b{display:block;margin-bottom:3px;color:var(--ac)}
+.college-off-banner{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:13px 15px;border-radius:13px;background:color-mix(in srgb,#d97706 12%,var(--s));border:1px solid color-mix(in srgb,#d97706 35%,var(--ln))}
+.college-off-banner b{color:#b45309}
+.exam-home-item{padding:12px 0;border-top:1px solid var(--ln)}
+.exam-home-item h3{margin:4px 0;font-size:1.05rem}
+.exam-home-item p{white-space:pre-wrap;margin:7px 0 0;color:var(--mu)}
+#examRoutineHome{margin-top:10px}

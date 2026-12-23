@@ -287,6 +287,14 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
   if(!r.time||!r.subject){toast("Add the time and the subject.");return}RR.push(r);RD=r.day;drawRou();await saveRou("Class added and saved.");return}
  if(a=="rdel"){RR.splice(+b.dataset.i,1);drawRou();await saveRou("Class removed.");return}
  if(a=="rsave"){await saveRou("Routine saved.");return}
+ if(a=="eradd"){const title=$("ertitle").value.trim(),startDate=$("erstart").value,endDate=$("erend").value,details=$("erdetails").value.trim();
+  if(!title||!startDate||!endDate||!details){toast("Fill in the exam title, both dates and routine details.");return}
+  if(endDate<startDate){toast("Last exam date cannot be before start date.");return}
+  try{await addDoc(collection(db,"examRoutines"),{title,startDate,endDate,details,createdAt:serverTimestamp()});toast("Exam routine saved.");await adminExamRoutine();loadToday()}catch(x){toast(err(x))}return}
+ if(a=="erdel"){if(!confirm("Delete this exam routine?"))return;try{await deleteDoc(doc(db,"examRoutines",id));toast("Exam routine deleted.");await adminExamRoutine();loadToday()}catch(x){toast(err(x))}return}
+ if(a=="offsave"||a=="offclear"){const closedFrom=a=="offclear"?"":$("offfrom").value,openOn=a=="offclear"?"":$("offopen").value;
+  if(a=="offsave"&&(!closedFrom||!openOn||openOn<=closedFrom)){toast("Choose a closing date and a later opening date.");return}
+  try{if(a=="offclear")await deleteDoc(doc(db,"settings","collegeOff"));else await setDoc(doc(db,"settings","collegeOff"),{closedFrom,openOn,updatedAt:serverTimestamp()});toast(a=="offclear"?"College off dates cleared.":"College off dates saved.");loadToday();await adminCollegeOff()}catch(x){toast(err(x))}return}
  if(a=="asave"||a=="aclear"){const viewTicket=ADMIN_VIEW_TOKEN;try{await setDoc(doc(db,"settings","announcement"),{text:a=="asave"?$("at").value.trim().slice(0,200):"",updatedAt:serverTimestamp()});toast("Announcement saved.");loadAnn();if(a=="aclear"&&isCurrentAdminView("announcement",viewTicket)&&$("at"))$("at").value=""}catch(x){toast(err(x))}return}
  if(a=="pin"){try{await updateDoc(doc(db,"notices",id),{pinned:b.dataset.o!="1"});await loadAll();loadPub()}catch(x){toast(err(x))}return}
  if(a=="approveall"){const P=ALL.filter(x=>String(x.status||"pending").trim().toLowerCase()=="pending").slice(0,400);if(!P.length||!confirm("Approve all "+P.length+" pending posts?"))return;
@@ -557,6 +565,27 @@ async function adminRou(y){const ticket=beginAdminView("routine");RY=y||RY;let r
 function drawRou(){const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"];
  $("alist").innerHTML='<div class="card"><h3>Class routine</h3><select id="rry">'+YR.map(v=>"<option"+(v==RY?" selected":"")+">"+v+"</option>").join("")+'</select><select id="rd">'+D.map(v=>"<option>"+v+"</option>").join("")+'</select><input id="rt" maxlength="30" placeholder="Time, e.g. 9:00 - 10:00"><input id="rs" maxlength="80" placeholder="Subject"><input id="rth" maxlength="60" placeholder="Teacher"><input id="rr" maxlength="30" placeholder="Room"><div class="acts"><button class="btn pri" data-act="radd">Add class</button><button class="btn" data-act="rsave">Save routine</button></div></div>'+RR.map((r,i)=>'<div class="card"><b>'+esc(r.day)+" · "+esc(r.time)+"</b><div>"+esc(r.subject)+'</div><div class="meta">'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</div><div class="acts"><button class="btn" data-act="rdel" data-i="'+i+'">Delete</button></div></div>').join("");if($("rd"))$("rd").value=RD}
 $("alist").onchange=e=>{if(e.target.id=="rry")adminRou(e.target.value)};
+let EXAMS=[];
+async function adminExamRoutine(){
+ const ticket=beginAdminView("examRoutine");$("alist").innerHTML='<div class="empty">Loading exam routines…</div>';
+ try{const snap=await getDocs(collection(db,"examRoutines"));if(!isCurrentAdminView("examRoutine",ticket))return;
+  const today=homeIsoDay(new Date());EXAMS=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+  const expired=EXAMS.filter(x=>x.endDate&&today>homeAddIsoDays(x.endDate,7));
+  if(expired.length){await Promise.all(expired.map(x=>deleteDoc(doc(db,"examRoutines",x.id))));EXAMS=EXAMS.filter(x=>!expired.some(z=>z.id===x.id))}
+  drawExamRoutine();
+ }catch(e){if(isCurrentAdminView("examRoutine",ticket))$("alist").innerHTML='<div class="empty">Could not load exam routines: '+esc(err(e))+'</div>'}
+}
+function drawExamRoutine(){
+ $("alist").innerHTML='<div class="card"><h3>New exam routine</h3><label>Exam name / title</label><input id="ertitle" maxlength="120" placeholder="e.g. 1st Year Final Examination"><label>Start date</label><input id="erstart" type="date"><label>Last exam date</label><input id="erend" type="date"><label>Routine details</label><textarea id="erdetails" maxlength="5000" placeholder="Enter subject, date, time and room details"></textarea><div class="acts"><button class="btn pri" data-act="eradd">Save exam routine</button></div></div>'+EXAMS.slice().sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate))).map(x=>'<div class="card"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p><div class="acts"><button class="btn" data-act="erdel" data-id="'+esc(x.id)+'">Delete</button></div></div>').join("")}
+async function adminCollegeOff(){
+ const ticket=beginAdminView("collegeOff");$("alist").innerHTML='<div class="empty">Loading college off time…</div>';let v={};
+ try{const d=await getDoc(doc(db,"settings","collegeOff"));if(d.exists())v=d.data()}catch(e){if(!isCurrentAdminView("collegeOff",ticket))return;$("alist").innerHTML='<div class="empty">Could not load college off time: '+esc(err(e))+'</div>';return}
+ if(!isCurrentAdminView("collegeOff",ticket))return;
+ $("alist").innerHTML='<div class="card"><h3>College Off Time</h3><label>College closing date</label><input id="offfrom" type="date" value="'+esc(v.closedFrom||"")+'"><label>College opening date</label><input id="offopen" type="date" value="'+esc(v.openOn||"")+'"><div class="acts"><button class="btn pri" data-act="offsave">Save dates</button><button class="btn" data-act="offclear">Clear</button></div></div>';
+}
+$("aexam").onclick=adminExamRoutine;
+$("aoff").onclick=adminCollegeOff;
+
 // Routine and Announcement are handled by the capture listener below.
 
 function newBadge(){const b=$("nb");if(!b)return;const n=LAST?PUB.filter(p=>p.category!="Resource"&&secs(p)*1000>LAST).length:0;b.hidden=!n;b.textContent=n>9?"9+":n}
@@ -645,14 +674,30 @@ function viewTrack(p){if(!(me&&me.emailVerified&&(prof||adm)))return;
  setDoc(doc(db,"notices",p.id,"views",me.uid),{at:serverTimestamp()}).catch(()=>{})}
 function lightbox(src){const d=document.createElement("dialog");d.id="lb";d.innerHTML='<img src="'+esc(src)+'" alt=""><button type="button" aria-label="Close">'+ico("x")+"</button>";
  d.addEventListener("click",()=>d.close());d.addEventListener("close",()=>d.remove());B.appendChild(d);d.showModal()}
-async function loadToday(){const w=$("todayw");if(!w)return;if(!(me&&me.emailVerified&&prof)){w.hidden=true;return}
- try{const d=await getDoc(doc(db,"routines",prof.year||"1st Year")),R=d.exists()?(d.data().rows||[]):[];if(!R.length){w.hidden=true;return}
-  const day=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()],
-  mins=t=>{const m=String(t).match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i);if(!m)return null;let h=+m[1];const ap=(m[3]||"").toLowerCase();if(ap=="pm"&&h<12)h+=12;else if(ap=="am"&&h==12)h=0;else if(!ap&&h<7)h+=12;return h*60+(+m[2])},
-  rows=R.filter(r=>r.day==day).sort((a,b)=>(mins(a.time)||0)-(mins(b.time)||0)),now=new Date().getHours()*60+new Date().getMinutes(),
-  nx=rows.findIndex(r=>mins(r.time)!=null&&mins(r.time)>now);
-  $("today").innerHTML='<div class="row"><b>'+ico("clock")+T("Today\'s classes")+" · "+T(day)+"</b></div>"+(rows.length?rows.map((r,i)=>'<div class="rrow'+(i==nx?" nx":"")+'"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b>"+(i==nx?' <span class="chip new">'+T("Next class")+"</span>":"")+"<small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join(""):'<div class="meta">'+T("No classes today.")+"</div>");
-  w.hidden=false}catch(e){w.hidden=true}}
+function homeIsoDay(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function homeAddIsoDays(s,n){const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return homeIsoDay(d)}
+function homeNiceDate(s){if(!s)return"";return new Date(s+"T12:00:00").toLocaleDateString(LG==="bn"?"bn-BD":"en-GB",{day:"numeric",month:"short",year:"numeric"})}
+let HOME_LOAD=0;
+async function loadToday(){
+ const w=$("todayw"),el=$("today"),examEl=$("examRoutineHome");if(!w||!el)return;
+ const ticket=++HOME_LOAD,now=new Date(),today=homeIsoDay(now),day=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][now.getDay()];
+ el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div><div class="meta">Loading today’s routine…</div>';w.hidden=false;
+ const years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
+ try{
+  const results=await Promise.all([getDoc(doc(db,"settings","collegeOff")),...years.map(y=>getDoc(doc(db,"routines",y)))]);
+  if(ticket!==HOME_LOAD)return;
+  const off=results[0].exists()?results[0].data():null,all=[];
+  years.forEach((y,i)=>{const d=results[i+1];if(d.exists())all.push({year:y,rows:d.data().rows||[]})});
+  const closed=!!(off&&/^\d{4}-\d{2}-\d{2}$/.test(off.closedFrom||"")&&/^\d{4}-\d{2}-\d{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
+  const offText=off&&off.closedFrom&&off.openOn?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত বন্ধ থাকবে। '+(closed?'আজ কলেজ বন্ধ।':'')+'</span></div>':"";
+  const body=closed?[]:all.map(g=>({year:g.year,rows:g.rows.filter(r=>r.day===day).sort((a,b)=>String(a.time).localeCompare(String(b.time)))})).filter(g=>g.rows.length);
+  el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+'</span><span><b>'+esc(r.subject)+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
+  const snap=await getDocs(collection(db,"examRoutines"));if(ticket!==HOME_LOAD)return;
+  const exams=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.endDate&&today<=homeAddIsoDays(x.endDate,7)).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)));
+  if(examEl){examEl.hidden=!exams.length;examEl.innerHTML=exams.length?'<div class="row"><b>Exam Routine</b></div>'+exams.map(x=>'<div class="exam-home-item"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p></div>').join(""):""}
+  if(adm){const expired=snap.docs.filter(d=>d.data().endDate&&today>homeAddIsoDays(d.data().endDate,7));if(expired.length)await Promise.all(expired.map(d=>deleteDoc(doc(db,"examRoutines",d.id))))}
+ }catch(e){if(ticket!==HOME_LOAD)return;el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">Routine could not be loaded.</div>';if(examEl)examEl.hidden=true}
+}
 
 
 async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&d.data().photoURL){im.src=d.data().photoURL;cacheSet("admin-photo",d.data().photoURL)}}catch(e){}}
