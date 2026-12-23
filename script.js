@@ -297,7 +297,7 @@ document.addEventListener("click",e=>{
  const sh=e.target.closest("[data-share]");if(sh){const p=PUB.find(x=>x.id==sh.dataset.share);if(p)share(p);return}
  const vt=e.target.closest("[data-vote]");if(vt){vote(vt.dataset.id,+vt.dataset.vote);return}
  const u=e.target.closest("[data-u]");if(u){openProfile(u.dataset.u);return}
- const cd=e.target.closest("article[data-n]");if(cd&&!e.target.closest("a,button")){openNotice(cd.dataset.n);return}
+ const cd=e.target.closest("article[data-n]");if(cd&&!e.target.closest("a,button")){location.hash="notice="+encodeURIComponent(cd.dataset.n);return}
  const o=e.target.closest("[data-open]");
  if(o){menu(false);const k=o.dataset.open;
   if((k=="post"||k=="prd"||k=="mine")&&!prof){toast("Your profile could not be loaded. Log out, log in again, and make sure your email is verified.");return}
