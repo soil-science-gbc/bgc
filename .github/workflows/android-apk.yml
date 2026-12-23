@@ -31,6 +31,7 @@ jobs:
           mkdir -p assets
           base64 -d assets/logo.jpg.base64 > assets/icon.jpg
           convert assets/icon.jpg -strip assets/icon.png
+          cp assets/icon.png assets/splash.png
       - name: Generate Android project
         run: npx cap add android
       - name: Generate Android launcher icons
