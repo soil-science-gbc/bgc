@@ -155,7 +155,7 @@
 <dialog id="ap"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>Admin panel</h2>
 <div class="acts"><button class="btn pri" id="aposts">Posts</button><button class="btn" id="astu">Students</button><button class="btn" id="apolls">Polls</button><button class="btn" id="arou">Routine</button><button class="btn" id="aann">Announcement</button><button class="btn" id="acsv">⬇ Students CSV</button></div>
-<div class="af"><select id="afs"><option value="pending">Pending</option><option value="published">Published</option><option value="rejected">Rejected</option><option value="all">All</option></select>
+<div class="af"><select id="afs"><option value="all" selected>All</option><option value="pending">Pending</option><option value="published">Published</option><option value="rejected">Rejected</option><option value="all">All</option></select>
 <select id="afc"><option>All</option><option>Notice</option><option>Assignment</option><option>Exam</option></select>
 <input id="afd" type="date" aria-label="Date"><input id="afq" type="search" placeholder="Search…"></div>
 <div id="alist" class="grid" style="grid-template-columns:1fr"></div></dialog>
@@ -203,6 +203,6 @@
   applyPage();
 })();
 </script>
-<script type="module" src="script.js?v=12"></script>
+<script type="module" src="script.js?v=13"></script>
 </body>
 </html>
