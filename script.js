@@ -152,7 +152,7 @@ onAuthStateChanged(auth,async u=>{
  }
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  $("adminPhotoTools").hidden=!adm;
- if(PG=="st")loadDir();if(PG=="not"){render();fillSubj()}if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
+ if(PG=="st")loadDir();if(PG=="not"){fillSubj();render()}if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
 });
 
 // forms
