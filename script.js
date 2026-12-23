@@ -111,7 +111,7 @@ function extras(p){const L=[["Subject",p.subject],["Teacher",p.teacher],["Depart
 function imgSrc(u){if(!okUrl(u))return "";const m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/)||u.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/);
  if(m)return "https://drive.google.com/thumbnail?id="+m[1]+"&sz=w1000";
  return /\.(jpe?g|png|gif|webp)(\?.*)?$/i.test(u)?u:""}
-function card(p,i){return '<article class="card'+(DONE.has(p.id)?" isdone":"")+'" data-n="'+esc(p.id)+'" style="animation-delay:'+Math.min(i,8)*50+'ms"><div class="row"><span class="tag '+esc(p.category)+'">'+esc(p.category)+'</span>'+chips(p)+'<span>'+ico("cal")+esc(fd(p))+'</span></div><h3'+bn(p.title)+'>'+esc(p.title)+'</h3><p'+bn(p.description)+'>'+esc(p.description)+'</p><span class="more">'+L("more")+'</span>'+extras(p)+'<div class="row" style="margin-top:auto"><span><button class="au" data-share="'+esc(p.id)+'">'+ico("share")+L("share")+'</button> &nbsp; <button class="au" data-save="'+esc(p.id)+'">'+saveBtn(SAV.indexOf(p.id)>-1)+'</button>'+(p.category=="Assignment"?' &nbsp; <button class="au" data-done="'+esc(p.id)+'">'+ico("check")+L(DONE.has(p.id)?"doneD":"doneB")+'</button>':"")+'</span><span>'+L("by")+' <button class="au" data-u="'+esc(p.authorUid)+'">'+esc(p.authorName)+'</button></span></div></article>'}
+function card(p,i){return '<article class="card notice-list-card" data-n="'+esc(p.id)+'" style="animation-delay:'+Math.min(i,8)*35+'ms"><div class="row"><span class="tag '+esc(p.category)+'">'+esc(p.category)+'</span><span>'+ico("cal")+esc(fd(p))+'</span></div><button class="notice-title'+(bn(p.title)?" bn":"")+'" type="button" data-notice-open="'+esc(p.id)+'">'+esc(p.title)+'</button><div class="notice-list-foot"><span>'+esc(p.subject||p.teacher||"GBC Soil Science")+'</span><span>'+(LG==="bn"?"বিস্তারিত পড়ুন":"Read full notice")+' →</span></div></article>'}
 let RDY=false;
 function render(){const q=$("q").value.trim().toLowerCase(),sb=$("sub")?$("sub").value:"";$("list").classList.toggle("settled",RDY);RDY=RDY||PUB.length>0;
  const r=PUB.filter(p=>p.category!="Resource"&&(cat=="All"||p.category==cat||(cat=="Saved"&&SAV.indexOf(p.id)>-1)||(cat=="Done"&&DONE.has(p.id)))&&(!sb||p.subject==sb)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().indexOf(q)>-1)).sort((a,b)=>(DONE.has(a.id)?1:0)-(DONE.has(b.id)?1:0)||byPin(a,b));
@@ -152,7 +152,7 @@ onAuthStateChanged(auth,async u=>{
  }
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  $("adminPhotoTools").hidden=!adm;
- if(PG=="st")loadDir();if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
+ if(PG=="st")loadDir();if(PG=="not"){render();fillSubj()}if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
 });
 
 // forms
@@ -303,7 +303,8 @@ document.addEventListener("click",e=>{
   if((k=="post"||k=="prd"||k=="mine")&&!prof){toast("Your profile could not be loaded. Log out, log in again, and make sure your email is verified.");return}
   if(k=="prd"){const f=$("mf").elements;f.n.value=prof.name;f.r.value=prof.roll;f.y.value=prof.year;f.s.value=prof.session;f.ph.value="";PROFILE_ORIGINAL="";PROFILE_DIRTY=false;getDoc(doc(db,"users",me.uid)).then(d=>{if(d.exists()){f.ph.value=d.data().phone||"";PROFILE_ORIGINAL=profileSnapshot();}}).catch(()=>{});PROFILE_ORIGINAL=profileSnapshot();$("profileSaveMsg").textContent="";$("profileSave").disabled=true;$("profileSave").textContent=LG==="bn"?"কোনো পরিবর্তন নেই":"No changes"}
   if(k=="mine")loadMine();if(k=="reg"&&$("login").open)$("login").close();$(k).showModal()}
- if(e.target.closest("[data-notice-back]")){e.preventDefault();$("nd").close();return}
+ if(e.target.closest("[data-notice-back]")){e.preventDefault();$("nd").close();location.hash="#/notices";return}
+ const nt=e.target.closest("[data-notice-open]");if(nt){location.hash="notice="+encodeURIComponent(nt.dataset.noticeOpen);return}
  if(e.target.closest("[data-close]")){const d=e.target.closest("dialog");if(d.id==="prd"&&PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;d.close();}
  if(e.target.tagName=="DIALOG"&&e.target.id!=="prd")e.target.close();
  if(e.target.closest("nav a"))menu(false)});
@@ -362,7 +363,7 @@ $("noticeAlertToggle").onclick=async()=>{if(localStorage.getItem("gbc-notice-ale
 function notifyNewNotices(items){if(!items.length||localStorage.getItem("gbc-notice-alerts")!=="1"||!("Notification" in window)||Notification.permission!=="granted")return;items.slice(0,3).forEach(p=>{const n=new Notification("GBC Soil Science — New Notice",{body:p.title,icon:"logo.png"});n.onclick=()=>{window.focus();location.hash="notice="+encodeURIComponent(p.id);n.close()}})}
 setInterval(()=>{if(navigator.onLine&&!document.hidden)loadPub()},120000);
 setInterval(()=>{if(!document.hidden)renderExamCountdown()},1000);
-$("nd").addEventListener("close",()=>{if(location.hash.startsWith("#notice=")){history.replaceState(null,"",location.pathname+location.search+"#board")}DEEP=false});
+$("nd").addEventListener("close",()=>{if(location.hash.startsWith("#notice=")){history.replaceState(null,"",location.pathname+location.search+"#/notices")}DEEP=false});
 $("themeOptions").onclick=e=>{const b=e.target.closest("[data-theme-choice]");if(b)setTheme(b.dataset.themeChoice)};
 $("settingsEN").onclick=()=>{setLang("en");updateSettingsLabels()};
 $("settingsBN").onclick=()=>{setLang("bn");updateSettingsLabels()};
@@ -490,8 +491,8 @@ $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);
 
 // ---- pages: #/students  #/library  #/routine ----
 let lastPG="";
-function route(){const noticeMatch=location.hash.match(/^#notice=(.+)$/);if(noticeMatch){const nid=decodeURIComponent(noticeMatch[1]);if(PUB.some(p=>p.id===nid))openNotice(nid);return}else if($("nd").open){$("nd").close()}const m={"#/students":"st","#/routine":"rou"};PG=m[location.hash]||"";
- B.classList.remove("pg","pg-st","pg-lib","pg-rou");if(PG)B.classList.add("pg","pg-"+PG);
+function route(){const noticeMatch=location.hash.match(/^#notice=(.+)$/);if(noticeMatch){const nid=decodeURIComponent(noticeMatch[1]);if(PUB.some(p=>p.id===nid))openNotice(nid);return}else if($("nd").open){$("nd").close()}const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[location.hash]||"";
+ B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");if(PG)B.classList.add("pg","pg-"+PG);
  [].forEach.call(document.querySelectorAll(".tabbar a"),a=>{if(PG)a.classList.toggle("on",PG=="st"&&a.getAttribute("href")=="#/students")});
  if(PG=="st")loadDir();
  if(PG=="rou"){const s=$("ry");if(prof&&prof.year&&!s.dataset.set){s.value=prof.year;s.dataset.set=1}loadRoutine()}
@@ -500,12 +501,12 @@ addEventListener("hashchange",route);route();
 
 
 // ================= comments, reactions, views, today, lightbox =================
-const RXT=[["like","thumb","Like"],["love","heartf","Love"],["thanks","sparkle","Thanks"]];
+const RXT=[["like","thumb","Like"]];
 function cmErr(m){const e=$("cmerr");if(e)e.textContent=m}
 async function loadX(p){const box=$("cm");if(!box)return;
  if(!(me&&me.emailVerified&&(prof||adm))){box.innerHTML='<div class="meta">'+ico("lock")+T("Log in as an approved student to see reactions and comments.")+"</div>";return}
  try{const r=await Promise.all([getDocs(collection(db,"notices",p.id,"reactions")),getDocs(collection(db,"notices",p.id,"comments"))]);
-  if(CURN!==p.id)return;RX={};MYRX="";r[0].docs.forEach(d=>{const t=d.data().type;RX[t]=(RX[t]||0)+1;if(d.id==me.uid)MYRX=t});
+  if(CURN!==p.id)return;RX={};MYRX="";r[0].docs.forEach(d=>{const t=d.data().type;if(t==="like"){RX.like=(RX.like||0)+1;if(d.id==me.uid)MYRX="like"}});
   CM=r[1].docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>secs(a)-secs(b));drawX()}
  catch(e){box.innerHTML='<div class="meta">'+esc(err(e))+"</div>"}}
 function drawX(){const box=$("cm");if(!box||!me)return;const keep=$("cmt")?$("cmt").value:"";
