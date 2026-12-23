@@ -26,8 +26,14 @@ jobs:
           java-version: "21"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Prepare app icon
+        run: |
+          mkdir -p assets
+          base64 -d assets/app-icon.png.base64 > assets/icon.png
       - name: Generate Android project
         run: npx cap add android
+      - name: Generate Android launcher icons
+        run: npx capacitor-assets generate --android
       - name: Sync app
         run: npx cap sync android
       - name: Build APK
