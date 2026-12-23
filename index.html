@@ -102,8 +102,8 @@ Unofficial student-run website. Posts are shared by students and approved by the
 <div style="display:flex;align-items:center;gap:12px;margin:14px 0"><span style="height:1px;background:var(--ln);flex:1"></span><small>OR</small><span style="height:1px;background:var(--ln);flex:1"></span></div><button class="btn" type="button" id="googleLogin" style="width:100%">Continue with Google</button><p class="xt" style="text-align:center"><button type="button" class="au" id="forgot">Forgot password?</button></p></form></dialog>
 
 <dialog id="reg"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
-<h2>Create account</h2><div class="note">We will email you a verification link (this is not an SMS code). Your email and phone number stay private (only the admin can see them). The admin must approve your account before it appears in the student list.</div>
-<form id="rf"><label>Full name</label><input name="n" required minlength="2" maxlength="80">
+<h2>Create account</h2><div class="note">Register with Google or email and password. Email/password accounts receive a verification link. Your email and phone number stay private (only the admin can see them). The admin must approve your account before it appears in the student list.</div>
+<form id="rf"><button class="btn" type="button" id="googleRegister" style="width:100%;margin-bottom:12px">Continue with Google</button><div style="display:flex;align-items:center;gap:12px;margin:4px 0 14px"><span style="height:1px;background:var(--ln);flex:1"></span><small>OR REGISTER WITH EMAIL</small><span style="height:1px;background:var(--ln);flex:1"></span></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number</label><input name="r" required maxlength="20">
 <label>Phone number * (private, only the admin can see)</label><input name="ph" type="tel" required maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel">
 <label>Department</label><select disabled><option>Soil Science</option></select>
