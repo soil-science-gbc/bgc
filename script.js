@@ -126,8 +126,9 @@ function renderUpcoming(){const w=$("upw"),el=$("upcoming");if(!w||!el)return;co
  w.hidden=!U.length;
  el.innerHTML=U.length?'<div class="row"><b>'+ico("clock")+esc(L("upT"))+"</b></div>"+U.map(x=>'<div class="rrow"><span class="rt">'+esc(fd({noticeDate:x.d}))+'</span><span><b'+bn(x.p.title)+">"+esc(x.p.title)+'</b><small>'+esc(x.p.category)+" · "+esc(x.p.subject||x.p.teacher||"")+"</small></span></div>").join(""):""}
 async function loadDir(){const el=$("dir");
+ if(!navigator.onLine){const saved=cacheGet("directory");el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>'<div class="card"><h3>'+esc(p.name)+'</h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';return}
  if(!(me&&me.emailVerified&&(prof||adm))){el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?"The student list is visible after admin approval.":"Log in with a verified email to see all students.")+"</div>";return}
- try{const s=await getDocs(collection(db,"publicProfiles"));const a=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>x.name.localeCompare(y.name));
+ try{const s=await getDocs(collection(db,"publicProfiles"));const a=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>x.name.localeCompare(y.name));cacheSet("directory",a);
  el.innerHTML=a.length?'<div class="grid">'+a.map(p=>'<div class="card"><h3><button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+"</div>":'<div class="empty">No students yet.</div>'}
  catch(e){el.innerHTML='<div class="empty">'+esc(err(e))+"</div>"}}
 async function openProfile(uid){
@@ -250,12 +251,13 @@ $("mlist").onclick=async e=>{const b=e.target.closest("button[data-m]");if(!b)re
 function pollCard(p){const show=p.mine>=0||!p.open;
  return '<div class="card"><div class="row"><span class="tag">Poll</span><span>'+(p.open?"Open":"Closed")+" · "+p.total+' votes</span></div><h3>'+esc(p.question)+"</h3>"+p.options.map((o,i)=>show?'<div class="bar2"><div style="width:'+(p.total?Math.round(p.cnt[i]*100/p.total):0)+'%"></div><span>'+esc(o)+" — "+p.cnt[i]+(p.mine==i?" "+ico("check"):"")+"</span></div>":'<button class="btn" style="text-align:left" data-vote="'+i+'" data-id="'+p.id+'">'+esc(o)+"</button>").join("")+"</div>"}
 async function loadPolls(){const el=$("pl");
+ if(!navigator.onLine){const saved=cacheGet("polls")||[];HASPOLL=saved.length>0;B.classList.toggle("no-polls",!HASPOLL);el.innerHTML=saved.length?saved.map(pollCard).join(""):'<div class="empty" style="grid-column:1/-1">Polls are read-only offline. Connect once to refresh them.</div>';return}
  if(!(me&&me.emailVerified&&(prof||adm))){el.innerHTML='<div class="empty" style="grid-column:1/-1">'+ico("lock")+'Polls are visible to approved students.</div>';HASPOLL=false;B.classList.add("no-polls");return}
  try{const ps=await getDocs(collection(db,"polls")),L=[];
   for(const d of ps.docs){const o=d.data(),v=await getDocs(collection(db,"polls",d.id,"votes")),cnt=o.options.map(()=>0);let mine=-1;
    v.docs.forEach(x=>{const c=x.data().choice;if(cnt[c]!==undefined)cnt[c]++;if(x.id==me.uid)mine=c});
    L.push(Object.assign({id:d.id,cnt,mine,total:v.size},o))}
-  L.sort(byNew);HASPOLL=L.length>0;B.classList.toggle("no-polls",!HASPOLL);el.innerHTML=L.length?L.map(pollCard).join(""):'<div class="empty" style="grid-column:1/-1">No polls right now.</div>'}
+  L.sort(byNew);cacheSet("polls",L);HASPOLL=L.length>0;B.classList.toggle("no-polls",!HASPOLL);el.innerHTML=L.length?L.map(pollCard).join(""):'<div class="empty" style="grid-column:1/-1">No polls right now.</div>'}
  catch(x){el.innerHTML='<div class="empty" style="grid-column:1/-1">'+esc(err(x))+"</div>"}}
 async function vote(pid,i){try{await setDoc(doc(db,"polls",pid,"votes",me.uid),{choice:i});toast("Vote saved.");burst();loadPolls()}catch(x){toast(err(x))}}
 async function adminPolls(){try{const ps=await getDocs(collection(db,"polls")),L=ps.docs.map(d=>Object.assign({id:d.id},d.data())).sort(byNew);
@@ -357,7 +359,7 @@ function summary(){const c=k=>ALL.filter(p=>p.status==k).length;
  return '<div class="facts"><div><small>Pending</small><b>'+c("pending")+'</b></div><div><small>Published</small><b>'+c("published")+'</b></div><div><small>Rejected</small><b>'+c("rejected")+"</b></div></div>"+(c("pending")?'<div class="acts"><button class="btn pri" data-act="approveall">Approve all pending ('+c("pending")+")</button></div>":"")}
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="auto")setTheme("auto")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-addEventListener("offline",()=>toast(L("off")));addEventListener("online",()=>{toast(L("on"));loadPub()});
+addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn()});if(!navigator.onLine)B.classList.add("offline");
 let ty0=null;addEventListener("touchstart",e=>{ty0=scrollY<=0?e.touches[0].clientY:null},{passive:true});
 addEventListener("touchend",e=>{if(ty0!=null&&e.changedTouches[0].clientY-ty0>120){loadPub();loadPolls();toast(L("ref"))}ty0=null},{passive:true});
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
