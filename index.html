@@ -99,7 +99,7 @@ Unofficial student-run website. Posts are shared by students and approved by the
 <form id="lf"><label>Email</label><input name="e" type="email" required autocomplete="email">
 <label>Password</label><input name="p" type="password" required autocomplete="current-password">
 <p class="msg"></p><button class="btn pri" style="width:100%">Log in</button>
-<p class="xt" style="text-align:center"><button type="button" class="au" id="forgot">Forgot password?</button></p></form></dialog>
+<div style="display:flex;align-items:center;gap:12px;margin:14px 0"><span style="height:1px;background:var(--ln);flex:1"></span><small>OR</small><span style="height:1px;background:var(--ln);flex:1"></span></div><button class="btn" type="button" id="googleLogin" style="width:100%">Continue with Google</button><p class="xt" style="text-align:center"><button type="button" class="au" id="forgot">Forgot password?</button></p></form></dialog>
 
 <dialog id="reg"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
 <h2>Create account</h2><div class="note">We will email you a verification link (this is not an SMS code). Your email and phone number stay private (only the admin can see them). The admin must approve your account before it appears in the student list.</div>
@@ -110,8 +110,8 @@ Unofficial student-run website. Posts are shared by students and approved by the
 <label>Year</label><select name="y" class="yr"></select>
 <label>Session</label><select name="s" class="ss"></select>
 <label>Email</label><input name="e" type="email" required autocomplete="email">
-<label>Password (min 8 characters)</label><input name="p" type="password" minlength="8" required autocomplete="new-password">
-<label>Confirm password</label><input name="p2" type="password" minlength="8" required autocomplete="new-password">
+<div id="regPasswordFields"><label>Password (min 8 characters)</label><input name="p" type="password" minlength="8" required autocomplete="new-password">
+<label>Confirm password</label><input name="p2" type="password" minlength="8" required autocomplete="new-password"></div>
 <p class="msg"></p><button class="btn pri" style="width:100%">Register</button></form></dialog>
 
 <dialog id="adm" class="adm-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
