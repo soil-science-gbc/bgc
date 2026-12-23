@@ -609,3 +609,10 @@ body.offline .out{display:none!important}
 
 /* Homepage-only college and notice-group information */
 
+
+
+/* Reliable dedicated page visibility for bottom navigation routes */
+body.pg-not #board{display:block!important;visibility:visible!important;}
+body.pg-st #students{display:block!important;visibility:visible!important;}
+body.pg-rou #routine{display:block!important;visibility:visible!important;}
+body.pg-not #students,body.pg-not #routine,body.pg-st #board,body.pg-st #routine,body.pg-rou #board,body.pg-rou #students{display:none!important;}
