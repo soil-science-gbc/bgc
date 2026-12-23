@@ -164,7 +164,7 @@ function renderUpcoming(){const w=$("upw"),el=$("upcoming");if(!w||!el)return;co
 let HOME_STUDENT_COUNT=null,HOME_CLASSES=[],HOME_EXAMS=[];
 function renderDashboard(){
  const el=$("smartDashboard");if(!el)return;
- const next=HOME_EXAMS.filter(x=>x.endDate&&homeIsoDay(new Date())<=homeAddIsoDays(x.endDate,7)).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)))[0];
+ const next=HOME_EXAMS.filter(x=>x.startDate&&x.startDate>=homeIsoDay(new Date())).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)))[0];
  const todayText=HOME_CLASSES.length?HOME_CLASSES.map(g=>'<div class="dash-class-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="dash-class-row"><span>'+esc(r.time)+'</span><span><b>'+esc(r.subject)+'</b><small>'+esc(r.teacher||"")+'</small></span></div>').join("")+'</div>').join(""):'<span class="dash-muted">আজ কোনো ক্লাস নেই</span>';
  const examText=next?'<b>'+esc(next.title)+'</b><small>'+homeNiceDate(next.startDate)+' – '+homeNiceDate(next.endDate)+'</small>':'<span class="dash-muted">কোনো আসন্ন পরীক্ষা নেই</span>';
  const labels=LG==="bn"?["মোট শিক্ষার্থী","মোট প্রকাশিত নোটিশ","আজকের ক্লাস","সামনে পরীক্ষা"]:["Total students","Published notices","Today's classes","Upcoming exam"];
