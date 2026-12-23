@@ -148,7 +148,7 @@ onAuthStateChanged(auth,async u=>{
   try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null}catch(e){}
   try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){}
  }
- B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+ B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  $("adminPhotoTools").hidden=!adm;
  if(PG=="st")loadDir();if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
 });
