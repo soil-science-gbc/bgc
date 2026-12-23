@@ -8,14 +8,14 @@
 <meta property="og:title" content="GBC Soil Science — Student Notice Board">
 <meta property="og:description" content="Notices, assignments, exam dates, class routine and polls for Soil Science students.">
 <script>try{if(sessionStorage.getItem("bgc-splash"))document.documentElement.classList.add("nosplash");else sessionStorage.setItem("bgc-splash","1")}catch(e){}</script>
-<link rel="icon" href="logo.png">
+<link rel="icon" type="image/jpeg" href="logo.jpg"><link rel="apple-touch-icon" href="logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="no-polls">
-<div id="splash"><img src="logo.png" alt=""></div>
+<div id="splash"><img src="logo.jpg" alt=""></div>
 <div class="vb pnd"><b>Waiting for admin approval.</b> Your email is verified. After the admin confirms your account, you can post and see the student list.</div>
 <div class="vb unv"><b>Please verify your email.</b> We sent a link to your inbox (check Spam too). After clicking it, press “I’ve verified”.<br>
 <button class="btn" id="resend">Resend email</button><button class="btn" onclick="location.reload()">I’ve verified</button></div>
@@ -23,11 +23,11 @@
 <div id="ann" class="ann" hidden><span id="annT"></span><button id="annX" type="button" aria-label="Close" data-ic="x"></button></div>
 <div id="mbk"></div>
 <header><div class="w bar">
-<a class="brand" href="#top"><img src="logo.png" alt="Government Barishal College logo"><span>Soil Science</span></a>
+<a class="brand" href="#top"><img src="logo.jpg" alt="Government Barishal College logo"><span>Soil Science</span></a>
 <div class="lg"><button id="lgEN">EN</button><button id="lgBN">বাং</button></div>
 <button class="btn burger" id="bg" aria-label="Menu" data-ic="menu"></button>
 <nav id="nav">
-<a href="#board" data-t="nNot" data-ic="news">Notices</a><a href="#/students" data-t="nStu" data-ic="users">Students</a><a href="#/routine" data-t="nRou" data-ic="clock">Routine</a><a class="btn" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/GBC-Soil-Science.apk" data-ic="down">Android APK</a>
+<a href="#/notices" data-t="nNot" data-ic="news">Notices</a><a href="#/students" data-t="nStu" data-ic="users">Students</a><a href="#/routine" data-t="nRou" data-ic="clock">Routine</a><a class="btn" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/GBC-Soil-Science.apk" data-ic="down">Android APK</a>
 <button class="btn" data-open="adm" data-t="nAdm" data-ic="user">Admin Info</button>
 <a class="btn" href="https://m.me/j/AbYNxrHn5dzL3oXn/?send_source=gc%3Acopy_invite_link_t" target="_blank" rel="noopener" data-t="nGrp" data-ic="chat">Notice Group</a>
 <button class="btn out" data-open="login" data-t="nLog" data-ic="key">Log in</button><button class="btn pri out" data-open="reg" data-t="nReg" data-ic="sparkle">Register</button>
@@ -36,12 +36,12 @@
 </nav></div></header>
 
 <div class="hero" id="top"><div class="w">
-<img class="hl" src="logo.png" alt="Government Barishal College logo"><br>
+<img class="hl" src="logo.jpg" alt="Government Barishal College logo"><br>
 <span class="pill">Government Barishal College</span>
 <h1>Soil Science Department<br>Student Notice Board</h1>
 <p class="typed"><span data-t="stay">Stay updated with</span> <b id="ty" class="ty"></b><span class="caret"></span></p>
 <p class="sub" data-t="sub">Shared by students, approved by the admin.</p>
-<a class="btn" href="#board" data-t="browse">Browse notices</a>
+<a class="btn" href="#/notices" data-t="browse">Browse notices</a>
 <button class="btn out" data-open="login" data-t="nLog" data-ic="key">Log in</button> <button class="btn out" data-open="reg" data-t="nReg" data-ic="sparkle">Register</button>
 <div class="tick"><span>Latest</span><div id="tick"><i>Loading…</i></div></div>
 </div>
@@ -63,7 +63,7 @@
 
 <div class="w themes"><div class="trow"><div><b data-t="cTheme" data-ic="palette">Theme</b><div class="sw" id="sw"></div></div><div><b data-t="cText">Text size</b><div class="fs"><button id="fsm" type="button" aria-label="Smaller text">A−</button><button id="fsp" type="button" aria-label="Larger text">A+</button></div></div></div></div>
 
-<section id="board"><div class="w">
+<section id="board"><div class="w"><a class="btn back" href="#top" data-t="back" data-ic="left">Back</a>
 <div class="hd"><small data-t="hLat">LATEST UPDATES</small><h2 data-t="hBoard">Notice Board</h2></div>
 <div class="tools"><input id="q" type="search" data-tp="srch" placeholder="Search title, details or author…" aria-label="Search"><select id="sub" aria-label="Filter by subject"></select>
 <div class="chips" id="chips"><button class="on" data-c="All" data-t="cAll">All</button><button data-c="Notice" data-t="cNot">Notice</button><button data-c="Assignment" data-t="cAss">Assignment</button><button data-c="Exam" data-t="cExa">Exam</button><button data-c="Saved" data-t="cSav" data-ic="heart">Saved</button><button data-c="Done" data-t="cDone">Done</button></div></div>
@@ -166,7 +166,7 @@ Unofficial student-run website. Posts are shared by students and approved by the
 <input id="afd" type="date" aria-label="Date"><input id="afq" type="search" placeholder="Search…"></div>
 <div id="alist" class="grid" style="grid-template-columns:1fr"></div></dialog>
 
-<div class="tabbar" role="navigation" aria-label="Quick navigation"><a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t="tHome">Home</span></a><a href="#board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span data-t="tNot">Notices</span><b class="bdg" id="nb" hidden></b></a><a href="#polls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span data-t="tPoll">Polls</span></a><a href="#/students"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/></svg><span data-t="tStu">Students</span></a><button class="out" data-open="login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tLog">Log in</span></button><button class="apr" data-open="prd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tPrf">Profile</span></button><button id="settingsOpen" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span id="settingsTabLabel">More</span></button></div>
+<div class="tabbar" role="navigation" aria-label="Quick navigation"><a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t="tHome">Home</span></a><a href="#/notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span data-t="tNot">Notices</span><b class="bdg" id="nb" hidden></b></a><a href="#polls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span data-t="tPoll">Polls</span></a><a href="#/students"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/></svg><span data-t="tStu">Students</span></a><button class="out" data-open="login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tLog">Log in</span></button><button class="apr" data-open="prd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tPrf">Profile</span></button><button id="settingsOpen" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span id="settingsTabLabel">More</span></button></div>
 
 <dialog id="settings" class="settings-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
 <h2 id="settingsTitle">Settings</h2>
@@ -178,6 +178,6 @@ Unofficial student-run website. Posts are shared by students and approved by the
 <div class="settings-group"><b id="textSizeLabel">Text size</b><div class="settings-options"><button type="button" id="settingsSmaller">A−</button><button type="button" id="settingsLarger">A+</button></div></div>
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
 <div id="toast" role="status"></div>
-<script type="module" src="script.js?v=7"></script>
+<script type="module" src="script.js?v=8"></script>
 </body>
 </html>
