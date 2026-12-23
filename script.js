@@ -305,6 +305,10 @@ document.addEventListener("click",e=>{
   if(k=="mine")loadMine();if(k=="reg"&&$("login").open)$("login").close();$(k).showModal()}
  if(e.target.closest("[data-notice-back]")){e.preventDefault();$("nd").close();location.hash="#/notices";return}
  const nt=e.target.closest("[data-notice-open]");if(nt){location.hash="notice="+encodeURIComponent(nt.dataset.noticeOpen);return}
+ if(e.target.closest("[data-page-back]")){const d=e.target.closest("dialog");if(!d)return;
+  if(d.id==="prd"&&PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;
+  if(d.id==="post"){const f=$("pf");if((f.elements.title.value.trim()||f.elements.description.value.trim())&&!confirm(LG==="bn"?"পোস্টটি জমা দেওয়া হয়নি। লেখা বাদ দিয়ে বের হবেন?":"Discard this unfinished post?"))return}
+  d.close();return}
  if(e.target.closest("[data-close]")){const d=e.target.closest("dialog");if(d.id==="prd"&&PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;d.close();}
  if(e.target.tagName=="DIALOG"&&e.target.id!=="prd")e.target.close();
  if(e.target.closest("nav a"))menu(false)});
