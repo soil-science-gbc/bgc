@@ -128,7 +128,7 @@
 
 <dialog id="prd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>My profile</h2><div class="note">Name, roll, year and session are visible to verified students. Your email is private.</div>
-<form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview"><div><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
+<form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview" hidden><div><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number</label><input name="r" required maxlength="20">
 <label>Phone number * (private, only the admin can see)</label><input name="ph" type="tel" required maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel">
 <label>Year</label><select name="y" class="yr"></select>
@@ -178,6 +178,6 @@
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
 <div id="toast" role="status"></div>
 
-<script type="module" src="script.js?v=22"></script>
+<script type="module" src="script.js?v=23"></script>
 </body>
 </html>
