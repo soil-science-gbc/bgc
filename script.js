@@ -265,6 +265,8 @@ async function adminPolls(){try{const ps=await getDocs(collection(db,"polls")),L
  $("alist").innerHTML='<div class="card"><h3>New poll</h3><input id="pq" maxlength="200" placeholder="Question"><textarea id="po" placeholder="One option per line (2 to 6)"></textarea><div class="acts"><button class="btn pri" data-act="pcreate">Create poll</button></div></div>'+L.map(p=>'<div class="card"><div class="row"><span class="tag">'+(p.open?"Open":"Closed")+"</span></div><h3>"+esc(p.question)+'</h3><div class="meta">'+p.options.map(esc).join(" · ")+'</div><div class="acts"><button class="btn" data-act="ptoggle" data-o="'+(p.open?1:0)+'" data-id="'+p.id+'">'+(p.open?"Close":"Reopen")+'</button><button class="btn" data-act="pdel" data-id="'+p.id+'">Delete</button></div></div>').join("")}catch(x){toast(err(x))}}
 $("apolls").onclick=adminPolls;
 
+// Reliable admin tab handling: capture taps before other delegated UI handlers.
+document.addEventListener("click",async e=>{const b=e.target.closest("#aann,#arou");if(!b)return;e.preventDefault();e.stopImmediatePropagation();const box=$("alist");box.innerHTML='<div class="empty">Loading…</div>';try{if(b.id==="aann")await adminAnn();else await adminRou()}catch(x){box.innerHTML='<div class="empty">'+esc(err(x))+'</div>'}},true);
 // CSV
 $("acsv").onclick=async()=>{try{const [s,p]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles"))]);const ok=new Set(p.docs.map(d=>d.id));
  const L=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>x.name.localeCompare(y.name));
@@ -452,9 +454,8 @@ async function poster(p){try{await Promise.all([document.fonts.load('700 56px "N
 
 async function loadAnn(){let t="";try{const d=await getDoc(doc(db,"settings","announcement"));t=d.exists()?String(d.data().text||"").trim():"";cacheSet("announcement",t)}catch(e){t=cacheGet("announcement")||""}let hid="";try{hid=sessionStorage.getItem("bgc-ann")}catch(e){}$("annT").textContent=t;$("ann").hidden=!t||hid==t}
 $("annX").onclick=()=>{try{sessionStorage.setItem("bgc-ann",$("annT").textContent)}catch(e){}$("ann").hidden=true};
-async function adminAnn(){let cur="";try{const d=await getDoc(doc(db,"settings","announcement"));if(d.exists())cur=d.data().text||""}catch(e){}
- $("alist").innerHTML='<div class="card"><h3>Announcement</h3><div class="meta">Shown at the very top for everyone. Leave empty and press Clear to remove it.</div><textarea id="at" maxlength="200" style="min-height:80px">'+esc(cur)+'</textarea><div class="acts"><button class="btn pri" data-act="asave">Save</button><button class="btn" data-act="aclear">Clear</button></div></div>'}
-$("aann").onclick=adminAnn;
+async function adminAnn(){let cur="",readError="";try{const d=await getDoc(doc(db,"settings","announcement"));if(d.exists())cur=d.data().text||""}catch(e){readError=err(e)}
+ $("alist").innerHTML=(readError?'<div class="empty">Could not load saved announcement: '+esc(readError)+'</div>':"")+'<div class="card"><h3>Announcement</h3><div class="meta">Shown at the very top for everyone. Leave empty and press Clear to remove it.</div><textarea id="at" maxlength="200" style="min-height:80px">'+esc(cur)+'</textarea><div class="acts"><button class="btn pri" data-act="asave">Save</button><button class="btn" data-act="aclear">Clear</button></div></div>'}
 
 
 async function loadRoutine(){const el=$("rl"),y=$("ry").value;let R=[];
@@ -465,11 +466,11 @@ async function loadRoutine(){const el=$("rl"),y=$("ry").value;let R=[];
 $("ry").onchange=loadRoutine;
 let RR=[],RY="1st Year",RD="Saturday";
 async function saveRou(msg){try{await setDoc(doc(db,"routines",RY),{rows:RR,updatedAt:serverTimestamp()});toast(msg);okTick()}catch(x){toast(err(x))}}
-async function adminRou(y){RY=y||RY;try{const d=await getDoc(doc(db,"routines",RY));RR=d.exists()?(d.data().rows||[]):[]}catch(e){RR=[]}drawRou()}
+async function adminRou(y){RY=y||RY;let readError="";try{const d=await getDoc(doc(db,"routines",RY));RR=d.exists()?(d.data().rows||[]):[]}catch(e){RR=[];readError=err(e)}drawRou();if(readError)$("alist").insertAdjacentHTML("afterbegin",'<div class="empty">Could not load routine: '+esc(readError)+'</div>')}
 function drawRou(){const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"];
  $("alist").innerHTML='<div class="card"><h3>Class routine</h3><select id="rry">'+YR.map(v=>"<option"+(v==RY?" selected":"")+">"+v+"</option>").join("")+'</select><select id="rd">'+D.map(v=>"<option>"+v+"</option>").join("")+'</select><input id="rt" maxlength="30" placeholder="Time, e.g. 9:00 - 10:00"><input id="rs" maxlength="80" placeholder="Subject"><input id="rth" maxlength="60" placeholder="Teacher"><input id="rr" maxlength="30" placeholder="Room"><div class="acts"><button class="btn pri" data-act="radd">Add class</button><button class="btn" data-act="rsave">Save routine</button></div></div>'+RR.map((r,i)=>'<div class="card"><b>'+esc(r.day)+" · "+esc(r.time)+"</b><div>"+esc(r.subject)+'</div><div class="meta">'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</div><div class="acts"><button class="btn" data-act="rdel" data-i="'+i+'">Delete</button></div></div>').join("");if($("rd"))$("rd").value=RD}
 $("alist").onchange=e=>{if(e.target.id=="rry")adminRou(e.target.value)};
-$("arou").onclick=()=>adminRou();
+// Routine and Announcement are handled by the capture listener below.
 
 function newBadge(){const n=LAST?PUB.filter(p=>p.category!="Resource"&&secs(p)*1000>LAST).length:0,b=$("nb");b.hidden=!n;b.textContent=n>9?"9+":n}
 const saveLast=()=>{try{localStorage.setItem("bgc-last",Date.now())}catch(e){}};
