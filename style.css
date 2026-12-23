@@ -583,3 +583,18 @@ body.offline .out{display:none!important}
 .profile-form-actions{position:sticky;bottom:-24px;display:flex;gap:10px;padding:14px 0 4px;background:var(--s);border-top:1px solid var(--ln);margin-top:14px}.profile-form-actions button{flex:1}.profile-form-actions button:disabled{opacity:.55;cursor:not-allowed}
 .settings-foot{display:block;margin-top:8px;color:var(--mu);font-size:.78rem}
 @media(max-width:600px){.sd-head{align-items:flex-start;flex-direction:column}.notice-site-head{gap:8px;padding:12px 14px}.notice-site-head .btn{padding:7px 10px;font-size:.82rem}.notice-site-head>div{font-size:.88rem}.notice-paper{width:calc(100% - 20px);margin:14px auto 90px;border-radius:18px;padding:20px 16px}.sd-stats{gap:6px}.sd-stats div{padding:10px 7px}.sd-stats span{font-size:.68rem}.countdown-units{gap:5px}.countdown-units b{font-size:1.25rem}}
+
+/* Dedicated Notices page */
+#board{display:none}
+.pg-not #board{display:block;min-height:75vh;padding-top:24px}
+.pg-not .hero,.pg-not .soil,.pg-not .stats,.pg-not .themes,.pg-not #polls,.pg-not #students,.pg-not #routine,.pg-not .welcome-w,.pg-not #todayw,.pg-not #upw,.pg-not #examCountdownWrap,.pg-not #smartDashWrap,.pg-not .quick-w{display:none!important}
+.pg-not #board .hd{margin-top:14px}
+.pg-not #board .grid{grid-template-columns:1fr;max-width:900px;margin:0 auto}
+.notice-list-card{cursor:pointer;min-height:0;padding:18px 20px;gap:12px;transition:transform .18s,border-color .18s,box-shadow .18s}
+.notice-list-card:hover{transform:translateY(-2px);border-color:var(--ac);box-shadow:0 12px 32px rgba(0,0,0,.08)}
+.notice-title{display:block;text-align:left;width:100%;border:0;background:transparent;color:var(--tx);font:600 1.12rem/1.65 Inter,'Noto Sans Bengali',sans-serif;padding:0;cursor:pointer;overflow-wrap:anywhere}
+.notice-title.bn{font-family:'Noto Sans Bengali',sans-serif}
+.notice-list-foot{display:flex;justify-content:space-between;gap:12px;color:var(--mu);font-size:.8rem;flex-wrap:wrap}
+.notice-list-foot span:last-child{color:var(--ac);font-weight:600}
+.pg-not .back{margin-bottom:10px}
+@media(max-width:600px){.notice-list-card{padding:15px}.notice-title{font-size:1.02rem}}
