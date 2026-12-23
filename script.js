@@ -161,8 +161,33 @@ function renderUpcoming(){const w=$("upw"),el=$("upcoming");if(!w||!el)return;co
  const U=PUB.filter(p=>(p.category=="Assignment"&&p.deadline)||(p.category=="Exam"&&p.noticeDate)).map(p=>({p,d:p.category=="Assignment"?p.deadline:p.noticeDate})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&new Date(x.d+"T23:59:59").getTime()>=now).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(0,4);
  w.hidden=!U.length;
  el.innerHTML=U.length?'<div class="row"><b>'+ico("clock")+esc(L("upT"))+"</b></div>"+U.map(x=>'<div class="rrow"><span class="rt">'+esc(fd({noticeDate:x.d}))+'</span><span><b'+bn(x.p.title)+">"+esc(x.p.title)+'</b><small>'+esc(x.p.category)+" · "+esc(x.p.subject||x.p.teacher||"")+"</small></span></div>").join(""):""}
-function renderDashboard(){const w=$("smartDashWrap"),el=$("smartDashboard");if(!w||!el)return;const upcoming=PUB.filter(p=>p.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(p.noticeDate||"")&&new Date(p.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];const greeting=prof?((LG==="bn"?"স্বাগতম, ":"Welcome, ")+esc(prof.name)):(LG==="bn"?"GBC Soil Science ড্যাশবোর্ড":"GBC Soil Science dashboard");const next=upcoming?(LG==="bn"?"পরবর্তী পরীক্ষা: ":"Next exam: ")+esc(upcoming.title):(LG==="bn"?"এখনো পরীক্ষার তারিখ দেওয়া হয়নি":"No upcoming exam date published");el.innerHTML='<div class="sd-head"><div><small>'+(LG==="bn"?"স্মার্ট ড্যাশবোর্ড":"SMART DASHBOARD")+'</small><h3>'+greeting+'</h3><p>'+next+'</p></div><a class="btn" href="#board">'+(LG==="bn"?"নোটিস দেখুন":"View notices")+'</a></div><div class="sd-stats"><div><b>'+PUB.length+'</b><span>'+(LG==="bn"?"মোট নোটিস":"Published notices")+'</span></div><div><b>'+PUB.filter(p=>p.category==="Assignment").length+'</b><span>'+(LG==="bn"?"অ্যাসাইনমেন্ট":"Assignments")+'</span></div><div><b>'+PUB.filter(p=>p.category==="Exam").length+'</b><span>'+(LG==="bn"?"পরীক্ষার নোটিস":"Exam notices")+'</span></div></div></div>'}
-function renderExamCountdown(){const wrap=$("examCountdownWrap"),el=$("examCountdown");if(!wrap||!el)return;const p=PUB.filter(x=>x.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(x.noticeDate||"")&&new Date(x.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];if(!p){wrap.hidden=true;return}wrap.hidden=false;const target=new Date(p.noticeDate+"T09:00:00").getTime(),left=Math.max(0,target-Date.now()),days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);el.innerHTML='<div class="row"><b>'+(LG==="bn"?"পরবর্তী পরীক্ষার কাউন্টডাউন":"NEXT EXAM COUNTDOWN")+'</b><span>'+esc(fd(p))+'</span></div><h3>'+esc(p.title)+'</h3><div class="countdown-units"><div><b>'+days+'</b><small>'+(LG==="bn"?"দিন":"Days")+'</small></div><div><b>'+hours+'</b><small>'+(LG==="bn"?"ঘণ্টা":"Hours")+'</small></div><div><b>'+mins+'</b><small>'+(LG==="bn"?"মিনিট":"Minutes")+'</small></div><div><b>'+secs+'</b><small>'+(LG==="bn"?"সেকেন্ড":"Seconds")+'</small></div></div>'}
+let HOME_STUDENT_COUNT=null,HOME_CLASSES=[],HOME_EXAMS=[];
+function renderDashboard(){
+ const el=$("smartDashboard");if(!el)return;
+ const next=HOME_EXAMS.filter(x=>x.endDate&&homeIsoDay(new Date())<=homeAddIsoDays(x.endDate,7)).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)))[0];
+ const todayText=HOME_CLASSES.length?HOME_CLASSES.map(g=>'<div class="dash-class-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="dash-class-row"><span>'+esc(r.time)+'</span><span><b>'+esc(r.subject)+'</b><small>'+esc(r.teacher||"")+'</small></span></div>').join("")+'</div>').join(""):'<span class="dash-muted">আজ কোনো ক্লাস নেই</span>';
+ const examText=next?'<b>'+esc(next.title)+'</b><small>'+homeNiceDate(next.startDate)+' – '+homeNiceDate(next.endDate)+'</small>':'<span class="dash-muted">কোনো আসন্ন পরীক্ষা নেই</span>';
+ const labels=LG==="bn"?["মোট শিক্ষার্থী","মোট প্রকাশিত নোটিশ","আজকের ক্লাস","সামনে পরীক্ষা"]:["Total students","Published notices","Today's classes","Upcoming exam"];
+ el.innerHTML='<div class="home-dashboard-grid">'+
+ '<section class="home-dash-card"><span class="dash-kicker">'+labels[0]+'</span><strong class="dash-number">'+(HOME_STUDENT_COUNT==null?"—":HOME_STUDENT_COUNT)+'</strong></section>'+
+ '<section class="home-dash-card"><span class="dash-kicker">'+labels[1]+'</span><strong class="dash-number">'+PUB.length+'</strong></section>'+
+ '<section class="home-dash-card"><span class="dash-kicker">'+labels[2]+'</span><div class="dash-detail">'+todayText+'</div></section>'+
+ '<section class="home-dash-card"><span class="dash-kicker">'+labels[3]+'</span><div class="dash-detail">'+examText+'</div></section></div>';
+}
+async function refreshStudentCount(){
+ try{
+  if(adm){
+   const snap=await getDocs(collection(db,"publicProfiles"));
+   HOME_STUDENT_COUNT=snap.size;
+   await setDoc(doc(db,"settings","publicStats"),{approvedStudents:snap.size,updatedAt:serverTimestamp()});
+  }else{
+   const d=await getDoc(doc(db,"settings","publicStats"));
+   HOME_STUDENT_COUNT=d.exists()&&Number.isFinite(d.data().approvedStudents)?d.data().approvedStudents:null;
+  }
+ }catch(e){HOME_STUDENT_COUNT=null}
+ renderDashboard();
+}
+(){const wrap=$("examCountdownWrap"),el=$("examCountdown");if(!wrap||!el)return;const p=PUB.filter(x=>x.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(x.noticeDate||"")&&new Date(x.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];if(!p){wrap.hidden=true;return}wrap.hidden=false;const target=new Date(p.noticeDate+"T09:00:00").getTime(),left=Math.max(0,target-Date.now()),days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);el.innerHTML='<div class="row"><b>'+(LG==="bn"?"পরবর্তী পরীক্ষার কাউন্টডাউন":"NEXT EXAM COUNTDOWN")+'</b><span>'+esc(fd(p))+'</span></div><h3>'+esc(p.title)+'</h3><div class="countdown-units"><div><b>'+days+'</b><small>'+(LG==="bn"?"দিন":"Days")+'</small></div><div><b>'+hours+'</b><small>'+(LG==="bn"?"ঘণ্টা":"Hours")+'</small></div><div><b>'+mins+'</b><small>'+(LG==="bn"?"মিনিট":"Minutes")+'</small></div><div><b>'+secs+'</b><small>'+(LG==="bn"?"সেকেন্ড":"Seconds")+'</small></div></div>'}
 let DIR_LOAD=0;
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
@@ -209,7 +234,7 @@ onAuthStateChanged(auth,async u=>{
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  route();
  $("adminPhotoTools").hidden=!adm;
- loadPolls();loadAnn();loadToday();
+ loadPolls();loadAnn();loadToday();refreshStudentCount();
 });
 
 // forms
@@ -309,7 +334,7 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
  if(a=="approve-student"||a=="unapprove"){const u=SU.find(x=>x.id==id);if(!u)return;
   try{if(a=="approve-student")await setDoc(doc(db,"publicProfiles",id),{name:u.name,roll:u.roll,year:u.year,session:u.session});
   else{if(!confirm("Remove this student from the public list?"))return;await deleteDoc(doc(db,"publicProfiles",id))}
-  toast(a=="approve-student"?"Approved.":"Removed.");$("astu").click()}catch(x){toast(err(x))}return}
+  toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();$("astu").click()}catch(x){toast(err(x))}return}
  if(a=="deluser"){if(!confirm("Delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await deleteDoc(doc(db,"users",id));toast("Record deleted.");$("astu").click()}catch(x){toast(err(x))}return}
  if(!p)return;
  try{
@@ -692,9 +717,11 @@ async function loadToday(){
   const closed=!!(off&&/^\d{4}-\d{2}-\d{2}$/.test(off.closedFrom||"")&&/^\d{4}-\d{2}-\d{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
   const offText=off&&off.closedFrom&&off.openOn?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত বন্ধ থাকবে। '+(closed?'আজ কলেজ বন্ধ।':'')+'</span></div>':"";
   const body=closed?[]:all.map(g=>({year:g.year,rows:g.rows.filter(r=>r.day===day).sort((a,b)=>String(a.time).localeCompare(String(b.time)))})).filter(g=>g.rows.length);
+  HOME_CLASSES=body;renderDashboard();
   el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+'</span><span><b>'+esc(r.subject)+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
   const snap=await getDocs(collection(db,"examRoutines"));if(ticket!==HOME_LOAD)return;
   const exams=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.endDate&&today<=homeAddIsoDays(x.endDate,7)).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)));
+  HOME_EXAMS=exams;renderDashboard();
   if(examEl){examEl.hidden=!exams.length;examEl.innerHTML=exams.length?'<div class="row"><b>Exam Routine</b></div>'+exams.map(x=>'<div class="exam-home-item"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p></div>').join(""):""}
   if(adm){const expired=snap.docs.filter(d=>d.data().endDate&&today>homeAddIsoDays(d.data().endDate,7));if(expired.length)await Promise.all(expired.map(d=>deleteDoc(doc(db,"examRoutines",d.id))))}
  }catch(e){if(ticket!==HOME_LOAD)return;el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">Routine could not be loaded.</div>';if(examEl)examEl.hidden=true}
