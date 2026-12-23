@@ -250,6 +250,7 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
  try{await addDoc(collection(db,"notices"),d);pf.reset();sync();m.textContent="";$("post").close();toast("Submitted! It will appear after admin approval.");burst()}catch(x){m.textContent=err(x),shake(m)}};
 
 // admin panel
+let RR=[],RY="1st Year",RD="Saturday";
 const iso=p=>p.noticeDate||isoDay(p);
 function drawAdmin(){
  const s=String($("afs").value||"all").toLowerCase(),c=String($("afc").value||"All"),q=String($("afq").value||"").trim().toLowerCase(),dt=$("afd").value;
@@ -551,7 +552,6 @@ async function loadRoutine(){const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").va
  const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
  el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty" style="grid-column:1/-1">No routine has been added yet.</div>'}
 $("ry").onchange=loadRoutine;
-let RR=[],RY="1st Year",RD="Saturday";
 async function saveRou(msg){try{await setDoc(doc(db,"routines",RY),{rows:RR,updatedAt:serverTimestamp()});toast(msg);okTick()}catch(x){toast(err(x))}}
 async function adminRou(y){const ticket=beginAdminView("routine");RY=y||RY;let readError="";try{const d=await getDoc(doc(db,"routines",RY));RR=d.exists()?(d.data().rows||[]):[]}catch(e){RR=[];readError=err(e)}if(!isCurrentAdminView("routine",ticket))return;drawRou();if(readError)$("alist").insertAdjacentHTML("afterbegin",'<div class="empty">Could not load routine: '+esc(readError)+'</div>')}
 function drawRou(){const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"];

@@ -33,8 +33,9 @@ service cloud.firestore {
     }
 
     function okNotice(d) {
-      return d.keys().hasOnly(['category','title','description','noticeDate','attachmentUrl','subject','department','classYear','issuedDate','deadline','teacher','examTime','authorUid','authorName','status','createdAt','pinned','publishAt'])
-        && d.keys().hasAll(['category','title','description','authorUid','authorName','status','createdAt'])
+      return d.keys().hasOnly(['category','title','description','noticeDate','attachmentUrl','subject','department','classYear','issuedDate','deadline','teacher','examTime','authorUid','authorName','status','createdAt','createdAtTimestamp','pinned','publishAt'])
+        && d.keys().hasAll(['category','title','description','authorUid','authorName','status'])
+        && (('createdAt' in d) || ('createdAtTimestamp' in d))
         && d.category in ['Notice','Assignment','Exam','Resource']
         && d.status in ['pending','published','Published','PUBLISHED','rejected']
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 150
@@ -43,6 +44,7 @@ service cloud.firestore {
         && opt(d,'noticeDate',20) && opt(d,'issuedDate',20) && opt(d,'deadline',20)
         && opt(d,'subject',100) && opt(d,'department',60) && opt(d,'classYear',40)
         && opt(d,'teacher',80) && opt(d,'examTime',40)
+        && (!('createdAtTimestamp' in d) || d.createdAtTimestamp is timestamp || d.createdAtTimestamp is number)
         && (!('pinned' in d) || d.pinned is bool)
         && (!('publishAt' in d) || d.publishAt is number)
         && (!('attachmentUrl' in d) || (d.attachmentUrl is string && d.attachmentUrl.size() <= 500 && d.attachmentUrl.matches('https?://.*')));
@@ -96,7 +98,9 @@ service cloud.firestore {
         && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
       allow update: if (isAdmin() && okNotice(request.resource.data)
           && request.resource.data.authorUid == resource.data.authorUid
-          && request.resource.data.createdAt == resource.data.createdAt)
+          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
+            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
+              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
         || (signedIn() && resource.data.authorUid == request.auth.uid
           && resource.data.status == 'pending' && request.resource.data.status == 'pending'
           && okNotice(request.resource.data)
