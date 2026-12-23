@@ -1,7 +1,6 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,getDocs,query,where,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
-import {getStorage,ref as storageRef,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-storage.js";
 
 // Public web config (not secret). Security comes from firestore.rules.
 const cfg={
@@ -12,12 +11,13 @@ const cfg={
   messagingSenderId:"876986624931",
   appId:"1:876986624931:web:1ecc605e1d880fe1ca8816"
 };
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 let googleRegUser=null;
 function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFields");if(!f||!pw)return;pw.hidden=!!u;f.elements.e.readOnly=!!u;if(u){f.elements.e.value=u.email||"";f.elements.n.value=u.displayName||"";f.elements.p.required=false;f.elements.p2.required=false}else{f.elements.e.readOnly=false;f.elements.p.required=true;f.elements.p2.required=true}}
 const $=i=>document.getElementById(i),B=document.body;
 const cacheGet=k=>{try{return JSON.parse(localStorage.getItem("bgc-cache-"+k)||"null")}catch(e){return null}};
 const cacheSet=(k,v)=>{try{localStorage.setItem("bgc-cache-"+k,JSON.stringify(v))}catch(e){}};
+async function compactPhoto(file){if(!file||!file.type.startsWith("image/"))throw Error("Choose an image file.");const bmp=await createImageBitmap(file),side=320,scale=Math.min(side/Math.max(bmp.width,bmp.height),1),w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(bmp,0,0,w,h);bmp.close();let q=.78,data=c.toDataURL("image/jpeg",q);while(data.length>145000&&q>.42){q-=.08;data=c.toDataURL("image/jpeg",q)}if(data.length>180000)throw Error("Image could not be compressed small enough.");return data}
 const revivePosts=a=>(a||[]).map(p=>({...p,createdAt:p.createdAt&&p.createdAt.seconds?{seconds:p.createdAt.seconds,toDate(){return new Date(this.seconds*1000)}}:p.createdAt}));
 const storePosts=a=>(a||[]).map(p=>({...p,createdAt:secs(p)?{seconds:secs(p)}:null}));
 
@@ -182,7 +182,7 @@ async function loadDir(){
   if(ticket!==DIR_LOAD||PG!=="st")return;
   const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
   cacheSet("directory",a);
-  el.innerHTML=a.length?'<div class="grid">'+a.map(p=>'<div class="card"><h3><button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
+  el.innerHTML=a.length?'<div class="grid">'+a.map(p=>'<div class="card student-card">'+(p.photoData?'<img class="student-avatar" src="'+p.photoData+'" alt="">':'<div class="student-avatar student-avatar-empty">👤</div>')+'<div><h3><button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div></div>').join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
  }catch(e){if(ticket===DIR_LOAD&&PG==="st")el.innerHTML='<div class="empty">Could not load students: '+esc(err(e))+"</div>"}
 }
 async function openProfile(uid){
@@ -190,7 +190,7 @@ async function openProfile(uid){
  try{const p=await getDoc(doc(db,"publicProfiles",uid));if(!p.exists()){toast("Profile not found.");return}
  const a=p.data(),s=await getDocs(query(collection(db,"notices"),where("authorUid","==",uid),where("status","==","published")));
  const L=s.docs.map(d=>d.data()).sort(byNew);
- $("pbody").innerHTML="<h2>"+esc(a.name)+'</h2><div class="meta">Roll '+esc(a.roll)+" · Soil Science · "+esc(a.year)+" · Session "+esc(a.session)+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(L.length?L.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+"</span> "+esc(x.title)+" · "+esc(fd(x))+"</div>").join(""):'<p class="meta">No published posts yet.</p>');
+ $("pbody").innerHTML=(a.photoData?'<img class="profile-large-avatar" src="'+a.photoData+'" alt="">':"")+"<h2>"+esc(a.name)+'</h2><div class="meta">Roll '+esc(a.roll)+" · Soil Science · "+esc(a.year)+" · Session "+esc(a.session)+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(L.length?L.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+"</span> "+esc(x.title)+" · "+esc(fd(x))+"</div>").join(""):'<p class="meta">No published posts yet.</p>');
  $("prof").showModal()}catch(e){toast(err(e))}}
 
 // auth state
@@ -233,9 +233,10 @@ $("forgot").onclick=async()=>{const m=$("lf").querySelector(".msg"),em=$("lf").e
  try{await sendPasswordResetEmail(auth,em);m.textContent="Password reset email sent (check Spam)."}catch(x){m.textContent=err(x),shake(m)}};
 $("resend").onclick=async()=>{try{await sendEmailVerification(auth.currentUser);toast("Verification email sent. Check inbox and Spam.")}catch(x){toast(err(x))}};
 $("logout").onclick=()=>signOut(auth);
-let PROFILE_ORIGINAL="",PROFILE_DIRTY=false;const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.r.value.trim(),f.y.value,f.s.value,f.ph.value.trim()])};function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
-$("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);$("profileCancel").onclick=()=>{if(PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()};$("prd").addEventListener("cancel",e=>{if(PROFILE_DIRTY){e.preventDefault();if(confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))$("prd").close()}});$("prd").addEventListener("click",e=>{if(e.target===$("prd")&&PROFILE_DIRTY){e.preventDefault();if(!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()}});
-$("mf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=$("profileSaveMsg");const v={name:f.elements.n.value.trim(),roll:f.elements.r.value.trim(),year:f.elements.y.value,session:f.elements.s.value};const ph=f.elements.ph.value.trim();if(!PH.test(ph)){m.textContent="A valid Bangladeshi phone number is required (like 01XXXXXXXXX).";return}m.textContent=LG==="bn"?"সেভ হচ্ছে…":"Saving…";$("profileSave").disabled=true;try{const b=writeBatch(db);b.update(doc(db,"users",me.uid),Object.assign({},v,{phone:ph}));b.update(doc(db,"publicProfiles",me.uid),v);await b.commit();prof=v;PROFILE_ORIGINAL=profileSnapshot();PROFILE_DIRTY=false;m.textContent=LG==="bn"?"পরিবর্তন সেভ হয়েছে":"Changes saved";$("prd").close();toast(LG==="bn"?"প্রোফাইল আপডেট হয়েছে":"Profile updated.");loadDir()}catch(x){m.textContent=err(x);syncProfileSave();shake(m)}};
+let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="";const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.r.value.trim(),f.y.value,f.s.value,f.ph.value.trim(),pendingProfilePhoto||prof?.photoData||""])};function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
+$("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
+$("profilePhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("profilePhotoMsg");if(!f)return;m.textContent="Compressing image…";try{pendingProfilePhoto=await compactPhoto(f);$("profilePhotoPreview").src=pendingProfilePhoto;m.textContent="Compressed and ready to save.";syncProfileSave()}catch(x){m.textContent=err(x);pendingProfilePhoto="";syncProfileSave()}});$("profileCancel").onclick=()=>{if(PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()};$("prd").addEventListener("cancel",e=>{if(PROFILE_DIRTY){e.preventDefault();if(confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))$("prd").close()}});$("prd").addEventListener("click",e=>{if(e.target===$("prd")&&PROFILE_DIRTY){e.preventDefault();if(!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()}});
+$("mf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=$("profileSaveMsg");const v={name:f.elements.n.value.trim(),roll:f.elements.r.value.trim(),year:f.elements.y.value,session:f.elements.s.value};const ph=f.elements.ph.value.trim();if(!PH.test(ph)){m.textContent="A valid Bangladeshi phone number is required (like 01XXXXXXXXX).";return}m.textContent=LG==="bn"?"সেভ হচ্ছে…":"Saving…";$("profileSave").disabled=true;try{v.photoData=pendingProfilePhoto||prof.photoData||"";const b=writeBatch(db);b.update(doc(db,"users",me.uid),Object.assign({},v,{phone:ph}));b.update(doc(db,"publicProfiles",me.uid),v);await b.commit();prof=v;pendingProfilePhoto="";PROFILE_ORIGINAL=profileSnapshot();PROFILE_DIRTY=false;m.textContent=LG==="bn"?"পরিবর্তন সেভ হয়েছে":"Changes saved";$("prd").close();toast(LG==="bn"?"প্রোফাইল আপডেট হয়েছে":"Profile updated.");loadDir()}catch(x){m.textContent=err(x);syncProfileSave();shake(m)}};
 
 // new post
 const pf=$("pf"),pc=$("pcat");
@@ -396,7 +397,7 @@ document.addEventListener("click",e=>{
  const o=e.target.closest("[data-open]");
  if(o){menu(false);const k=o.dataset.open;
   if((k=="post"||k=="prd"||k=="mine")&&!prof){toast("Your profile could not be loaded. Log out, log in again, and make sure your email is verified.");return}
-  if(k=="prd"){const f=$("mf").elements;f.n.value=prof.name;f.r.value=prof.roll;f.y.value=prof.year;f.s.value=prof.session;f.ph.value="";PROFILE_ORIGINAL="";PROFILE_DIRTY=false;getDoc(doc(db,"users",me.uid)).then(d=>{if(d.exists()){f.ph.value=d.data().phone||"";PROFILE_ORIGINAL=profileSnapshot();}}).catch(()=>{});PROFILE_ORIGINAL=profileSnapshot();$("profileSaveMsg").textContent="";$("profileSave").disabled=true;$("profileSave").textContent=LG==="bn"?"কোনো পরিবর্তন নেই":"No changes"}
+  if(k=="prd"){const f=$("mf").elements;pendingProfilePhoto="";$("profilePhotoFile").value="";$("profilePhotoPreview").src=prof.photoData||"";$("profilePhotoMsg").textContent="";f.n.value=prof.name;f.r.value=prof.roll;f.y.value=prof.year;f.s.value=prof.session;f.ph.value="";PROFILE_ORIGINAL="";PROFILE_DIRTY=false;getDoc(doc(db,"users",me.uid)).then(d=>{if(d.exists()){f.ph.value=d.data().phone||"";PROFILE_ORIGINAL=profileSnapshot();}}).catch(()=>{});PROFILE_ORIGINAL=profileSnapshot();$("profileSaveMsg").textContent="";$("profileSave").disabled=true;$("profileSave").textContent=LG==="bn"?"কোনো পরিবর্তন নেই":"No changes"}
   if(k=="mine")loadMine();if(k=="reg"&&$("login").open)$("login").close();$(k).showModal()}
  if(e.target.closest("[data-notice-back]")){e.preventDefault();$("nd").close();location.hash="#/notices";return}
  const nt=e.target.closest("[data-notice-open]");if(nt){location.hash="notice="+encodeURIComponent(nt.dataset.noticeOpen);return}
@@ -700,7 +701,7 @@ async function loadToday(){
 }
 
 
-async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&d.data().photoURL){im.src=d.data().photoURL;cacheSet("admin-photo",d.data().photoURL)}}catch(e){}}
+async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&(d.data().photoData||d.data().photoURL)){im.src=d.data().photoData||d.data().photoURL;cacheSet("admin-photo",im.src)}}catch(e){}}
 loadAdminPhoto();
-$("adminPhotoUpload").onclick=async()=>{const f=$("adminPhotoFile").files[0],m=$("adminPhotoMsg");if(!adm){m.textContent="Only the admin can upload a photo.";return}if(!f){m.textContent="Choose an image first.";return}if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>5*1024*1024){m.textContent="Choose JPG, PNG or WEBP up to 5 MB.";return}m.textContent="Uploading…";try{const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[f.type],ref=storageRef(storage,"admin/profile-"+Date.now()+"."+ext);await uploadBytes(ref,f,{contentType:f.type});const url=await getDownloadURL(ref);await setDoc(doc(db,"settings","adminProfile"),{photoURL:url,updatedAt:serverTimestamp()});$("admImg").src=url;cacheSet("admin-photo",url);m.textContent="Admin photo updated."}catch(e){m.textContent=err(e)}};
+$("adminPhotoUpload").onclick=async()=>{const f=$("adminPhotoFile").files[0],m=$("adminPhotoMsg");if(!adm){m.textContent="Only the admin can upload a photo.";return}if(!f){m.textContent="Choose an image first.";return}m.textContent="Compressing…";try{const photoData=await compactPhoto(f);await setDoc(doc(db,"settings","adminProfile"),{photoData,updatedAt:serverTimestamp()});$("admImg").src=photoData;cacheSet("admin-photo",photoData);m.textContent="Admin photo updated. Saved in Firestore."}catch(e){m.textContent=err(e)}};
 

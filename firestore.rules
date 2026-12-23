@@ -74,13 +74,15 @@ service cloud.firestore {
     match /publicProfiles/{uid} {
       allow read: if isAdmin() || approved();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session'])
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
         && request.resource.data.keys().hasAll(['name','roll','year','session'])
-        && okPerson(request.resource.data);
+        && okPerson(request.resource.data)
+        && (!('photoData' in request.resource.data) || (request.resource.data.photoData is string && request.resource.data.photoData.size() <= 180000));
       allow update: if (isAdmin() || (verified() && request.auth.uid == uid))
-        && request.resource.data.keys().hasOnly(['name','roll','year','session'])
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
         && request.resource.data.keys().hasAll(['name','roll','year','session'])
-        && okPerson(request.resource.data);
+        && okPerson(request.resource.data)
+        && (!('photoData' in request.resource.data) || (request.resource.data.photoData is string && request.resource.data.photoData.size() <= 180000));
       allow delete: if isAdmin();
     }
 
@@ -147,9 +149,9 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 200;
       allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoURL','updatedAt'])
-        && request.resource.data.photoURL is string
-        && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*');
+        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
+        && (('photoData' in request.resource.data && request.resource.data.photoData is string && request.resource.data.photoData.size() <= 180000)
+          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
       allow create, update: if isAdmin() && id == 'collegeOff'
         && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
         && request.resource.data.closedFrom is string && request.resource.data.openOn is string

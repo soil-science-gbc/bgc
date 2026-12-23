@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="no-polls">
 <div id="splash"><img src="logo.png" alt=""></div>
@@ -113,7 +113,7 @@
 <p class="msg"></p><button class="btn pri" style="width:100%">Register</button></form></dialog>
 
 <dialog id="adm" class="adm-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
-<div class="acard"><div class="aav"><img id="admImg" class="ph" src="admin.jpg" alt="Admin photo"></div><div id="adminPhotoTools" class="admin-photo-tools" hidden><label for="adminPhotoFile">Update admin photo</label><input id="adminPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"><button class="btn pri" id="adminPhotoUpload" type="button">Upload photo</button><small>Only the signed-in admin can change this photo. Maximum 5 MB.</small><p class="msg" id="adminPhotoMsg"></p></div>
+<div class="acard"><div class="aav"><img id="admImg" class="ph" src="admin.jpg" alt="Admin photo"></div><div id="adminPhotoTools" class="admin-photo-tools" hidden><label for="adminPhotoFile">Update admin photo</label><input id="adminPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"><button class="btn pri" id="adminPhotoUpload" type="button">Upload photo</button><small>Only the signed-in admin can change this photo. The image is compressed and stored in Firestore.</small><p class="msg" id="adminPhotoMsg"></p></div>
 <h2>SAIMOON</h2><div class="arole">Website Admin</div>
 <div class="achips"><span>Roll 253321</span><span>1st Year Honours</span><span>Soil Science</span><span>Session 2025-2026</span></div>
 <p class="meta">Government Barishal College, Barishal</p></div>
@@ -128,7 +128,7 @@
 
 <dialog id="prd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>My profile</h2><div class="note">Name, roll, year and session are visible to verified students. Your email is private.</div>
-<form id="mf"><label>Full name</label><input name="n" required minlength="2" maxlength="80">
+<form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview"><div><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number</label><input name="r" required maxlength="20">
 <label>Phone number * (private, only the admin can see)</label><input name="ph" type="tel" required maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel">
 <label>Year</label><select name="y" class="yr"></select>
@@ -178,6 +178,6 @@
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
 <div id="toast" role="status"></div>
 
-<script type="module" src="script.js?v=19"></script>
+<script type="module" src="script.js?v=21"></script>
 </body>
 </html>
