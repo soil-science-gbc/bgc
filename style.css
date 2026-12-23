@@ -537,3 +537,10 @@ html[lang=bn] body{font-size:1.06rem}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
  #splash{display:none!important}
 }
+
+/* Offline mode and admin photo upload */
+body.offline .out{display:none!important}
+.admin-photo-tools{display:grid;gap:9px;margin:12px auto 4px;max-width:340px;text-align:left;padding:12px;border:1px dashed var(--ln);border-radius:14px;background:var(--bg)}
+.admin-photo-tools[hidden]{display:none}
+.admin-photo-tools small{color:var(--mu);font-size:.78rem}
+.admin-photo-tools .msg{margin:0;font-size:.85rem}
