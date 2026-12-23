@@ -100,7 +100,7 @@ setTheme(["light","dark","system"].includes(st)?st:"system");
 // state
 let HASPOLL=false,PG="",FS=1,DIP=null,LAST=0,DONE=new Set(),RX={},MYRX="",CM=[],REPLY=null,CURN=null,SEEN=[];try{DONE=new Set(JSON.parse(localStorage.getItem("bgc-done")||"[]"));SEEN=JSON.parse(localStorage.getItem("bgc-seen")||"[]")}catch(e){}try{FS=+localStorage.getItem("bgc-fs")||1;LAST=+localStorage.getItem("bgc-last")||0}catch(e){}
 let LG="bn";try{LG=localStorage.getItem("bgc-lang")||"bn"}catch(e){}
-let me=null,prof=null,adm=false,PUB=[],ALL=[],cat="All";
+let AUTH_READY=false,PUB_ERROR="";let me=null,prof=null,adm=false,PUB=[],ALL=[],cat="All";
 
 function extras(p){const L=[["Subject",p.subject],["Teacher",p.teacher],["Department",p.department],["Class",p.classYear],["Issued",p.issuedDate],["Deadline",p.deadline],["Time",p.examTime]].filter(x=>x[1]).map(x=>x[0]+": "+esc(x[1]));
  let h=L.length?'<div class="meta">'+L.join(" · ")+"</div>":"";
@@ -115,9 +115,35 @@ function card(p,i){return '<article class="card notice-list-card" data-n="'+esc(
 let RDY=false;
 function render(){const q=$("q").value.trim().toLowerCase(),sb=$("sub")?$("sub").value:"";$("list").classList.toggle("settled",RDY);RDY=RDY||PUB.length>0;
  const r=PUB.filter(p=>p.category!="Resource"&&(cat=="All"||p.category==cat||(cat=="Saved"&&SAV.indexOf(p.id)>-1)||(cat=="Done"&&DONE.has(p.id)))&&(!sb||p.subject==sb)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().indexOf(q)>-1)).sort((a,b)=>(DONE.has(a.id)?1:0)-(DONE.has(b.id)?1:0)||byPin(a,b));
- $("list").innerHTML=r.length?r.map(card).join(""):'<div class="empty" style="grid-column:1/-1">No notices found for this category yet.</div>'}
+ $("list").innerHTML=r.length?r.map(card).join(""):PUB_ERROR?'<div class="empty" style="grid-column:1/-1">Could not load notices: '+esc(PUB_ERROR)+'</div>':'<div class="empty" style="grid-column:1/-1">No published notices found.</div>'}
 let NOTICE_BOOTSTRAPPED=false;
-async function loadPub(){const oldIds=new Set(PUB.map(p=>p.id));try{const s=await getDocs(query(collection(db,"notices"),where("status","==","published")));PUB=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>{if(adm||!p.publishAt)return true;const v=p.publishAt;const t=typeof v==="number"?v:v instanceof Date?v.getTime():typeof v.toMillis==="function"?v.toMillis():typeof v.seconds==="number"?v.seconds*1000:NaN;return Number.isFinite(t)&&t<=Date.now()});cacheSet("published",storePosts(PUB));if(NOTICE_BOOTSTRAPPED)notifyNewNotices(PUB.filter(p=>!oldIds.has(p.id)));NOTICE_BOOTSTRAPPED=true}catch(e){const saved=cacheGet("published");if(saved)PUB=revivePosts(saved);if(navigator.onLine)toast(err(e));else toast(L("off"))}fillSubj();render();renderUpcoming();renderDashboard();renderExamCountdown();stats();newBadge();openDeep()}
+function publishTimeVisible(v){
+ if(v==null||v==="")return true;
+ let t=NaN;
+ if(typeof v==="number")t=v;
+ else if(v instanceof Date)t=v.getTime();
+ else if(v&&typeof v.toMillis==="function")t=v.toMillis();
+ else if(v&&typeof v.seconds==="number")t=v.seconds*1000;
+ else if(typeof v==="string")t=Date.parse(v);
+ return !Number.isFinite(t)||t<=Date.now();
+}
+async function loadPub(){
+ const oldIds=new Set(PUB.map(p=>p.id));
+ try{
+  const snap=adm?await getDocs(collection(db,"notices")):await getDocs(query(collection(db,"notices"),where("status","==","published")));
+  const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+  PUB=rows.filter(p=>p.status==="published"&&publishTimeVisible(p.publishAt));
+  PUB_ERROR="";
+  cacheSet("published",storePosts(PUB));
+  if(NOTICE_BOOTSTRAPPED)notifyNewNotices(PUB.filter(p=>!oldIds.has(p.id)));
+  NOTICE_BOOTSTRAPPED=true;
+ }catch(e){
+  const saved=cacheGet("published");
+  if(saved){PUB=revivePosts(saved);PUB_ERROR=""}else{PUB=[];PUB_ERROR=err(e)}
+  if(navigator.onLine)toast(err(e));else toast(L("off"));
+ }
+ fillSubj();render();renderUpcoming();renderDashboard();renderExamCountdown();stats();newBadge();openDeep()
+}
 let DEEP=false;
 function openDeep(){if(DEEP)return;const m=location.hash.match(/^#notice=(.+)$/);if(!m)return;DEEP=true;const id=decodeURIComponent(m[1]);if(PUB.some(p=>p.id==id))openNotice(id);else toast("Notice not found or not published yet.")}
 function fillSubj(){const s=$("sub");if(!s)return;const v=s.value,set=[...new Set(PUB.map(p=>String(p.subject||"").trim()).filter(Boolean))].sort();s.innerHTML='<option value="">'+esc(L("cSubAll"))+"</option>"+set.map(x=>"<option>"+esc(x)+"</option>").join("");s.value=set.indexOf(v)>-1?v:""}
@@ -127,12 +153,26 @@ function renderUpcoming(){const w=$("upw"),el=$("upcoming");if(!w||!el)return;co
  el.innerHTML=U.length?'<div class="row"><b>'+ico("clock")+esc(L("upT"))+"</b></div>"+U.map(x=>'<div class="rrow"><span class="rt">'+esc(fd({noticeDate:x.d}))+'</span><span><b'+bn(x.p.title)+">"+esc(x.p.title)+'</b><small>'+esc(x.p.category)+" · "+esc(x.p.subject||x.p.teacher||"")+"</small></span></div>").join(""):""}
 function renderDashboard(){const w=$("smartDashWrap"),el=$("smartDashboard");if(!w||!el)return;const upcoming=PUB.filter(p=>p.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(p.noticeDate||"")&&new Date(p.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];const greeting=prof?((LG==="bn"?"স্বাগতম, ":"Welcome, ")+esc(prof.name)):(LG==="bn"?"GBC Soil Science ড্যাশবোর্ড":"GBC Soil Science dashboard");const next=upcoming?(LG==="bn"?"পরবর্তী পরীক্ষা: ":"Next exam: ")+esc(upcoming.title):(LG==="bn"?"এখনো পরীক্ষার তারিখ দেওয়া হয়নি":"No upcoming exam date published");el.innerHTML='<div class="sd-head"><div><small>'+(LG==="bn"?"স্মার্ট ড্যাশবোর্ড":"SMART DASHBOARD")+'</small><h3>'+greeting+'</h3><p>'+next+'</p></div><a class="btn" href="#board">'+(LG==="bn"?"নোটিস দেখুন":"View notices")+'</a></div><div class="sd-stats"><div><b>'+PUB.length+'</b><span>'+(LG==="bn"?"মোট নোটিস":"Published notices")+'</span></div><div><b>'+PUB.filter(p=>p.category==="Assignment").length+'</b><span>'+(LG==="bn"?"অ্যাসাইনমেন্ট":"Assignments")+'</span></div><div><b>'+PUB.filter(p=>p.category==="Exam").length+'</b><span>'+(LG==="bn"?"পরীক্ষার নোটিস":"Exam notices")+'</span></div></div></div>'}
 function renderExamCountdown(){const wrap=$("examCountdownWrap"),el=$("examCountdown");if(!wrap||!el)return;const p=PUB.filter(x=>x.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(x.noticeDate||"")&&new Date(x.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];if(!p){wrap.hidden=true;return}wrap.hidden=false;const target=new Date(p.noticeDate+"T09:00:00").getTime(),left=Math.max(0,target-Date.now()),days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);el.innerHTML='<div class="row"><b>'+(LG==="bn"?"পরবর্তী পরীক্ষার কাউন্টডাউন":"NEXT EXAM COUNTDOWN")+'</b><span>'+esc(fd(p))+'</span></div><h3>'+esc(p.title)+'</h3><div class="countdown-units"><div><b>'+days+'</b><small>'+(LG==="bn"?"দিন":"Days")+'</small></div><div><b>'+hours+'</b><small>'+(LG==="bn"?"ঘণ্টা":"Hours")+'</small></div><div><b>'+mins+'</b><small>'+(LG==="bn"?"মিনিট":"Minutes")+'</small></div><div><b>'+secs+'</b><small>'+(LG==="bn"?"সেকেন্ড":"Seconds")+'</small></div></div>'}
-async function loadDir(){const el=$("dir");
- if(!navigator.onLine){const saved=cacheGet("directory");el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>'<div class="card"><h3>'+esc(p.name)+'</h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';return}
- if(!(adm||(me&&me.emailVerified&&prof))){el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?"The student list is visible after admin approval.":"Log in with a verified email to see all students.")+"</div>";return}
- try{const s=await getDocs(collection(db,"publicProfiles"));const a=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>x.name.localeCompare(y.name));cacheSet("directory",a);
- el.innerHTML=a.length?'<div class="grid">'+a.map(p=>'<div class="card"><h3><button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+"</div>":'<div class="empty">No students yet.</div>'}
- catch(e){el.innerHTML='<div class="empty">'+esc(err(e))+"</div>"}}
+async function loadDir(){
+ const el=$("dir");
+ if(!AUTH_READY){el.innerHTML='<div class="empty">Loading student directory…</div>';return}
+ if(!navigator.onLine){
+  const saved=cacheGet("directory");
+  el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>'<div class="card"><h3>'+esc(p.name)+'</h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';
+  return
+ }
+ if(!(adm||(me&&me.emailVerified&&prof))){
+  el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?"The student list is visible after admin approval.":"Log in with a verified email to see all students.")+"</div>";
+  return
+ }
+ el.innerHTML='<div class="empty">Loading students…</div>';
+ try{
+  const snap=await getDocs(collection(db,"publicProfiles"));
+  const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
+  cacheSet("directory",a);
+  el.innerHTML=a.length?'<div class="grid">'+a.map(p=>'<div class="card"><h3><button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
+ }catch(e){el.innerHTML='<div class="empty">Could not load students: '+esc(err(e))+"</div>"}
+}
 async function openProfile(uid){
  if(!(me&&me.emailVerified&&(prof||adm))){toast("Student profiles are visible to approved students only.");if(!me)$("login").showModal();return}
  try{const p=await getDoc(doc(db,"publicProfiles",uid));if(!p.exists()){toast("Profile not found.");return}
@@ -146,13 +186,21 @@ onAuthStateChanged(auth,async u=>{
  prof=null;adm=false;
  if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
  me=u;
- if(u&&u.emailVerified){
-  try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null}catch(e){}
-  try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){}
+ if(u){
+  // Admin membership is readable for the signed-in account even before email verification.
+  try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){adm=false}
+  if(u.emailVerified){
+   try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null}catch(e){}
+  }
  }
- B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");route();
+ AUTH_READY=true;
+ B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
+ route();
  $("adminPhotoTools").hidden=!adm;
- if(PG=="st")loadDir();if(PG=="not"){fillSubj();render()}if(PG=="rou")loadRoutine();loadPolls();loadPub();loadAnn();loadToday();
+ if(PG==="st")loadDir();
+ if(PG==="not"){fillSubj();render()}
+ if(PG==="rou")loadRoutine();
+ loadPolls();loadPub();loadAnn();loadToday();
 });
 
 // forms
@@ -266,7 +314,8 @@ async function adminPolls(){try{const ps=await getDocs(collection(db,"polls")),L
 $("apolls").onclick=adminPolls;
 
 // Reliable admin tab handling: capture taps before other delegated UI handlers.
-document.addEventListener("click",async e=>{const b=e.target.closest("#aann,#arou");if(!b)return;e.preventDefault();e.stopImmediatePropagation();const box=$("alist");box.innerHTML='<div class="empty">Loading…</div>';try{if(b.id==="aann")await adminAnn();else await adminRou()}catch(x){box.innerHTML='<div class="empty">'+esc(err(x))+'</div>'}},true);
+$("aann").onclick=async()=>{const box=$("alist");box.innerHTML='<div class="empty">Loading announcement…</div>';try{await adminAnn()}catch(x){box.innerHTML='<div class="empty">Could not open announcement: '+esc(err(x))+'</div>'}};
+$("arou").onclick=async()=>{const box=$("alist");box.innerHTML='<div class="empty">Loading routine…</div>';try{await adminRou()}catch(x){box.innerHTML='<div class="empty">Could not open routine: '+esc(err(x))+'</div>'}};
 // CSV
 $("acsv").onclick=async()=>{try{const [s,p]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles"))]);const ok=new Set(p.docs.map(d=>d.id));
  const L=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>x.name.localeCompare(y.name));
