@@ -1,4 +1,4 @@
-BGC Soil Science — Student Notice Board (v5)
+GBC Soil Science — Student Notice Board (v5)
 ==============================================
 
 WEBSITE FILES (upload to the ROOT of the GitHub Pages repository, replacing old ones)
@@ -18,7 +18,7 @@ SECURITY RULES (NOT uploaded to GitHub Pages; deploy in Firebase)
 AFTER UPLOADING
 1. Wait for GitHub Pages to finish deploying.
 2. Open the site and do a hard refresh (on a phone: close the tab and reopen it).
-3. The files are loaded with ?v=5 and the service worker cache is named bgc-v2.
+3. The files are loaded with ?v=5 and the service worker cache is named gbc-v4.
 
 QUICK TEST CHECKLIST
 [ ] Admin panel → Posts → Pending → "Approve" on one notice works (it did not before).
