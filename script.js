@@ -1,6 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,getDocs,query,where,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+import {getStorage,ref as storageRef,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-storage.js";
 
 // Public web config (not secret). Security comes from firestore.rules.
 const cfg={
@@ -11,10 +12,15 @@ const cfg={
   messagingSenderId:"876986624931",
   appId:"1:876986624931:web:1ecc605e1d880fe1ca8816"
 };
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
 let googleRegUser=null;
 function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFields");if(!f||!pw)return;pw.hidden=!!u;f.elements.e.readOnly=!!u;if(u){f.elements.e.value=u.email||"";f.elements.n.value=u.displayName||"";f.elements.p.required=false;f.elements.p2.required=false}else{f.elements.e.readOnly=false;f.elements.p.required=true;f.elements.p2.required=true}}
 const $=i=>document.getElementById(i),B=document.body;
+const cacheGet=k=>{try{return JSON.parse(localStorage.getItem("bgc-cache-"+k)||"null")}catch(e){return null}};
+const cacheSet=(k,v)=>{try{localStorage.setItem("bgc-cache-"+k,JSON.stringify(v))}catch(e){}};
+const revivePosts=a=>(a||[]).map(p=>({...p,createdAt:p.createdAt&&p.createdAt.seconds?{seconds:p.createdAt.seconds,toDate(){return new Date(this.seconds*1000)}}:p.createdAt}));
+const storePosts=a=>(a||[]).map(p=>({...p,createdAt:secs(p)?{seconds:secs(p)}:null}));
+
 const ICN={
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
 users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/>',
@@ -111,7 +117,7 @@ let RDY=false;
 function render(){const q=$("q").value.trim().toLowerCase(),sb=$("sub")?$("sub").value:"";$("list").classList.toggle("settled",RDY);RDY=RDY||PUB.length>0;
  const r=PUB.filter(p=>p.category!="Resource"&&(cat=="All"||p.category==cat||(cat=="Saved"&&SAV.indexOf(p.id)>-1)||(cat=="Done"&&DONE.has(p.id)))&&(!sb||p.subject==sb)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().indexOf(q)>-1)).sort((a,b)=>(DONE.has(a.id)?1:0)-(DONE.has(b.id)?1:0)||byPin(a,b));
  $("list").innerHTML=r.length?r.map(card).join(""):'<div class="empty" style="grid-column:1/-1">No notices found for this category yet.</div>'}
-async function loadPub(){try{const s=await getDocs(query(collection(db,"notices"),where("status","==","published")));PUB=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>adm||!p.publishAt||p.publishAt<=Date.now())}catch(e){toast(navigator.onLine?err(e):L("off"))}fillSubj();render();renderUpcoming();stats();newBadge();openDeep()}
+async function loadPub(){try{const s=await getDocs(query(collection(db,"notices"),where("status","==","published")));PUB=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>adm||!p.publishAt||p.publishAt<=Date.now());cacheSet("published",storePosts(PUB))}catch(e){const saved=cacheGet("published");if(saved)PUB=revivePosts(saved);if(navigator.onLine)toast(err(e));else toast(L("off"))}fillSubj();render();renderUpcoming();stats();newBadge();openDeep()}
 let DEEP=false;
 function openDeep(){if(DEEP)return;const m=location.hash.match(/^#notice=(.+)$/);if(!m)return;DEEP=true;const id=decodeURIComponent(m[1]);if(PUB.some(p=>p.id==id))openNotice(id);else toast("Notice not found or not published yet.")}
 function fillSubj(){const s=$("sub");if(!s)return;const v=s.value,set=[...new Set(PUB.map(p=>String(p.subject||"").trim()).filter(Boolean))].sort();s.innerHTML='<option value="">'+esc(L("cSubAll"))+"</option>"+set.map(x=>"<option>"+esc(x)+"</option>").join("");s.value=set.indexOf(v)>-1?v:""}
@@ -419,18 +425,18 @@ async function poster(p){try{await Promise.all([document.fonts.load('700 56px "N
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:p.title});return}}catch(e){if(e&&e.name=="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="notice.png";B.appendChild(a);a.click();a.remove();toast("Poster saved.")},"image/png")}
 
-async function loadAnn(){try{const d=await getDoc(doc(db,"settings","announcement")),t=d.exists()?String(d.data().text||"").trim():"";let hid="";try{hid=sessionStorage.getItem("bgc-ann")}catch(e){}$("annT").textContent=t;$("ann").hidden=!t||hid==t}catch(e){}}
+async function loadAnn(){let t="";try{const d=await getDoc(doc(db,"settings","announcement"));t=d.exists()?String(d.data().text||"").trim():"";cacheSet("announcement",t)}catch(e){t=cacheGet("announcement")||""}let hid="";try{hid=sessionStorage.getItem("bgc-ann")}catch(e){}$("annT").textContent=t;$("ann").hidden=!t||hid==t}
 $("annX").onclick=()=>{try{sessionStorage.setItem("bgc-ann",$("annT").textContent)}catch(e){}$("ann").hidden=true};
 async function adminAnn(){let cur="";try{const d=await getDoc(doc(db,"settings","announcement"));if(d.exists())cur=d.data().text||""}catch(e){}
  $("alist").innerHTML='<div class="card"><h3>Announcement</h3><div class="meta">Shown at the very top for everyone. Leave empty and press Clear to remove it.</div><textarea id="at" maxlength="200" style="min-height:80px">'+esc(cur)+'</textarea><div class="acts"><button class="btn pri" data-act="asave">Save</button><button class="btn" data-act="aclear">Clear</button></div></div>'}
 $("aann").onclick=adminAnn;
 
 
-async function loadRoutine(){const el=$("rl"),y=$("ry").value;
- try{const d=await getDoc(doc(db,"routines",y)),R=d.exists()?(d.data().rows||[]):[];
-  const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
-  el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty" style="grid-column:1/-1">No routine has been added yet.</div>'}
- catch(e){el.innerHTML='<div class="empty" style="grid-column:1/-1">'+esc(err(e))+"</div>"}}
+async function loadRoutine(){const el=$("rl"),y=$("ry").value;let R=[];
+ try{const d=await getDoc(doc(db,"routines",y));R=d.exists()?(d.data().rows||[]):[];cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}}
+ catch(e){R=cacheGet("routine-"+y)||[];if(navigator.onLine)toast(err(e))}
+ const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
+ el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty" style="grid-column:1/-1">No routine has been added yet.</div>'}
 $("ry").onchange=loadRoutine;
 let RR=[],RY="1st Year",RD="Saturday";
 async function saveRou(msg){try{await setDoc(doc(db,"routines",RY),{rows:RR,updatedAt:serverTimestamp()});toast(msg);okTick()}catch(x){toast(err(x))}}
