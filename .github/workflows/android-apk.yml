@@ -6,6 +6,7 @@ on:
     paths:
       - "package.json"
       - "capacitor.config.json"
+      - "assets/logo.jpg.base64"
       - ".github/workflows/android-apk.yml"
 permissions:
   contents: write
