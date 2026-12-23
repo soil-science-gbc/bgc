@@ -616,3 +616,10 @@ body.pg-not #board{display:block!important;visibility:visible!important;}
 body.pg-st #students{display:block!important;visibility:visible!important;}
 body.pg-rou #routine{display:block!important;visibility:visible!important;}
 body.pg-not #students,body.pg-not #routine,body.pg-st #board,body.pg-st #routine,body.pg-rou #board,body.pg-rou #students{display:none!important;}
+
+
+/* Dialog close controls: keep an obvious X at the top-right of every popup */
+dialog:not(#lb){position:relative;padding-top:54px}
+dialog:not(#nd)>.x{position:absolute;top:12px;right:12px;float:none;z-index:20;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--ln);border-radius:50%;background:var(--bg);color:var(--tx);padding:0;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+dialog:not(#nd)>.x .ic{width:19px;height:19px;margin:0}
+#nd>.x{top:calc(12px + env(safe-area-inset-top,0px));right:14px}
