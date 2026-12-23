@@ -114,7 +114,7 @@ function imgSrc(u){if(!okUrl(u))return "";const m=u.match(/drive\.google\.com\/f
 function card(p,i){return '<article class="card notice-list-card" data-n="'+esc(p.id)+'" style="animation-delay:'+Math.min(i,8)*35+'ms"><div class="row"><span class="tag '+esc(p.category)+'">'+esc(p.category)+'</span><span>'+ico("cal")+esc(fd(p))+'</span></div><button class="notice-title'+(bn(p.title)?" bn":"")+'" type="button" data-notice-open="'+esc(p.id)+'">'+esc(p.title)+'</button><div class="notice-list-foot"><span>'+esc(p.subject||p.teacher||"GBC Soil Science")+'</span><span>'+(LG==="bn"?"বিস্তারিত পড়ুন":"Read full notice")+' →</span></div></article>'}
 let RDY=false;
 function render(){const q=$("q").value.trim().toLowerCase(),sb=$("sub")?$("sub").value:"";$("list").classList.toggle("settled",RDY);RDY=RDY||PUB.length>0;
- const r=PUB.filter(p=>p.category!="Resource"&&(cat=="All"||p.category==cat||(cat=="Saved"&&SAV.indexOf(p.id)>-1)||(cat=="Done"&&DONE.has(p.id)))&&(!sb||p.subject==sb)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().indexOf(q)>-1)).sort((a,b)=>(DONE.has(a.id)?1:0)-(DONE.has(b.id)?1:0)||byPin(a,b));
+ const r=PUB.filter(p=>(cat=="All"||p.category==cat||(cat=="Saved"&&SAV.indexOf(p.id)>-1)||(cat=="Done"&&DONE.has(p.id)))&&(!sb||p.subject==sb)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().indexOf(q)>-1)).sort((a,b)=>(DONE.has(a.id)?1:0)-(DONE.has(b.id)?1:0)||byPin(a,b));
  $("list").innerHTML=r.length?r.map(card).join(""):PUB_ERROR?'<div class="empty" style="grid-column:1/-1">Could not load notices: '+esc(PUB_ERROR)+'</div>':'<div class="empty" style="grid-column:1/-1">No published notices found.</div>'}
 let NOTICE_BOOTSTRAPPED=false;
 function publishTimeVisible(v){
