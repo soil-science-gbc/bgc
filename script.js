@@ -553,7 +553,18 @@ $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);
 
 // ---- pages: #/students  #/library  #/routine ----
 let lastPG="";
-function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.match(/^#notice=(.+)$/);if(noticeMatch){const nid=decodeURIComponent(noticeMatch[1]);if(PUB.some(p=>p.id===nid))openNotice(nid);return}else if($("nd").open){$("nd").close()}
+function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.match(/^#notice=(.+)$/);
+ if(noticeMatch){
+  const nid=decodeURIComponent(noticeMatch[1]);PG="not";
+  B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");B.classList.add("pg","pg-not");
+  ["board","students","routine"].forEach(id=>{const el=$(id);if(el)el.style.setProperty("display",id==="board"?"block":"none","important")});
+  document.querySelectorAll(".tabbar [data-tab]").forEach(el=>el.classList.toggle("on",el.dataset.tab==="notices"));
+  if(PUB.some(p=>p.id===nid)){DEEP=true;openNotice(nid)}
+  else if(AUTH_READY){DEEP=false;$("list").innerHTML='<div class="empty">Loading notice details…</div>';loadPub()}
+  else $("list").innerHTML='<div class="empty">Loading notice details…</div>';
+  return
+ }
+ if($("nd").open)$("nd").close();
  const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[hash]||"";
  B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");if(PG)B.classList.add("pg","pg-"+PG);
  const activeSection=PG==="not"?"board":PG==="st"?"students":PG==="rou"?"routine":null;
