@@ -63,8 +63,13 @@
 
 <div class="w themes"><div class="trow"><div><b data-t="cTheme" data-ic="palette">Theme</b><div class="sw" id="sw"></div></div><div><b data-t="cText">Text size</b><div class="fs"><button id="fsm" type="button" aria-label="Smaller text">A−</button><button id="fsp" type="button" aria-label="Larger text">A+</button></div></div></div></div>
 
-<section id="board"><div class="w"><a class="btn back" href="#top" data-t="back" data-ic="left">Back</a>
-<div class="hd"><small data-t="hLat">LATEST UPDATES</small><h2 data-t="hBoard">Notice Board</h2></div>
+<section id="board" class="notice-page">
+<div class="notice-page-head">
+  <div class="notice-page-brand"><span class="notice-page-mark">GBC</span><div><small>GOVERNMENT BARISHAL COLLEGE</small><h1>Notice Center</h1><p>Department of Soil Science</p></div></div>
+  <a class="btn notice-home-link" href="#top" data-ic="left">Home</a>
+</div>
+<div class="w notice-page-content">
+<div class="notice-page-intro"><small>DEPARTMENT UPDATES</small><h2>Notices &amp; Announcements</h2><p>Official updates, assignments and examination notices in one place.</p></div>
 <div class="tools"><input id="q" type="search" data-tp="srch" placeholder="Search title, details or author…" aria-label="Search"><select id="sub" aria-label="Filter by subject"></select>
 <div class="chips" id="chips"><button class="on" data-c="All" data-t="cAll">All</button><button data-c="Notice" data-t="cNot">Notice</button><button data-c="Assignment" data-t="cAss">Assignment</button><button data-c="Exam" data-t="cExa">Exam</button><button data-c="Saved" data-t="cSav" data-ic="heart">Saved</button><button data-c="Done" data-t="cDone">Done</button></div></div>
 <div class="grid" id="list"><div class="card sk"></div><div class="card sk"></div><div class="card sk"></div></div>
