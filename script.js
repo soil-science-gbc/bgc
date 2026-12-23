@@ -132,7 +132,7 @@ async function loadPub(){
  try{
   const snap=adm?await getDocs(collection(db,"notices")):await getDocs(query(collection(db,"notices"),where("status","==","published")));
   const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
-  PUB=rows.filter(p=>p.status==="published"&&publishTimeVisible(p.publishAt));
+  PUB=rows.filter(p=>String(p.status||"").trim().toLowerCase()==="published"&&publishTimeVisible(p.publishAt));
   PUB_ERROR="";
   cacheSet("published",storePosts(PUB));
   if(NOTICE_BOOTSTRAPPED)notifyNewNotices(PUB.filter(p=>!oldIds.has(p.id)));
@@ -243,10 +243,16 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
 
 // admin panel
 const iso=p=>p.noticeDate||isoDay(p);
-function drawAdmin(){const s=$("afs").value,c=$("afc").value,q=$("afq").value.toLowerCase(),dt=$("afd").value;
- const r=ALL.filter(p=>(s=="all"||p.status==s)&&(c=="All"||p.category==c)&&(!dt||p.noticeDate==dt||isoDay(p)==dt)&&(!q||(p.title+" "+p.description+" "+p.authorName).toLowerCase().indexOf(q)>-1)).sort(byNew);
- $("alist").innerHTML=summary()+(r.length?r.map(p=>'<div class="card"><div class="row"><span class="tag '+esc(p.category)+'">'+esc(p.category)+'</span><span class="tag">'+esc(p.status)+'</span></div><h3>'+esc(p.title)+'</h3><p>'+esc(p.description)+"</p>"+extras(p)+'<div class="meta">By '+esc(p.authorName)+" · "+esc(fd(p))+(p.publishAt&&p.publishAt>Date.now()?" · Scheduled "+esc(new Date(p.publishAt).toLocaleString()):"")+'</div><div class="acts">'+(p.status=="pending"?'<input type="datetime-local" class="pa" data-pa="'+p.id+'" title="Publish at (optional)">':"")+'<button class="btn pri" data-act="approve" data-id="'+p.id+'">Approve</button><button class="btn" data-act="reject" data-id="'+p.id+'">Reject</button>'+(p.status=="published"?'<button class="btn" data-act="pin" data-o="'+(p.pinned?1:0)+'" data-id="'+p.id+'">'+(p.pinned?"Unpin":"Pin")+'</button>':"")+'<button class="btn" data-act="edit" data-id="'+p.id+'">Edit</button><button class="btn" data-act="del" data-id="'+p.id+'">Delete</button></div></div>').join(""):'<div class="empty">Nothing here.</div>')}
-async function loadAll(){try{const s=await getDocs(collection(db,"notices"));ALL=s.docs.map(d=>Object.assign({id:d.id},d.data()));drawAdmin()}catch(x){$("alist").innerHTML='<div class="empty">'+esc(err(x))+"</div>"}}
+function drawAdmin(){
+ const s=String($("afs").value||"all").toLowerCase(),c=String($("afc").value||"All"),q=String($("afq").value||"").trim().toLowerCase(),dt=$("afd").value;
+ const r=ALL.filter(p=>{const st=String(p.status||"pending").trim().toLowerCase(),cat=String(p.category||"Notice");return (s==="all"||st===s)&&(c==="All"||cat===c)&&(!dt||p.noticeDate===dt||isoDay(p)===dt)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().includes(q))}).sort(byNew);
+ $("alist").innerHTML=summary()+'<div class="meta" style="margin:8px 2px">Showing '+r.length+' of '+ALL.length+' posts</div>'+(r.length?r.map(p=>{const st=String(p.status||"pending").trim().toLowerCase(),cat=String(p.category||"Notice");return '<div class="card"><div class="row"><span class="tag '+esc(cat)+'">'+esc(cat)+'</span><span class="tag">'+esc(st)+'</span></div><h3>'+esc(p.title)+'</h3><p>'+esc(p.description)+'</p>'+extras(p)+'<div class="meta">By '+esc(p.authorName)+" · "+esc(fd(p))+(p.publishAt&&p.publishAt>Date.now()?" · Scheduled "+esc(new Date(p.publishAt).toLocaleString()):"")+'</div><div class="acts">'+(st==="pending"?'<input type="datetime-local" class="pa" data-pa="'+p.id+'" title="Publish at (optional)">':"")+'<button class="btn pri" data-act="approve" data-id="'+p.id+'">Approve</button><button class="btn" data-act="reject" data-id="'+p.id+'">Reject</button>'+(st==="published"?'<button class="btn" data-act="pin" data-o="'+(p.pinned?1:0)+'" data-id="'+p.id+'">'+(p.pinned?"Unpin":"Pin")+'</button>':"")+'<button class="btn" data-act="edit" data-id="'+p.id+'">Edit</button><button class="btn" data-act="del" data-id="'+p.id+'">Delete</button></div></div>'}).join(""):'<div class="empty">Nothing here. Check that the selected filters are set to All.</div>')}
+async function loadAll(){
+ $("afs").value="all";$("afc").value="All";$("afd").value="";$("afq").value="";
+ $("alist").innerHTML='<div class="empty">Loading all notices from Firebase…</div>';
+ try{const snap=await getDocs(collection(db,"notices"));ALL=snap.docs.map(d=>Object.assign({id:d.id},d.data()));drawAdmin()}
+ catch(x){$("alist").innerHTML='<div class="empty">Could not load notices: '+esc(err(x))+'</div>'}
+}
 ["afs","afc","afd","afq"].forEach(i=>{$(i).oninput=drawAdmin});
 $("aposts").onclick=loadAll;
 let SU=[];
@@ -428,7 +434,7 @@ updateSettingsLabels();
 
 document.querySelectorAll("[data-ic]:not([data-t])").forEach(e=>e.insertAdjacentHTML("afterbegin",ico(e.dataset.ic)));
 applyLang();
-function summary(){const c=k=>ALL.filter(p=>p.status==k).length;
+function summary(){const c=k=>ALL.filter(p=>String(p.status||"pending").trim().toLowerCase()===k).length;
  return '<div class="facts"><div><small>Pending</small><b>'+c("pending")+'</b></div><div><small>Published</small><b>'+c("published")+'</b></div><div><small>Rejected</small><b>'+c("rejected")+"</b></div></div>"+(c("pending")?'<div class="acts"><button class="btn pri" data-act="approveall">Approve all pending ('+c("pending")+")</button></div>":"")}
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="system"||s=="auto")setTheme("system")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
@@ -551,7 +557,7 @@ function route(){const hash=location.hash.split("?")[0];const noticeMatch=hash.m
  const activeSection=PG==="not"?"board":PG==="st"?"students":PG==="rou"?"routine":null;
  ["board","students","routine"].forEach(id=>{const el=$(id);if(!el)return;el.style.setProperty("display",activeSection?(id===activeSection?"block":"none"):(id==="board"||id==="students"||id==="routine"?"":"none"),"important");if(!activeSection)el.style.removeProperty("display")});
  document.querySelectorAll(".tabbar [data-tab]").forEach(el=>{const k=el.dataset.tab;el.classList.toggle("on",k===(PG==="st"?"students":PG==="not"?"notices":PG==="rou"?"routine":"home"))});
- if(PG==="st")loadDir();if(PG==="not"){fillSubj();render()}if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}loadRoutine()}
+ if(PG==="st")loadDir();if(PG==="not"){cat="All";$("q").value="";$("sub").value="";fillSubj();render()}if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}loadRoutine()}
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
 document.querySelector(".tabbar").addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();const dest=a.getAttribute("href");if(location.hash===dest)route();else{location.hash=dest;setTimeout(route,0)}});
