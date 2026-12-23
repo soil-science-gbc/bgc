@@ -142,6 +142,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['text','updatedAt'])
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 200;
+      allow create, update: if isAdmin() && id == 'adminProfile'
+        && request.resource.data.keys().hasOnly(['photoURL','updatedAt'])
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*');
       allow delete: if isAdmin();
     }
 
