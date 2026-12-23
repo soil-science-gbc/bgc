@@ -9,9 +9,6 @@
 <meta property="og:description" content="Notices, assignments, exam dates, class routine and polls for Soil Science students.">
 <script>try{if(sessionStorage.getItem("bgc-splash"))document.documentElement.classList.add("nosplash");else sessionStorage.setItem("bgc-splash","1")}catch(e){}</script>
 <link rel="icon" href="logo.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1b3a6b">
-<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,7 +27,7 @@
 <div class="lg"><button id="lgEN">EN</button><button id="lgBN">বাং</button></div>
 <button class="btn burger" id="bg" aria-label="Menu" data-ic="menu"></button>
 <nav id="nav">
-<a href="#board" data-t="nNot" data-ic="news">Notices</a><a href="#/students" data-t="nStu" data-ic="users">Students</a><a href="#/routine" data-t="nRou" data-ic="clock">Routine</a><button class="btn" id="inst" type="button" hidden data-t="nInst" data-ic="down">Install app</button><a class="btn" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/BGC-Soil-Science.apk" data-ic="down">Android APK</a>
+<a href="#board" data-t="nNot" data-ic="news">Notices</a><a href="#/students" data-t="nStu" data-ic="users">Students</a><a href="#/routine" data-t="nRou" data-ic="clock">Routine</a><a class="btn" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/BGC-Soil-Science.apk" data-ic="down">Android APK</a>
 <button class="btn" data-open="adm" data-t="nAdm" data-ic="user">Admin Info</button>
 <a class="btn" href="https://m.me/j/AbYNxrHn5dzL3oXn/?send_source=gc%3Acopy_invite_link_t" target="_blank" rel="noopener" data-t="nGrp" data-ic="chat">Notice Group</a>
 <button class="btn out" data-open="login" data-t="nLog" data-ic="key">Log in</button><button class="btn pri out" data-open="reg" data-t="nReg" data-ic="sparkle">Register</button>
@@ -173,6 +170,7 @@ Unofficial student-run website. Posts are shared by students and approved by the
 <h2 id="settingsTitle">Settings</h2>
 <div class="settings-group"><b id="themeLabel">Appearance</b><p id="themeHint">Choose light, dark or follow your device.</p>
 <div class="settings-options" id="themeOptions"><button type="button" data-theme-choice="light">☀️ <span id="lightText">Light</span></button><button type="button" data-theme-choice="dark">🌙 <span id="darkText">Dark</span></button><button type="button" data-theme-choice="system">⚙️ <span id="systemText">System</span></button></div></div>
+<div class="settings-group"><b id="apkLabel">Android App</b><p id="apkHint">Download the native Android application.</p><a class="btn pri" id="apkDownload" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/BGC-Soil-Science.apk" target="_blank" rel="noopener" style="display:flex;justify-content:center;text-decoration:none">↓ <span id="apkText">Download Android APK</span></a></div>
 <div class="settings-group"><b id="languageLabel">Language</b><div class="settings-options"><button type="button" id="settingsEN">English</button><button type="button" id="settingsBN">বাংলা</button></div></div>
 <div class="settings-group"><b id="textSizeLabel">Text size</b><div class="settings-options"><button type="button" id="settingsSmaller">A−</button><button type="button" id="settingsLarger">A+</button></div></div>
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
