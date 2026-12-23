@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body class="no-polls">
 <div id="splash"><img src="logo.jpg" alt=""></div>
@@ -87,14 +87,14 @@
 <div class="grid" id="rl"></div></div></section>
 
 
-<dialog id="login"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="login"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>Log in</h2><div class="note">Use your email and password. Your email must be verified first.</div>
 <form id="lf"><label>Email</label><input name="e" type="email" required autocomplete="email">
 <label>Password</label><input name="p" type="password" required autocomplete="current-password">
 <p class="msg"></p><button class="btn pri" style="width:100%">Log in</button>
 <div style="display:flex;align-items:center;gap:12px;margin:14px 0"><span style="height:1px;background:var(--ln);flex:1"></span><small>OR</small><span style="height:1px;background:var(--ln);flex:1"></span></div><button class="btn" type="button" id="googleLogin" style="width:100%">Continue with Google</button><p class="xt" style="text-align:center"><button type="button" class="au" id="forgot">Forgot password?</button></p></form><div class="login-register-cta"><span>New here?</span> <button type="button" class="au" data-open="reg">Register now</button></div></dialog>
 
-<dialog id="reg"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="reg"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>Create account</h2><div class="note">Register with Google or email and password. Email/password accounts receive a verification link. Your email and phone number stay private (only the admin can see them). The admin must approve your account before it appears in the student list.</div>
 <form id="rf"><button class="btn" type="button" id="googleRegister" style="width:100%;margin-bottom:12px">Continue with Google</button><div style="display:flex;align-items:center;gap:12px;margin:4px 0 14px"><span style="height:1px;background:var(--ln);flex:1"></span><small>OR REGISTER WITH EMAIL</small><span style="height:1px;background:var(--ln);flex:1"></span></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number</label><input name="r" required maxlength="20">
@@ -107,7 +107,7 @@
 <label>Confirm password</label><input name="p2" type="password" minlength="8" required autocomplete="new-password"></div>
 <p class="msg"></p><button class="btn pri" style="width:100%">Register</button></form></dialog>
 
-<dialog id="adm" class="adm-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="adm" class="adm-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <div class="acard"><div class="aav"><img id="admImg" class="ph" src="admin.jpg" alt="Admin photo"></div><div id="adminPhotoTools" class="admin-photo-tools" hidden><label for="adminPhotoFile">Update admin photo</label><input id="adminPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"><button class="btn pri" id="adminPhotoUpload" type="button">Upload photo</button><small>Only the signed-in admin can change this photo. Maximum 5 MB.</small><p class="msg" id="adminPhotoMsg"></p></div>
 <h2>SAIMOON</h2><div class="arole">Website Admin</div>
 <div class="achips"><span>Roll 253321</span><span>1st Year Honours</span><span>Soil Science</span><span>Session 2025-2026</span></div>
@@ -119,9 +119,9 @@
 <button class="ct cp" id="cpnum" type="button"><i data-ic="copy"></i><span><b>Copy number</b><small>Tap to copy the WhatsApp number</small></span></button>
 </div></dialog>
 
-<dialog id="prof"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><div id="pbody"></div></dialog>
+<dialog id="prof"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button><div id="pbody"></div></dialog>
 
-<dialog id="prd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="prd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>My profile</h2><div class="note">Name, roll, year and session are visible to verified students. Your email is private.</div>
 <form id="mf"><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number</label><input name="r" required maxlength="20">
@@ -130,7 +130,7 @@
 <label>Session</label><select name="s" class="ss"></select>
 <p class="msg" id="profileSaveMsg"></p><div class="profile-form-actions"><button class="btn" type="button" id="profileCancel">Cancel</button><button class="btn pri" type="submit" id="profileSave">Save changes</button></div></form></dialog>
 
-<dialog id="post"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="post"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>New post</h2><div class="note">Posts are reviewed by the admin before they appear publicly. Optional fields can stay blank.</div>
 <form id="pf"><label>Category</label><select id="pcat" name="cat"><option>Notice</option><option>Assignment</option><option>Exam</option></select>
 <label>Title *</label><input name="title" required maxlength="150">
@@ -148,11 +148,11 @@
 
 <dialog id="nd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><div id="ndb"></div></dialog>
 
-<dialog id="mine"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="mine"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>My posts</h2><div class="note">You can delete your posts at any time. Pending posts can also be edited.</div>
 <div id="mlist" class="grid" style="grid-template-columns:1fr"></div></dialog>
 
-<dialog id="ap"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="ap"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>Admin panel</h2>
 <div class="acts"><button class="btn pri" id="aposts">Posts</button><button class="btn" id="astu">Students</button><button class="btn" id="apolls">Polls</button><button class="btn" id="arou">Routine</button><button class="btn" id="aann">Announcement</button><button class="btn" id="acsv">⬇ Students CSV</button></div>
 <div class="af"><select id="afs"><option value="pending">Pending</option><option value="published">Published</option><option value="rejected">Rejected</option><option value="all">All</option></select>
@@ -162,7 +162,7 @@
 
 <div class="tabbar" role="navigation" aria-label="Quick navigation"><a href="#top" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-t="tHome">Home</span></a><a href="#/notices" data-tab="notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span data-t="tNot">Notice</span></a><a href="#/students" data-tab="students"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/></svg><span data-t="tStu">Students</span></a><a href="#/routine" data-tab="routine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="nRou">Routine</span></a><button class="out" data-open="login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tLog">Log in</span></button><button class="apr" data-open="prd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span data-t="tPrf">Profile</span></button></div>
 
-<dialog id="settings" class="settings-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button>
+<dialog id="settings" class="settings-d"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2 id="settingsTitle">Settings</h2>
 <div class="settings-group"><b id="themeLabel">Appearance</b><p id="themeHint">Choose light, dark or follow your device.</p>
 <div class="settings-options" id="themeOptions"><button type="button" data-theme-choice="light">☀️ <span id="lightText">Light</span></button><button type="button" data-theme-choice="dark">🌙 <span id="darkText">Dark</span></button><button type="button" data-theme-choice="system">⚙️ <span id="systemText">System</span></button></div></div>
@@ -172,6 +172,6 @@
 <div class="settings-group"><b id="textSizeLabel">Text size</b><div class="settings-options"><button type="button" id="settingsSmaller">A−</button><button type="button" id="settingsLarger">A+</button></div></div>
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
 <div id="toast" role="status"></div>
-<script type="module" src="script.js?v=10"></script>
+<script type="module" src="script.js?v=11"></script>
 </body>
 </html>
