@@ -91,12 +91,11 @@ function err0(e){const c=(e&&e.code)||"";const m={"auth/email-already-in-use":"T
 document.querySelectorAll(".yr").forEach(s=>s.innerHTML=YR.map(y=>"<option>"+y+"</option>").join(""));
 document.querySelectorAll(".ss").forEach(s=>{s.innerHTML=SS.map(y=>"<option>"+y+"</option>").join("");s.value="2025-2026"});
 
-// themes
-function setTheme(k){document.documentElement.dataset.theme=k=="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"black":"slate"):k;try{localStorage.setItem("bgc-theme",k)}catch(e){}$("sw").classList.toggle("night",k=="black");if(typeof fx=="function")fx()}
-$("sw").innerHTML='<button class="tgb" type="button" aria-label="Switch theme"><span class="sun">'+ico("sun")+'</span><span class="moon">'+ico("moon")+'</span><i class="knob"></i></button>';
-$("sw").onclick=e=>{const k=document.documentElement.dataset.theme=="slate"?"black":"slate";setTheme(k);wipe(e)};
-let st="slate";try{st=localStorage.getItem("bgc-theme")||st}catch(e){}
-setTheme(TH.some(t=>t[0]==st)?st:"slate");
+// Light, dark and system appearance modes.
+function setTheme(k){const actual=k==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"black":"slate"):k==="dark"?"black":"slate";document.documentElement.dataset.theme=actual;try{localStorage.setItem("bgc-theme",k)}catch(e){}if($("sw"))$("sw").classList.toggle("night",actual==="black");document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("active",b.dataset.themeChoice===k));if(typeof fx==="function")fx()}
+let st="system";try{st=localStorage.getItem("bgc-theme")||"system"}catch(e){}
+if(st==="auto")st="system";if(st==="midnight"||st==="black")st="dark";if(st==="slate")st="light";
+setTheme(["light","dark","system"].includes(st)?st:"system");
 
 // state
 let HASPOLL=false,PG="",FS=1,DIP=null,LAST=0,DONE=new Set(),RX={},MYRX="",CM=[],REPLY=null,CURN=null,SEEN=[];try{DONE=new Set(JSON.parse(localStorage.getItem("bgc-done")||"[]"));SEEN=JSON.parse(localStorage.getItem("bgc-seen")||"[]")}catch(e){}try{FS=+localStorage.getItem("bgc-fs")||1;LAST=+localStorage.getItem("bgc-last")||0}catch(e){}
@@ -353,11 +352,20 @@ function applyLang(){document.documentElement.lang=LG;
  $("lgEN").classList.toggle("on",LG=="en");$("lgBN").classList.toggle("on",LG=="bn");render();renderUpcoming();walk(document.body);document.querySelectorAll("nav [data-t]").forEach(e=>{e.title=e.textContent})}
 const setLang=l=>{LG=l;try{localStorage.setItem("bgc-lang",l)}catch(e){}applyLang()};
 $("lgEN").onclick=()=>setLang("en");$("lgBN").onclick=()=>setLang("bn");
+function updateSettingsLabels(){const bn=LG==="bn";$("settingsTitle").textContent=bn?"সেটিংস":"Settings";$("themeLabel").textContent=bn?"থিম":"Appearance";$("themeHint").textContent=bn?"লাইট, ডার্ক অথবা ডিভাইসের থিম অনুসরণ করুন।":"Choose light, dark or follow your device.";$("lightText").textContent=bn?"লাইট":"Light";$("darkText").textContent=bn?"ডার্ক":"Dark";$("systemText").textContent=bn?"সিস্টেম":"System";$("languageLabel").textContent=bn?"ভাষা":"Language";$("textSizeLabel").textContent=bn?"লেখার আকার":"Text size";$("settingsFoot").textContent=bn?"আপনার পছন্দ এই ডিভাইসে সংরক্ষিত থাকবে।":"Your choices are saved on this device.";$("settingsTabLabel").textContent=bn?"আরও":"More";$("settingsEN").classList.toggle("active",!bn);$("settingsBN").classList.toggle("active",bn)}
+$("settingsOpen").onclick=()=>{$("settings").showModal();updateSettingsLabels()};
+$("themeOptions").onclick=e=>{const b=e.target.closest("[data-theme-choice]");if(b)setTheme(b.dataset.themeChoice)};
+$("settingsEN").onclick=()=>{setLang("en");updateSettingsLabels()};
+$("settingsBN").onclick=()=>{setLang("bn");updateSettingsLabels()};
+$("settingsSmaller").onclick=()=>{FS=Math.max(.85,+(FS-.05).toFixed(2));document.documentElement.style.setProperty("--fs",FS);try{localStorage.setItem("bgc-fs",FS)}catch(e){}};
+$("settingsLarger").onclick=()=>{FS=Math.min(1.25,+(FS+.05).toFixed(2));document.documentElement.style.setProperty("--fs",FS);try{localStorage.setItem("bgc-fs",FS)}catch(e){}};
+updateSettingsLabels();
+
 document.querySelectorAll("[data-ic]:not([data-t])").forEach(e=>e.insertAdjacentHTML("afterbegin",ico(e.dataset.ic)));
 applyLang();
 function summary(){const c=k=>ALL.filter(p=>p.status==k).length;
  return '<div class="facts"><div><small>Pending</small><b>'+c("pending")+'</b></div><div><small>Published</small><b>'+c("published")+'</b></div><div><small>Rejected</small><b>'+c("rejected")+"</b></div></div>"+(c("pending")?'<div class="acts"><button class="btn pri" data-act="approveall">Approve all pending ('+c("pending")+")</button></div>":"")}
-matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="auto")setTheme("auto")});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="system"||s=="auto")setTheme("system")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn()});if(!navigator.onLine)B.classList.add("offline");
 let ty0=null;addEventListener("touchstart",e=>{ty0=scrollY<=0?e.touches[0].clientY:null},{passive:true});
