@@ -1,6 +1,6 @@
 {
   "appId": "bd.gov.barisalcollege.soilscience",
-  "appName": "BGC Soil Science",
+  "appName": "GBC Soil Science",
   "webDir": "www",
   "server": {
     "url": "https://soil-science-gbc.pages.dev",
