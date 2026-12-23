@@ -1,6 +1,6 @@
 {
-  "name": "bgc-soil-science-android",
-  "version": "1.0.2",
+  "name": "gbc-soil-science-android",
+  "version": "1.0.3",
   "private": true,
   "description": "Android wrapper for GBC Soil Science student notice board",
   "scripts": {
