@@ -207,7 +207,6 @@ async function refreshStudentCount(){
  }catch(e){HOME_STUDENT_COUNT=null}
  renderDashboard();
 }
-(){const wrap=$("examCountdownWrap"),el=$("examCountdown");if(!wrap||!el)return;const p=PUB.filter(x=>x.category==="Exam"&&/^\d{4}-\d{2}-\d{2}$/.test(x.noticeDate||"")&&new Date(x.noticeDate+"T23:59:59").getTime()>=Date.now()).sort((a,b)=>a.noticeDate.localeCompare(b.noticeDate))[0];if(!p){wrap.hidden=true;return}wrap.hidden=false;const target=new Date(p.noticeDate+"T09:00:00").getTime(),left=Math.max(0,target-Date.now()),days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);el.innerHTML='<div class="row"><b>'+(LG==="bn"?"পরবর্তী পরীক্ষার কাউন্টডাউন":"NEXT EXAM COUNTDOWN")+'</b><span>'+esc(fd(p))+'</span></div><h3>'+esc(p.title)+'</h3><div class="countdown-units"><div><b>'+days+'</b><small>'+(LG==="bn"?"দিন":"Days")+'</small></div><div><b>'+hours+'</b><small>'+(LG==="bn"?"ঘণ্টা":"Hours")+'</small></div><div><b>'+mins+'</b><small>'+(LG==="bn"?"মিনিট":"Minutes")+'</small></div><div><b>'+secs+'</b><small>'+(LG==="bn"?"সেকেন্ড":"Seconds")+'</small></div></div>'}
 let DIR_LOAD=0;
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
