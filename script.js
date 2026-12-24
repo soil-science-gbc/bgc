@@ -17,26 +17,22 @@ function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFi
 const $=i=>document.getElementById(i),B=document.body;
 const cacheGet=k=>{try{return JSON.parse(localStorage.getItem("bgc-cache-"+k)||"null")}catch(e){return null}};
 const cacheSet=(k,v)=>{try{localStorage.setItem("bgc-cache-"+k,JSON.stringify(v))}catch(e){}};
-async function compactPhoto(file){
- if(!file||!file.type.startsWith("image/"))throw Error("Choose an image file.");
- let source=null,revoke=()=>{};
- if(typeof createImageBitmap==="function"){try{source=await createImageBitmap(file)}catch(e){}}
- if(!source){
-  const url=URL.createObjectURL(file),img=new Image();revoke=()=>URL.revokeObjectURL(url);
-  try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("This image format could not be opened. Choose JPG or PNG."));img.src=url});source=img}
-  catch(e){revoke();throw e}
- }
- try{
-  const sw=source.width||source.naturalWidth,sh=source.height||source.naturalHeight;
-  if(!sw||!sh)throw Error("The selected image has invalid dimensions.");
-  const side=320,scale=Math.min(side/Math.max(sw,sh),1),w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale)),c=document.createElement("canvas");
-  c.width=w;c.height=h;const ctx=c.getContext("2d");if(!ctx)throw Error("Image compression is not supported by this browser.");
-  ctx.drawImage(source,0,0,w,h);
-  let q=.78,data=c.toDataURL("image/jpeg",q);
-  while(data.length>145000&&q>.42){q-=.08;data=c.toDataURL("image/jpeg",q)}
-  if(data.length>180000)throw Error("Image is too large after compression. Choose another photo.");
-  return data;
- }finally{if(source&&typeof source.close==="function")source.close();revoke()}
+function cropPhoto(file){
+ return new Promise((resolve,reject)=>{
+  if(!file||!file.type.startsWith("image/")){reject(Error("Choose an image file."));return}
+  const url=URL.createObjectURL(file),img=new Image(),dlg=$("photoCropDialog"),cv=$("photoCropCanvas"),ctx=cv.getContext("2d"),zoom=$("photoCropZoom");
+  let done=false,scale=1,x=0,y=0,drag=null;
+  const finish=value=>{if(done)return;done=true;try{dlg.close()}catch(e){}URL.revokeObjectURL(url);resolve(value)};
+  const draw=()=>{const w=img.naturalWidth,h=img.naturalHeight,size=cv.width,base=Math.max(size/w,size/h);scale=base*Number(zoom.value);x=Math.min(0,Math.max(size-w*scale,x));y=Math.min(0,Math.max(size-h*scale,y));ctx.clearRect(0,0,size,size);ctx.drawImage(img,x,y,w*scale,h*scale)};
+  img.onload=()=>{
+   cv.width=300;cv.height=300;zoom.value="1";scale=Math.max(300/img.naturalWidth,300/img.naturalHeight);x=(300-img.naturalWidth*scale)/2;y=(300-img.naturalHeight*scale)/2;
+   $("photoCropCancel").onclick=()=>finish(null);
+   $("photoCropApply").onclick=()=>{try{const out=document.createElement("canvas");out.width=320;out.height=320;const crop=300/scale;out.getContext("2d").drawImage(img,-x/scale,-y/scale,crop,crop,0,0,320,320);let q=.82,data=out.toDataURL("image/jpeg",q);while(data.length>145000&&q>.42){q-=.08;data=out.toDataURL("image/jpeg",q)}if(data.length>180000)throw Error("Image is too large after cropping. Choose another photo.");finish(data)}catch(e){$("photoCropMsg").textContent=e.message}};
+   zoom.oninput=draw;cv.onpointerdown=e=>{drag={px:e.clientX,py:e.clientY,x,y};cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;x=drag.x+e.clientX-drag.px;y=drag.y+e.clientY-drag.py;draw()};const stop=()=>{drag=null};cv.onpointerup=stop;cv.onpointercancel=stop;
+   $("photoCropMsg").textContent="Drag the image to adjust. Use zoom if needed.";draw();dlg.showModal();
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error("This image format could not be opened. Choose JPG or PNG."))};img.src=url;
+ });
 }
 const revivePosts=a=>(a||[]).map(p=>({...p,createdAt:p.createdAt&&p.createdAt.seconds?{seconds:p.createdAt.seconds,toDate(){return new Date(this.seconds*1000)}}:p.createdAt}));
 const storePosts=a=>(a||[]).map(p=>({...p,createdAt:secs(p)?{seconds:secs(p)}:null}));
@@ -213,7 +209,7 @@ async function loadDir(){
  if(!AUTH_READY){el.innerHTML='<div class="empty">Loading student directory…</div>';return}
  if(!navigator.onLine){
   const saved=cacheGet("directory");
-  el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>'<div class="card"><h3>'+esc(p.name)+'</h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div>').join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';
+  el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>'<div class="card student-card">'+(p.photoData?'<img class="student-avatar" src="'+esc(p.photoData)+'" alt="">':'<div class="student-avatar student-avatar-empty">👤</div>')+'<div><h3>'+esc(p.name)+'</h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div></div>').join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';
   return
  }
  if(!(adm||(me&&me.emailVerified&&prof))){
@@ -279,7 +275,7 @@ $("resend").onclick=async()=>{try{await sendEmailVerification(auth.currentUser);
 $("logout").onclick=()=>signOut(auth);
 let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="";const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.r.value.trim(),f.y.value,f.s.value,f.ph.value.trim(),pendingProfilePhoto||prof?.photoData||""])};function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
 $("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
-$("profilePhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("profilePhotoMsg");if(!f)return;m.textContent="Compressing image…";try{pendingProfilePhoto=await compactPhoto(f);$("profilePhotoPreview").src=pendingProfilePhoto;$("profilePhotoPreview").hidden=false;m.textContent="Compressed and ready to save.";syncProfileSave()}catch(x){m.textContent=err(x);pendingProfilePhoto="";syncProfileSave()}});$("profileCancel").onclick=()=>{if(PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()};$("prd").addEventListener("cancel",e=>{if(PROFILE_DIRTY){e.preventDefault();if(confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))$("prd").close()}});$("prd").addEventListener("click",e=>{if(e.target===$("prd")&&PROFILE_DIRTY){e.preventDefault();if(!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()}});
+$("profilePhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("profilePhotoMsg");if(!f)return;m.textContent="Opening crop tool…";try{const cropped=await cropPhoto(f);if(cropped){pendingProfilePhoto=cropped;$("profilePhotoPreview").src=cropped;$("profilePhotoPreview").hidden=false;m.textContent="1:1 photo ready to save."}else m.textContent="Crop cancelled.";syncProfileSave()}catch(x){m.textContent=err(x);pendingProfilePhoto="";syncProfileSave()}e.target.value=""});$("profileCancel").onclick=()=>{if(PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()};$("prd").addEventListener("cancel",e=>{if(PROFILE_DIRTY){e.preventDefault();if(confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))$("prd").close()}});$("prd").addEventListener("click",e=>{if(e.target===$("prd")&&PROFILE_DIRTY){e.preventDefault();if(!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()}});
 $("mf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=$("profileSaveMsg");const v={name:f.elements.n.value.trim(),roll:f.elements.r.value.trim(),year:f.elements.y.value,session:f.elements.s.value};const ph=f.elements.ph.value.trim();if(!PH.test(ph)){m.textContent="A valid Bangladeshi phone number is required (like 01XXXXXXXXX).";return}m.textContent=LG==="bn"?"সেভ হচ্ছে…":"Saving…";$("profileSave").disabled=true;try{v.photoData=pendingProfilePhoto||prof.photoData||"";const b=writeBatch(db);b.update(doc(db,"users",me.uid),{name:v.name,roll:v.roll,year:v.year,session:v.session,phone:ph});b.update(doc(db,"publicProfiles",me.uid),v);await b.commit();prof=v;pendingProfilePhoto="";PROFILE_ORIGINAL=profileSnapshot();PROFILE_DIRTY=false;m.textContent=LG==="bn"?"পরিবর্তন সেভ হয়েছে":"Changes saved";$("prd").close();toast(LG==="bn"?"প্রোফাইল আপডেট হয়েছে":"Profile updated.");loadDir()}catch(x){m.textContent=err(x);syncProfileSave();shake(m)}};
 
 // new post
@@ -549,8 +545,7 @@ function summary(){const c=k=>ALL.filter(p=>String(p.status||"pending").trim().t
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="system"||s=="auto")setTheme("system")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn()});if(!navigator.onLine)B.classList.add("offline");
-let ty0=null;addEventListener("touchstart",e=>{ty0=scrollY<=0?e.touches[0].clientY:null},{passive:true});
-addEventListener("touchend",e=>{if(ty0!=null&&e.changedTouches[0].clientY-ty0>120){loadPub();loadPolls();toast(L("ref"))}ty0=null},{passive:true});
+
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
  ls.addEventListener("pointermove",e=>{const c=e.target.closest(".card");if(!c||c.classList.contains("sk"))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(700px) rotateY("+x*6+"deg) rotateX("+(-y*6)+"deg) translateY(-3px)"});
  ls.addEventListener("pointerout",e=>{const c=e.target.closest(".card");if(c)c.style.transform=""})}
@@ -776,5 +771,5 @@ async function loadToday(){
 
 async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&(d.data().photoData||d.data().photoURL)){im.src=d.data().photoData||d.data().photoURL;cacheSet("admin-photo",im.src)}}catch(e){}}
 loadAdminPhoto();
-$("adminPhotoUpload").onclick=async()=>{const f=$("adminPhotoFile").files[0],m=$("adminPhotoMsg"),btn=$("adminPhotoUpload");if(!adm||!me){m.textContent="Admin permission could not be verified. Log in with the admin account and try again.";return}if(!f){m.textContent="Choose an image first.";return}btn.disabled=true;m.textContent="Compressing image…";try{const photoData=await compactPhoto(f);m.textContent="Saving photo…";await setDoc(doc(db,"settings","adminProfile"),{photoData,updatedAt:serverTimestamp()});$("admImg").src=photoData;cacheSet("admin-photo",photoData);$("adminPhotoFile").value="";m.textContent="Admin photo updated. Saved in Firestore."}catch(e){m.textContent=err(e)+(e&&e.code?" ["+e.code+"]":"")}finally{btn.disabled=false}};
+let pendingAdminPhoto="";$("adminPhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("adminPhotoMsg");if(!f)return;m.textContent="Opening crop tool…";try{const cropped=await cropPhoto(f);if(cropped){pendingAdminPhoto=cropped;$("admImg").src=cropped;m.textContent="1:1 photo ready. Tap Upload photo to save."}else m.textContent="Crop cancelled."}catch(x){m.textContent=err(x);pendingAdminPhoto=""}e.target.value=""});$("adminPhotoUpload").onclick=async()=>{const m=$("adminPhotoMsg"),btn=$("adminPhotoUpload");if(!adm||!me){m.textContent="Admin permission could not be verified. Log in with the admin account and try again.";return}if(!pendingAdminPhoto){m.textContent="Choose and crop an image first.";return}btn.disabled=true;m.textContent="Saving photo…";try{await setDoc(doc(db,"settings","adminProfile"),{photoData:pendingAdminPhoto,updatedAt:serverTimestamp()});cacheSet("admin-photo",pendingAdminPhoto);pendingAdminPhoto="";m.textContent="Admin photo updated. Saved in Firestore."}catch(e){m.textContent=err(e)+(e&&e.code?" ["+e.code+"]":"")}finally{btn.disabled=false}};
 
