@@ -292,6 +292,18 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
  try{await addDoc(collection(db,"notices"),d);pf.reset();sync();m.textContent="";$("post").close();toast("Submitted! It will appear after admin approval.");burst()}catch(x){m.textContent=err(x),shake(m)}};
 
 // admin panel
+async function logAdminActivity(action,detail){
+ if(!adm||!me)return;
+ try{await addDoc(collection(db,"adminActivity"),{actorUid:me.uid,actorName:(prof&&prof.name)||me.email||"Admin",action:String(action).slice(0,60),detail:String(detail||"").slice(0,180),createdAt:serverTimestamp()})}catch(e){}
+}
+async function loadAdminActivity(){
+ const ticket=beginAdminView("activity");$("alist").innerHTML='<div class="empty">Loading activity history…</div>';
+ try{const snap=await getDocs(collection(db,"adminActivity"));if(!isCurrentAdminView("activity",ticket))return;
+  const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0)).slice(0,100);
+  $("alist").innerHTML=rows.length?rows.map(x=>'<div class="card"><div class="row"><b>'+esc(x.action)+'</b><span class="meta">'+(x.createdAt&&x.createdAt.toDate?esc(x.createdAt.toDate().toLocaleString()):"")+'</span></div><div>'+esc(x.detail||"")+'</div><div class="meta">'+esc(x.actorName||"Admin")+'</div></div>').join(""):'<div class="empty">No admin activity recorded yet.</div>';
+ }catch(e){if(isCurrentAdminView("activity",ticket))$("alist").innerHTML='<div class="empty">Could not load activity history: '+esc(err(e))+'</div>'}
+}
+$("aactivity").onclick=()=>{if(adm)loadAdminActivity()};
 const iso=p=>p.noticeDate||isoDay(p);
 function drawAdmin(){
  const s=String($("afs").value||"all").toLowerCase(),c=String($("afc").value||"All"),q=String($("afq").value||"").trim().toLowerCase(),dt=$("afd").value;
@@ -359,30 +371,31 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
   try{const wb=writeBatch(db);P.forEach(x=>wb.update(doc(db,"notices",x.id),{status:"published"}));await wb.commit();await loadAll();loadPub();toast("Approved "+P.length+" posts.")}catch(x){toast(err(x))}return}
  if(a=="pcreate"){const q=$("pq").value.trim(),o=$("po").value.split("\n").map(x=>x.trim().slice(0,100)).filter(Boolean);
   if(!q||o.length<2||o.length>6){toast("Add a question and 2 to 6 options.");return}
-  try{await addDoc(collection(db,"polls"),{question:q,options:o,open:true,createdAt:serverTimestamp()});toast("Poll created.");adminPolls();loadPolls()}catch(x){toast(err(x))}return}
- if(a=="ptoggle"){try{await updateDoc(doc(db,"polls",id),{open:b.dataset.o!="1"});adminPolls();loadPolls()}catch(x){toast(err(x))}return}
+  try{await addDoc(collection(db,"polls"),{question:q,options:o,open:true,createdAt:serverTimestamp()});await logAdminActivity("Poll created",q);toast("Poll created.");adminPolls();loadPolls()}catch(x){toast(err(x))}return}
+ if(a=="ptoggle"){try{await updateDoc(doc(db,"polls",id),{open:b.dataset.o!="1"});await logAdminActivity(b.dataset.o=="1"?"Poll closed":"Poll reopened",id);adminPolls();loadPolls()}catch(x){toast(err(x))}return}
  if(a=="pdel"){if(!confirm("Delete this poll and all its votes?"))return;
-  try{const v=await getDocs(collection(db,"polls",id,"votes"));await Promise.all(v.docs.map(x=>deleteDoc(x.ref)));await deleteDoc(doc(db,"polls",id));adminPolls();loadPolls()}catch(x){toast(err(x))}return}
+  try{const v=await getDocs(collection(db,"polls",id,"votes"));await Promise.all(v.docs.map(x=>deleteDoc(x.ref)));await deleteDoc(doc(db,"polls",id));await logAdminActivity("Poll deleted",id);adminPolls();loadPolls()}catch(x){toast(err(x))}return}
  if(a=="approve-student"||a=="unapprove"){const u=SU.find(x=>x.id==id);if(!u)return;
   try{if(a=="approve-student")await setDoc(doc(db,"publicProfiles",id),{name:u.name,roll:u.roll,year:u.year,session:u.session});
   else{if(!confirm("Remove this student from the public list?"))return;await deleteDoc(doc(db,"publicProfiles",id))}
-  toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();$("astu").click()}catch(x){toast(err(x))}return}
+  await logAdminActivity(a=="approve-student"?"Student approved":"Student approval removed",u.name+" · "+u.roll);toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();$("astu").click()}catch(x){toast(err(x))}return}
  if(a=="deluser"){if(!confirm("Delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await deleteDoc(doc(db,"users",id));toast("Record deleted.");$("astu").click()}catch(x){toast(err(x))}return}
  if(!p)return;
  try{
   if(a=="approve"||a=="reject"){
-   if(a=="reject")await updateDoc(doc(db,"notices",id),{status:"rejected"});
+   if(a=="reject"){await updateDoc(doc(db,"notices",id),{status:"rejected"});await logAdminActivity("Notice rejected",p?p.title:id);}
    else{
     const scheduleInput=($("alist").querySelector('[data-pa="'+id+'"]')||{}).value||"";
     const publishAt=scheduleInput?Date.parse(scheduleInput):Date.now();
     if(scheduleInput&&!Number.isFinite(publishAt)){toast("Choose a valid publication date and time.");return}
     const scheduled=publishAt>Date.now();
     await updateDoc(doc(db,"notices",id),{status:scheduled?"pending":"published",publishAt});
+    await logAdminActivity(scheduled?"Notice scheduled":"Notice published",p.title);
     if(!scheduled)okTick();
    }
   }
-  else if(a=="del"){if(!confirm("Delete this post permanently? This cannot be undone."))return;await deleteDoc(doc(db,"notices",id))}
-  else if(a=="edit"){const t=prompt("Title",p.title);if(t===null)return;const d=prompt("Details",p.description);if(d===null)return;if(!t.trim()||!d.trim()){toast("Title and details are required.");return}await updateDoc(doc(db,"notices",id),{title:t.trim(),description:d.trim()})}
+  else if(a=="del"){if(!confirm("Delete this post permanently? This cannot be undone."))return;await deleteDoc(doc(db,"notices",id));await logAdminActivity("Notice deleted",p?p.title:id)}
+  else if(a=="edit"){const t=prompt("Title",p.title);if(t===null)return;const d=prompt("Details",p.description);if(d===null)return;if(!t.trim()||!d.trim()){toast("Title and details are required.");return}await updateDoc(doc(db,"notices",id),{title:t.trim(),description:d.trim()});await logAdminActivity("Notice edited",t.trim())}
   await loadAll();loadPub()}catch(x){toast(err(x))}};
 $("admbtn").onclick=()=>{menu(false);$("ap").showModal();loadAll()};
 
