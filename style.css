@@ -627,8 +627,10 @@ body:not(.pg-not) .hero .tick,
 body:not(.pg-not) .stats,
 body:not(.pg-not) #todayw,
 body:not(.pg-not) #upw,
-body:not(.pg-not) #examCountdownWrap,
-body:not(.pg-not) #smartDashWrap{display:none!important}
+body:not(.pg-not) #examCountdownWrap{display:none!important}
+body.pg-st #smartDashWrap,
+body.pg-rou #smartDashWrap,
+body.pg-not #smartDashWrap{display:none!important}
 body.pg-not>header{display:none!important}
 body.pg-not #board{display:block!important;visibility:visible!important;min-height:100vh;padding:0 0 100px;background:var(--bg)}
 .notice-page-head{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(18px,calc((100vw - 1040px)/2));background:var(--s);border-bottom:1px solid var(--ln);box-shadow:0 5px 24px rgba(0,0,0,.04)}
