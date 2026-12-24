@@ -404,23 +404,26 @@ $("mlist").onclick=async e=>{const b=e.target.closest("button[data-m]");if(!b)re
 // polls
 function pollCard(p){const show=p.mine>=0||!p.open;
  return '<div class="card"><div class="row"><span class="tag">Poll</span><span>'+(p.open?"Open":"Closed")+" · "+p.total+' votes</span></div><h3>'+esc(p.question)+"</h3>"+p.options.map((o,i)=>show?'<div class="bar2"><div style="width:'+(p.total?Math.round(p.cnt[i]*100/p.total):0)+'%"></div><span>'+esc(o)+" — "+p.cnt[i]+(p.mine==i?" "+ico("check"):"")+"</span></div>":'<button class="btn" style="text-align:left" data-vote="'+i+'" data-id="'+p.id+'">'+esc(o)+"</button>").join("")+"</div>"}
-async function loadPolls(){const el=$("pl");
- if(!navigator.onLine){const saved=cacheGet("polls")||[];HASPOLL=saved.length>0;B.classList.toggle("no-polls",!HASPOLL);el.innerHTML=saved.length?saved.map(pollCard).join(""):'<div class="empty" style="grid-column:1/-1">Polls are read-only offline. Connect once to refresh them.</div>';return}
+async function loadPolls(){const el=$("pl"),saved=cacheGet("polls")||[];
+ if(!navigator.onLine){HASPOLL=saved.length>0;B.classList.toggle("no-polls",!HASPOLL);el.innerHTML=saved.length?saved.map(pollCard).join(""):'<div class="empty" style="grid-column:1/-1">Polls are read-only offline. Connect once to refresh them.</div>';return}
  if(!(me&&me.emailVerified&&(prof||adm))){el.innerHTML='<div class="empty" style="grid-column:1/-1">'+ico("lock")+'Polls are visible to approved students.</div>';HASPOLL=false;B.classList.add("no-polls");return}
- try{const ps=await getDocs(collection(db,"polls")),L=[];
-  for(const d of ps.docs){const o=d.data(),v=await getDocs(collection(db,"polls",d.id,"votes")),cnt=o.options.map(()=>0);let mine=-1;
-   v.docs.forEach(x=>{const c=x.data().choice;if(cnt[c]!==undefined)cnt[c]++;if(x.id==me.uid)mine=c});
-   L.push(Object.assign({id:d.id,cnt,mine,total:v.size},o))}
+ if(saved.length){HASPOLL=true;B.classList.remove("no-polls");el.innerHTML=saved.map(pollCard).join("")}
+ try{const ps=await getDocs(collection(db,"polls"));
+  const votes=await Promise.all(ps.docs.map(d=>getDocs(collection(db,"polls",d.id,"votes"))));
+  const L=ps.docs.map((d,i)=>{const o=d.data(),v=votes[i],cnt=o.options.map(()=>0);let mine=-1;
+   v.docs.forEach(x=>{const choice=x.data().choice;if(Number.isInteger(choice)&&cnt[choice]!==undefined)cnt[choice]++;if(x.id==me.uid)mine=choice});
+   return Object.assign({id:d.id,cnt,mine,total:v.size},o)});
   L.sort(byNew);cacheSet("polls",L);HASPOLL=L.length>0;B.classList.toggle("no-polls",!HASPOLL);el.innerHTML=L.length?L.map(pollCard).join(""):'<div class="empty" style="grid-column:1/-1">No polls right now.</div>'}
- catch(x){el.innerHTML='<div class="empty" style="grid-column:1/-1">'+esc(err(x))+"</div>"}}
+ catch(x){if(!saved.length)el.innerHTML='<div class="empty" style="grid-column:1/-1">'+esc(err(x))+"</div>"}}
 async function vote(pid,i){try{await setDoc(doc(db,"polls",pid,"votes",me.uid),{choice:i});toast("Vote saved.");burst();loadPolls()}catch(x){toast(err(x))}}
 async function adminPolls(){
  const ticket=beginAdminView("polls");
  try{
   const ps=await getDocs(collection(db,"polls"));
   if(!isCurrentAdminView("polls",ticket))return;
-  const L=ps.docs.map(d=>Object.assign({id:d.id},d.data())).sort(byNew);
-  $("alist").innerHTML='<div class="card"><h3>New poll</h3><input id="pq" maxlength="200" placeholder="Question"><textarea id="po" placeholder="One option per line (2 to 6)"></textarea><div class="acts"><button class="btn pri" data-act="pcreate">Create poll</button></div></div>'+L.map(p=>'<div class="card"><div class="row"><span class="tag">'+(p.open?"Open":"Closed")+"</span></div><h3>"+esc(p.question)+'</h3><div class="meta">'+p.options.map(esc).join(" · ")+'</div><div class="acts"><button class="btn" data-act="ptoggle" data-o="'+(p.open?1:0)+'" data-id="'+p.id+'">'+(p.open?"Close":"Reopen")+'</button><button class="btn" data-act="pdel" data-id="'+p.id+'">Delete</button></div></div>').join("");
+  const votes=await Promise.all(ps.docs.map(d=>getDocs(collection(db,"polls",d.id,"votes"))));
+  const L=ps.docs.map((d,i)=>{const p=Object.assign({id:d.id},d.data()),counts=p.options.map(()=>0);votes[i].docs.forEach(v=>{const choice=v.data().choice;if(Number.isInteger(choice)&&counts[choice]!==undefined)counts[choice]++});return {...p,counts,total:votes[i].size}}).sort(byNew);
+  $("alist").innerHTML='<div class="card"><h3>New poll</h3><input id="pq" maxlength="200" placeholder="Question"><textarea id="po" placeholder="One option per line (2 to 6)"></textarea><div class="acts"><button class="btn pri" data-act="pcreate">Create poll</button></div></div>'+L.map(p=>'<div class="card"><div class="row"><span class="tag">'+(p.open?"Open":"Closed")+'</span><span class="meta">'+p.total+' votes</span></div><h3>'+esc(p.question)+'</h3>'+p.options.map((o,i)=>'<div class="bar2"><div style="width:'+(p.total?Math.round(p.counts[i]*100/p.total):0)+'%"></div><span>'+esc(o)+' — '+p.counts[i]+'</span></div>').join('')+'<div class="acts"><button class="btn" data-act="ptoggle" data-o="'+(p.open?1:0)+'" data-id="'+p.id+'">'+(p.open?"Close":"Reopen")+'</button><button class="btn" data-act="pdel" data-id="'+p.id+'">Delete</button></div></div>').join("");
  }catch(x){if(isCurrentAdminView("polls",ticket))toast(err(x))}
 }
 $("apolls").onclick=adminPolls;
