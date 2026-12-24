@@ -7,9 +7,11 @@ service firebase.storage {
     }
     match /admin/{fileName} {
       allow read: if true;
-      allow write: if isAdmin()
+      allow create, update: if isAdmin()
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      // Deletes have no request.resource, so authorize them separately.
+      allow delete: if isAdmin();
     }
   }
 }
