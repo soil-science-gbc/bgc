@@ -637,8 +637,7 @@ async function adminExamRoutine(){
  const ticket=beginAdminView("examRoutine");$("alist").innerHTML='<div class="empty">Loading exam routines…</div>';
  try{const snap=await getDocs(collection(db,"examRoutines"));if(!isCurrentAdminView("examRoutine",ticket))return;
   const today=homeIsoDay(new Date());EXAMS=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
-  const expired=EXAMS.filter(x=>x.endDate&&today>homeAddIsoDays(x.endDate,7));
-  if(expired.length){await Promise.all(expired.map(x=>deleteDoc(doc(db,"examRoutines",x.id))));EXAMS=EXAMS.filter(x=>!expired.some(z=>z.id===x.id))}
+  // Keep historical exam routines; never delete academic records automatically.
   drawExamRoutine();
  }catch(e){if(isCurrentAdminView("examRoutine",ticket))$("alist").innerHTML='<div class="empty">Could not load exam routines: '+esc(err(e))+'</div>'}
 }
@@ -746,27 +745,37 @@ function homeAddIsoDays(s,n){const d=new Date(s+"T12:00:00");d.setDate(d.getDate
 function homeNiceDate(s){if(!s)return"";return new Date(s+"T12:00:00").toLocaleDateString(LG==="bn"?"bn-BD":"en-GB",{day:"numeric",month:"short",year:"numeric"})}
 let HOME_LOAD=0;
 async function loadToday(){
- const w=$("todayw"),el=$("today"),examEl=$("examRoutineHome");if(!w||!el)return;
- const ticket=++HOME_LOAD,now=new Date(),today=homeIsoDay(now),day=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][now.getDay()];
- el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div><div class="meta">Loading today’s routine…</div>';w.hidden=false;
- const years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
- try{
-  const results=await Promise.all([getDoc(doc(db,"settings","collegeOff")),...years.map(y=>getDoc(doc(db,"routines",y)))]);
-  if(ticket!==HOME_LOAD)return;
-  const off=results[0].exists()?results[0].data():null,all=[];
-  years.forEach((y,i)=>{const d=results[i+1];if(d.exists())all.push({year:y,rows:d.data().rows||[]})});
-  const closed=!!(off&&/^\d{4}-\d{2}-\d{2}$/.test(off.closedFrom||"")&&/^\d{4}-\d{2}-\d{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
-  const offText=off&&off.closedFrom&&off.openOn?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত বন্ধ থাকবে। '+(closed?'আজ কলেজ বন্ধ।':'')+'</span></div>':"";
-  const body=closed?[]:all.map(g=>({year:g.year,rows:g.rows.filter(r=>r.day===day).sort((a,b)=>String(a.time).localeCompare(String(b.time)))})).filter(g=>g.rows.length);
-  HOME_CLASSES=body;renderDashboard();
-  el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+'</span><span><b>'+esc(r.subject)+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
-  const snap=await getDocs(collection(db,"examRoutines"));if(ticket!==HOME_LOAD)return;
-  const exams=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.endDate&&today<=homeAddIsoDays(x.endDate,7)).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)));
-  HOME_EXAMS=exams;renderDashboard();
-  if(examEl){examEl.hidden=!exams.length;examEl.innerHTML=exams.length?'<div class="row"><b>Exam Routine</b></div>'+exams.map(x=>'<div class="exam-home-item"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p></div>').join(""):""}
-  if(adm){const expired=snap.docs.filter(d=>d.data().endDate&&today>homeAddIsoDays(d.data().endDate,7));if(expired.length)await Promise.all(expired.map(d=>deleteDoc(doc(db,"examRoutines",d.id))))}
- }catch(e){if(ticket!==HOME_LOAD)return;el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">Routine could not be loaded.</div>';if(examEl)examEl.hidden=true}
-}
+  const w=$("todayw"),el=$("today"),examEl=$("examRoutineHome");if(!w||!el)return;
+  const ticket=++HOME_LOAD,now=new Date(),today=homeIsoDay(now),day=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][now.getDay()];
+  el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div><div class="meta">Loading today’s routine…</div>';w.hidden=false;
+  const years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
+  try{
+   const results=await Promise.all([getDoc(doc(db,"settings","collegeOff")),...years.map(y=>getDoc(doc(db,"routines",y)))]);
+   if(ticket!==HOME_LOAD)return;
+   const off=results[0].exists()?results[0].data():null,all=[];
+   years.forEach((y,i)=>{const d=results[i+1];if(d.exists())all.push({year:y,rows:Array.isArray(d.data().rows)?d.data().rows:[]})});
+   const closed=!!(off&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.closedFrom||"")&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
+   const offText=off&&off.closedFrom&&off.openOn?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত বন্ধ থাকবে। '+(closed?'আজ কলেজ বন্ধ।':'')+'</span></div>':"";
+   const body=closed?[]:all.map(g=>({year:g.year,rows:g.rows.filter(r=>r&&r.day===day).sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")))})).filter(g=>g.rows.length);
+   HOME_CLASSES=body;renderDashboard();
+   el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time||"")+'</span><span><b>'+esc(r.subject||"")+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
+  }catch(e){
+   if(ticket!==HOME_LOAD)return;
+   HOME_CLASSES=[];renderDashboard();
+   el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">Routine could not be loaded.</div>';
+  }
+  // Exam loading is independent: a failed exam query must not hide a valid class routine.
+  try{
+   const snap=await getDocs(collection(db,"examRoutines"));if(ticket!==HOME_LOAD)return;
+   const exams=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.endDate&&today<=homeAddIsoDays(x.endDate,7)).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)));
+   HOME_EXAMS=exams;renderDashboard();
+   if(examEl){examEl.hidden=!exams.length;examEl.innerHTML=exams.length?'<div class="row"><b>Exam Routine</b></div>'+exams.map(x=>'<div class="exam-home-item"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p></div>').join(""):""}
+  }catch(e){
+   if(ticket!==HOME_LOAD)return;
+   HOME_EXAMS=[];renderDashboard();
+   if(examEl){examEl.hidden=false;examEl.innerHTML='<div class="meta">Exam routines could not be loaded.</div>'}
+  }
+ }
 
 
 async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&(d.data().photoData||d.data().photoURL)){im.src=d.data().photoData||d.data().photoURL;cacheSet("admin-photo",im.src)}}catch(e){}}
