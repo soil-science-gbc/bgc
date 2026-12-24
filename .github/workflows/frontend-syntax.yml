@@ -25,8 +25,9 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
+          cp script.js /tmp/script.mjs
           set +e
-          node --input-type=module --check < script.js > /tmp/syntax.log 2>&1
+          node --check /tmp/script.mjs > /tmp/syntax.log 2>&1
           code=$?
           delimiter="SYNTAX_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
@@ -41,7 +42,10 @@ jobs:
           DIAGNOSTIC: ${{ steps.syntax.outputs.diagnostic }}
         with:
           script: |
-            const detail = (process.env.DIAGNOSTIC || 'Syntax check failed').replace(/\s+/g, ' ').slice(-120);
+            const output = process.env.DIAGNOSTIC || 'Syntax check failed';
+            const location = output.match(/script\.mjs:(\d+):(\d+)/);
+            const syntax = output.match(/SyntaxError: ([^\n]+)/);
+            const detail = ((location ? 'line ' + location[1] + ', col ' + location[2] + ': ' : '') + (syntax ? syntax[1] : output)).slice(0, 140);
             await github.rest.repos.createCommitStatus({
               owner: context.repo.owner,
               repo: context.repo.repo,
