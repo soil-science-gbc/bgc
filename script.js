@@ -17,7 +17,27 @@ function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFi
 const $=i=>document.getElementById(i),B=document.body;
 const cacheGet=k=>{try{return JSON.parse(localStorage.getItem("bgc-cache-"+k)||"null")}catch(e){return null}};
 const cacheSet=(k,v)=>{try{localStorage.setItem("bgc-cache-"+k,JSON.stringify(v))}catch(e){}};
-async function compactPhoto(file){if(!file||!file.type.startsWith("image/"))throw Error("Choose an image file.");const bmp=await createImageBitmap(file),side=320,scale=Math.min(side/Math.max(bmp.width,bmp.height),1),w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(bmp,0,0,w,h);bmp.close();let q=.78,data=c.toDataURL("image/jpeg",q);while(data.length>145000&&q>.42){q-=.08;data=c.toDataURL("image/jpeg",q)}if(data.length>180000)throw Error("Image could not be compressed small enough.");return data}
+async function compactPhoto(file){
+ if(!file||!file.type.startsWith("image/"))throw Error("Choose an image file.");
+ let source=null,revoke=()=>{};
+ if(typeof createImageBitmap==="function"){try{source=await createImageBitmap(file)}catch(e){}}
+ if(!source){
+  const url=URL.createObjectURL(file),img=new Image();revoke=()=>URL.revokeObjectURL(url);
+  try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("This image format could not be opened. Choose JPG or PNG."));img.src=url});source=img}
+  catch(e){revoke();throw e}
+ }
+ try{
+  const sw=source.width||source.naturalWidth,sh=source.height||source.naturalHeight;
+  if(!sw||!sh)throw Error("The selected image has invalid dimensions.");
+  const side=320,scale=Math.min(side/Math.max(sw,sh),1),w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale)),c=document.createElement("canvas");
+  c.width=w;c.height=h;const ctx=c.getContext("2d");if(!ctx)throw Error("Image compression is not supported by this browser.");
+  ctx.drawImage(source,0,0,w,h);
+  let q=.78,data=c.toDataURL("image/jpeg",q);
+  while(data.length>145000&&q>.42){q-=.08;data=c.toDataURL("image/jpeg",q)}
+  if(data.length>180000)throw Error("Image is too large after compression. Choose another photo.");
+  return data;
+ }finally{if(source&&typeof source.close==="function")source.close();revoke()}
+}
 const revivePosts=a=>(a||[]).map(p=>({...p,createdAt:p.createdAt&&p.createdAt.seconds?{seconds:p.createdAt.seconds,toDate(){return new Date(this.seconds*1000)}}:p.createdAt}));
 const storePosts=a=>(a||[]).map(p=>({...p,createdAt:secs(p)?{seconds:secs(p)}:null}));
 
@@ -730,5 +750,5 @@ async function loadToday(){
 
 async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&(d.data().photoData||d.data().photoURL)){im.src=d.data().photoData||d.data().photoURL;cacheSet("admin-photo",im.src)}}catch(e){}}
 loadAdminPhoto();
-$("adminPhotoUpload").onclick=async()=>{const f=$("adminPhotoFile").files[0],m=$("adminPhotoMsg");if(!adm){m.textContent="Only the admin can upload a photo.";return}if(!f){m.textContent="Choose an image first.";return}m.textContent="Compressing…";try{const photoData=await compactPhoto(f);await setDoc(doc(db,"settings","adminProfile"),{photoData,updatedAt:serverTimestamp()});$("admImg").src=photoData;cacheSet("admin-photo",photoData);m.textContent="Admin photo updated. Saved in Firestore."}catch(e){m.textContent=err(e)}};
+$("adminPhotoUpload").onclick=async()=>{const f=$("adminPhotoFile").files[0],m=$("adminPhotoMsg"),btn=$("adminPhotoUpload");if(!adm||!me){m.textContent="Admin permission could not be verified. Log in with the admin account and try again.";return}if(!f){m.textContent="Choose an image first.";return}btn.disabled=true;m.textContent="Compressing image…";try{const photoData=await compactPhoto(f);m.textContent="Saving photo…";await setDoc(doc(db,"settings","adminProfile"),{photoData,updatedAt:serverTimestamp()});$("admImg").src=photoData;cacheSet("admin-photo",photoData);$("adminPhotoFile").value="";m.textContent="Admin photo updated. Saved in Firestore."}catch(e){m.textContent=err(e)+(e&&e.code?" ["+e.code+"]":"")}finally{btn.disabled=false}};
 
