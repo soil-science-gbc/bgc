@@ -338,21 +338,21 @@ async function loadAll(){
 }
 ["afs","afc","afd","afq"].forEach(i=>{$(i).oninput=drawAdmin});
 $("aposts").onclick=loadAll;
-let SU=[];
+let SU=[],APPROVED_STUDENTS=new Set();
 $("astu").onclick=async()=>{
  const ticket=beginAdminView("students");
  try{
   const [users,profiles]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles"))]);
   if(!isCurrentAdminView("students",ticket))return;
-  const ok=new Set(profiles.docs.map(d=>d.id));
+  const ok=new Set(profiles.docs.map(d=>d.id));APPROVED_STUDENTS=ok;
   SU=users.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
-  $("alist").innerHTML=SU.map(u=>{
+  $("alist").innerHTML='<div class="card"><b>'+SU.filter(u=>!ok.has(u.id)).length+' waiting for approval</b><div class="acts"><button class="btn pri" data-act="approveallstudents">Approve all waiting students</button></div></div>'+SU.map(u=>{
    const approved=ok.has(u.id);
    return '<div class="card"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(approved?"Approved":"Waiting")+'</span></div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(approved?'<button class="btn" data-act="unapprove" data-id="'+u.id+'">Remove from list</button>':'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button><button class="btn" data-act="deluser" data-id="'+u.id+'">Delete record</button>')+"</div></div>"
   }).join("")||'<div class="empty">No students.</div>';
  }catch(x){if(isCurrentAdminView("students",ticket))toast(err(x))}
 };
-$("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act,p=ALL.find(x=>x.id==id);
+$("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act,p=ALL.find(x=>x.id==id);if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.id));if(!pending.length){toast("No students are waiting.");return}if(!confirm("Approve all "+pending.length+" waiting students?"))return;try{const batch=writeBatch(db);pending.forEach(u=>batch.set(doc(db,"publicProfiles",u.id),{name:u.name,roll:u.roll,year:u.year,session:u.session}));await batch.commit();await logAdminActivity("Students approved",pending.length+" accounts approved together");toast(pending.length+" students approved.");refreshStudentCount();$("astu").click()}catch(x){toast(err(x))}return}
  if(a=="radd"){const v=k=>$(k).value.trim(),r={day:$("rd").value,time:v("rt"),subject:v("rs"),teacher:v("rth"),room:v("rr")};
   if(!r.time||!r.subject){toast("Add the time and the subject.");return}RR.push(r);RD=r.day;drawRou();await saveRou("Class added and saved.");return}
  if(a=="rdel"){RR.splice(+b.dataset.i,1);drawRou();await saveRou("Class removed.");return}
