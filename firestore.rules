@@ -2,7 +2,7 @@ rules_version = '2';
 // BGC Soil Science — Firestore Security Rules (v2)
 // Deploy: Firebase Console → Firestore Database → Rules → paste this file → Publish.
 // Test first with the Rules Playground or the Firebase emulator. Rules are not part of the website files.
-// Note: a time-based rule (publishAt) cannot be used on list queries, so scheduled posts are hidden only in the app.
+// Scheduled notices stay pending until an admin panel session publishes them when due.
 service cloud.firestore {
   match /databases/{database}/documents {
 
