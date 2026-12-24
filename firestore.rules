@@ -216,6 +216,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /adminActivity/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
+        && request.resource.data.action is string && request.resource.data.action.size() <= 60
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
     match /polls/{pid} {
       allow read: if approved() || isAdmin();
       allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
