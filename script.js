@@ -172,7 +172,7 @@ async function loadPub(){
   if(navigator.onLine)toast(err(e));else toast(L("off"));
  }
  if(ticket!==PUB_LOAD)return;
- fillSubj();render();renderUpcoming();renderDashboard();renderExamCountdown();stats();newBadge();openDeep()
+ fillSubj();render();renderUpcoming();renderDashboard();stats();newBadge();openDeep()
 }
 let DEEP=false;
 function openDeep(){if(DEEP)return;const m=location.hash.match(/^#notice=(.+)$/);if(!m)return;DEEP=true;const id=decodeURIComponent(m[1]);if(PUB.some(p=>p.id==id))openNotice(id);else toast("Notice not found or not published yet.")}
@@ -280,7 +280,7 @@ $("logout").onclick=()=>signOut(auth);
 let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="";const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.r.value.trim(),f.y.value,f.s.value,f.ph.value.trim(),pendingProfilePhoto||prof?.photoData||""])};function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
 $("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
 $("profilePhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("profilePhotoMsg");if(!f)return;m.textContent="Compressing image…";try{pendingProfilePhoto=await compactPhoto(f);$("profilePhotoPreview").src=pendingProfilePhoto;$("profilePhotoPreview").hidden=false;m.textContent="Compressed and ready to save.";syncProfileSave()}catch(x){m.textContent=err(x);pendingProfilePhoto="";syncProfileSave()}});$("profileCancel").onclick=()=>{if(PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()};$("prd").addEventListener("cancel",e=>{if(PROFILE_DIRTY){e.preventDefault();if(confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))$("prd").close()}});$("prd").addEventListener("click",e=>{if(e.target===$("prd")&&PROFILE_DIRTY){e.preventDefault();if(!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()}});
-$("mf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=$("profileSaveMsg");const v={name:f.elements.n.value.trim(),roll:f.elements.r.value.trim(),year:f.elements.y.value,session:f.elements.s.value};const ph=f.elements.ph.value.trim();if(!PH.test(ph)){m.textContent="A valid Bangladeshi phone number is required (like 01XXXXXXXXX).";return}m.textContent=LG==="bn"?"সেভ হচ্ছে…":"Saving…";$("profileSave").disabled=true;try{v.photoData=pendingProfilePhoto||prof.photoData||"";const b=writeBatch(db);b.update(doc(db,"users",me.uid),Object.assign({},v,{phone:ph}));b.update(doc(db,"publicProfiles",me.uid),v);await b.commit();prof=v;pendingProfilePhoto="";PROFILE_ORIGINAL=profileSnapshot();PROFILE_DIRTY=false;m.textContent=LG==="bn"?"পরিবর্তন সেভ হয়েছে":"Changes saved";$("prd").close();toast(LG==="bn"?"প্রোফাইল আপডেট হয়েছে":"Profile updated.");loadDir()}catch(x){m.textContent=err(x);syncProfileSave();shake(m)}};
+$("mf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=$("profileSaveMsg");const v={name:f.elements.n.value.trim(),roll:f.elements.r.value.trim(),year:f.elements.y.value,session:f.elements.s.value};const ph=f.elements.ph.value.trim();if(!PH.test(ph)){m.textContent="A valid Bangladeshi phone number is required (like 01XXXXXXXXX).";return}m.textContent=LG==="bn"?"সেভ হচ্ছে…":"Saving…";$("profileSave").disabled=true;try{v.photoData=pendingProfilePhoto||prof.photoData||"";const b=writeBatch(db);b.update(doc(db,"users",me.uid),{name:v.name,roll:v.roll,year:v.year,session:v.session,phone:ph});b.update(doc(db,"publicProfiles",me.uid),v);await b.commit();prof=v;pendingProfilePhoto="";PROFILE_ORIGINAL=profileSnapshot();PROFILE_DIRTY=false;m.textContent=LG==="bn"?"পরিবর্তন সেভ হয়েছে":"Changes saved";$("prd").close();toast(LG==="bn"?"প্রোফাইল আপডেট হয়েছে":"Profile updated.");loadDir()}catch(x){m.textContent=err(x);syncProfileSave();shake(m)}};
 
 // new post
 const pf=$("pf"),pc=$("pcat");
@@ -308,8 +308,25 @@ async function loadAll(){
  const ticket=beginAdminView("posts");
  $("afs").value="all";$("afc").value="All";$("afd").value="";$("afq").value="";
  $("alist").innerHTML='<div class="empty">Loading all notices from Firebase…</div>';
- try{const snap=await getDocs(collection(db,"notices"));if(!isCurrentAdminView("posts",ticket))return;ALL=snap.docs.map(d=>Object.assign({id:d.id},d.data()));drawAdmin()}
- catch(x){if(isCurrentAdminView("posts",ticket))$("alist").innerHTML='<div class="empty">Could not load notices: '+esc(err(x))+'</div>'}
+ try{
+  let snap=await getDocs(collection(db,"notices"));
+  if(!isCurrentAdminView("posts",ticket))return;
+  const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())),now=Date.now();
+  const futurePublished=rows.filter(p=>String(p.status||"").toLowerCase()==="published"&&typeof p.publishAt==="number"&&p.publishAt>now);
+  const dueScheduled=rows.filter(p=>String(p.status||"").toLowerCase()==="pending"&&typeof p.publishAt==="number"&&p.publishAt<=now);
+  if(futurePublished.length||dueScheduled.length){
+   const wb=writeBatch(db);
+   futurePublished.forEach(p=>wb.update(doc(db,"notices",p.id),{status:"pending"}));
+   dueScheduled.forEach(p=>wb.update(doc(db,"notices",p.id),{status:"published"}));
+   await wb.commit();
+   if(!isCurrentAdminView("posts",ticket))return;
+   snap=await getDocs(collection(db,"notices"));
+   if(!isCurrentAdminView("posts",ticket))return;
+   if(dueScheduled.length)loadPub();
+  }
+  ALL=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+  drawAdmin();
+ }catch(x){if(isCurrentAdminView("posts",ticket))$("alist").innerHTML='<div class="empty">Could not load notices: '+esc(err(x))+'</div>'}
 }
 ["afs","afc","afd","afq"].forEach(i=>{$(i).oninput=drawAdmin});
 $("aposts").onclick=loadAll;
@@ -342,7 +359,7 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
   try{if(a=="offclear")await deleteDoc(doc(db,"settings","collegeOff"));else await setDoc(doc(db,"settings","collegeOff"),{closedFrom,openOn,updatedAt:serverTimestamp()});toast(a=="offclear"?"College off dates cleared.":"College off dates saved.");loadToday();await adminCollegeOff()}catch(x){toast(err(x))}return}
  if(a=="asave"||a=="aclear"){const viewTicket=ADMIN_VIEW_TOKEN;try{await setDoc(doc(db,"settings","announcement"),{text:a=="asave"?$("at").value.trim().slice(0,200):"",updatedAt:serverTimestamp()});toast("Announcement saved.");loadAnn();if(a=="aclear"&&isCurrentAdminView("announcement",viewTicket)&&$("at"))$("at").value=""}catch(x){toast(err(x))}return}
  if(a=="pin"){try{await updateDoc(doc(db,"notices",id),{pinned:b.dataset.o!="1"});await loadAll();loadPub()}catch(x){toast(err(x))}return}
- if(a=="approveall"){const P=ALL.filter(x=>String(x.status||"pending").trim().toLowerCase()=="pending").slice(0,400);if(!P.length||!confirm("Approve all "+P.length+" pending posts?"))return;
+ if(a=="approveall"){const P=ALL.filter(x=>String(x.status||"pending").trim().toLowerCase()=="pending"&&!(typeof x.publishAt==="number"&&x.publishAt>Date.now())).slice(0,400);if(!P.length||!confirm("Approve all "+P.length+" pending posts?"))return;
   try{const wb=writeBatch(db);P.forEach(x=>wb.update(doc(db,"notices",x.id),{status:"published"}));await wb.commit();await loadAll();loadPub();toast("Approved "+P.length+" posts.")}catch(x){toast(err(x))}return}
  if(a=="pcreate"){const q=$("pq").value.trim(),o=$("po").value.split("\n").map(x=>x.trim().slice(0,100)).filter(Boolean);
   if(!q||o.length<2||o.length>6){toast("Add a question and 2 to 6 options.");return}
@@ -357,7 +374,17 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
  if(a=="deluser"){if(!confirm("Delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await deleteDoc(doc(db,"users",id));toast("Record deleted.");$("astu").click()}catch(x){toast(err(x))}return}
  if(!p)return;
  try{
-  if(a=="approve"||a=="reject")await updateDoc(doc(db,"notices",id),Object.assign({status:a=="approve"?"published":"rejected"},(a=="approve"&&($("alist").querySelector('[data-pa="'+id+'"]')||{}).value)?{publishAt:Date.parse($("alist").querySelector('[data-pa="'+id+'"]').value)}:{})).then(()=>{if(a=="approve")okTick()});
+  if(a=="approve"||a=="reject"){
+   if(a=="reject")await updateDoc(doc(db,"notices",id),{status:"rejected"});
+   else{
+    const scheduleInput=($("alist").querySelector('[data-pa="'+id+'"]')||{}).value||"";
+    const publishAt=scheduleInput?Date.parse(scheduleInput):Date.now();
+    if(scheduleInput&&!Number.isFinite(publishAt)){toast("Choose a valid publication date and time.");return}
+    const scheduled=publishAt>Date.now();
+    await updateDoc(doc(db,"notices",id),{status:scheduled?"pending":"published",publishAt});
+    if(!scheduled)okTick();
+   }
+  }
   else if(a=="del"){if(!confirm("Delete this post permanently? This cannot be undone."))return;await deleteDoc(doc(db,"notices",id))}
   else if(a=="edit"){const t=prompt("Title",p.title);if(t===null)return;const d=prompt("Details",p.description);if(d===null)return;if(!t.trim()||!d.trim()){toast("Title and details are required.");return}await updateDoc(doc(db,"notices",id),{title:t.trim(),description:d.trim()})}
   await loadAll();loadPub()}catch(x){toast(err(x))}};
@@ -459,7 +486,7 @@ function chips(p){let h=p.pinned?'<span class="chip hot">'+ico("pin")+L("pin")+"
  if(p.category=="Assignment"&&p.deadline){const d=dd(p.deadline);h+=(d>=0?ring(d):"")+(d<0?'<span class="chip late">Overdue</span>':d==0?'<span class="chip hot">Due today</span>':'<span class="chip '+(d<=2?"hot":"ok")+'">'+d+" day"+(d>1?"s":"")+" left</span>")}
  if(p.category=="Exam"&&p.noticeDate){const d=dd(p.noticeDate);if(d>=0)h+='<span class="chip '+(d<=2?"hot":"ok")+'">'+(d==0?"Today":d==1?"Tomorrow":d+" days")+"</span>"}
  return h}
-function countUp(el,to){const from=+el.textContent||0,t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/700);el.textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function countUp(el,to){if(!el)return;const from=+el.textContent||0,t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/700);el.textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function stats(){const c=k=>PUB.filter(p=>p.category==k).length;
  countUp($("sN"),c("Notice"));countUp($("sA"),c("Assignment"));countUp($("sE"),c("Exam"));
  const L=PUB.slice().sort(byNew).slice(0,3);$("tick").innerHTML=L.length?L.map(p=>"<i>"+esc(p.title)+"</i>").join(""):"<i>No updates yet</i>"}
@@ -497,7 +524,7 @@ const L=k=>(TR[k]||[k,k])[LG=="bn"?1:0];
 function applyLang(){document.documentElement.lang=LG;
  document.querySelectorAll("[data-t]").forEach(e=>{const t=L(e.dataset.t);e.innerHTML=(e.dataset.ic?ico(e.dataset.ic):"")+esc(t)});
  document.querySelectorAll("[data-tp]").forEach(e=>{e.placeholder=L(e.dataset.tp)});
- $("lgEN").classList.toggle("on",LG=="en");$("lgBN").classList.toggle("on",LG=="bn");render();renderUpcoming();renderDashboard();renderExamCountdown();walk(document.body);document.querySelectorAll("nav [data-t]").forEach(e=>{e.title=e.textContent})}
+ $("lgEN").classList.toggle("on",LG=="en");$("lgBN").classList.toggle("on",LG=="bn");render();renderUpcoming();renderDashboard();walk(document.body);document.querySelectorAll("nav [data-t]").forEach(e=>{e.title=e.textContent})}
 const setLang=l=>{LG=l;try{localStorage.setItem("bgc-lang",l)}catch(e){}applyLang()};
 $("lgEN").onclick=()=>setLang("en");$("lgBN").onclick=()=>setLang("bn");
 function updateSettingsLabels(){const bn=LG==="bn";$("settingsTitle").textContent=bn?"সেটিংস":"Settings";$("themeLabel").textContent=bn?"থিম":"Appearance";$("themeHint").textContent=bn?"লাইট, ডার্ক অথবা ডিভাইসের থিম অনুসরণ করুন।":"Choose light, dark or follow your device.";$("lightText").textContent=bn?"লাইট":"Light";$("darkText").textContent=bn?"ডার্ক":"Dark";$("systemText").textContent=bn?"সিস্টেম":"System";$("languageLabel").textContent=bn?"ভাষা":"Language";$("textSizeLabel").textContent=bn?"লেখার আকার":"Text size";$("settingsFoot").textContent=bn?"আপনার পছন্দ এই ডিভাইসে সংরক্ষিত থাকবে।":"Your choices are saved on this device.";if($("apkLabel"))$("apkLabel").textContent=bn?"অ্যান্ড্রয়েড অ্যাপ":"Android App";if($("apkHint"))$("apkHint").textContent=bn?"নেটিভ Android অ্যাপ ডাউনলোড করুন।":"Download the native Android application.";if($("apkText"))$("apkText").textContent=bn?"Android APK ডাউনলোড":"Download Android APK";if($("settingsTabLabel"))$("settingsTabLabel").textContent=bn?"আরও":"More";$("settingsEN").classList.toggle("active",!bn);$("settingsBN").classList.toggle("active",bn)}
@@ -506,7 +533,7 @@ function updateNoticeAlertUI(){const on=localStorage.getItem("gbc-notice-alerts"
 $("noticeAlertToggle").onclick=async()=>{if(localStorage.getItem("gbc-notice-alerts")==="1"){localStorage.removeItem("gbc-notice-alerts");updateNoticeAlertUI();return}if(!("Notification" in window)){toast(LG==="bn"?"এই ব্রাউজারে নোটিফিকেশন নেই":"Notifications are not supported in this browser");return}const p=await Notification.requestPermission();if(p==="granted"){localStorage.setItem("gbc-notice-alerts","1");toast(LG==="bn"?"নোটিস অ্যালার্ট চালু হয়েছে":"Notice alerts enabled")}else toast(LG==="bn"?"নোটিফিকেশন অনুমতি পাওয়া যায়নি":"Notification permission was not granted");updateNoticeAlertUI()};
 function notifyNewNotices(items){if(!items.length||localStorage.getItem("gbc-notice-alerts")!=="1"||!("Notification" in window)||Notification.permission!=="granted")return;items.slice(0,3).forEach(p=>{const n=new Notification("GBC Soil Science — New Notice",{body:p.title,icon:"logo.png"});n.onclick=()=>{window.focus();location.hash="notice="+encodeURIComponent(p.id);n.close()}})}
 setInterval(()=>{if(navigator.onLine&&!document.hidden)loadPub()},120000);
-setInterval(()=>{if(!document.hidden)renderExamCountdown()},1000);
+setInterval(()=>{if(adm&&ADMIN_VIEW==="posts"&&!document.hidden&&ALL.some(p=>(String(p.status||"").toLowerCase()==="pending"&&typeof p.publishAt==="number"&&p.publishAt<=Date.now())||(String(p.status||"").toLowerCase()==="published"&&typeof p.publishAt==="number"&&p.publishAt>Date.now())))loadAll()},30000);
 $("nd").addEventListener("close",()=>{if(location.hash.startsWith("#notice=")){history.replaceState(null,"",location.pathname+location.search+"#/notices")}DEEP=false});
 $("themeOptions").onclick=e=>{const b=e.target.closest("[data-theme-choice]");if(b)setTheme(b.dataset.themeChoice)};
 $("settingsEN").onclick=()=>{setLang("en");updateSettingsLabels()};
