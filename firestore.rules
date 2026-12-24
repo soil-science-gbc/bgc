@@ -63,11 +63,13 @@ service cloud.firestore {
         && okPerson(request.resource.data) && okPhone(request.resource.data)
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == request.time;
+      // Students may change only their own display name. Roll, year, session,
+      // email, phone and account creation metadata remain fixed after registration.
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','email','createdAt','phone'])
-        && okPerson(request.resource.data) && okPhone(request.resource.data)
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80;
       allow delete: if isAdmin();
     }
 
@@ -94,7 +96,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
           && request.resource.data.keys().hasAll(['name','roll','year','session'])
           && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','roll','year','session','photoData'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData'])
           && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
           && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
             || (request.resource.data.photoData is string
