@@ -43,9 +43,9 @@ jobs:
         with:
           script: |
             const output = process.env.DIAGNOSTIC || 'Syntax check failed';
-            const location = output.match(/script\.mjs:(\d+):(\d+)/);
+            const location = output.match(/script\.mjs:(\d+)(?::(\d+))?/);
             const syntax = output.match(/SyntaxError: ([^\n]+)/);
-            const detail = ((location ? 'line ' + location[1] + ', col ' + location[2] + ': ' : '') + (syntax ? syntax[1] : output)).slice(0, 140);
+            const detail = ((location ? 'line ' + location[1] + (location[2] ? ', col ' + location[2] : '') + ': ' : '') + (syntax ? syntax[1] : output)).slice(0, 140);
             await github.rest.repos.createCommitStatus({
               owner: context.repo.owner,
               repo: context.repo.repo,
