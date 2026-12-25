@@ -105,22 +105,19 @@ jobs:
               foreground.alpha_composite(mark, ((adaptive_size-mark.width)//2, (adaptive_size-mark.height)//2))
               foreground.save(folder / "ic_launcher_foreground.png", optimize=True)
 
-          values = root / "values"
-          values.mkdir(parents=True, exist_ok=True)
-          colors = values / "colors.xml"
-          if colors.exists():
-              tree = ET.parse(colors)
-              color_root = tree.getroot()
-          else:
-              color_root = ET.Element("resources")
-              tree = ET.ElementTree(color_root)
-          for old_color in list(color_root):
-              if old_color.attrib.get("name") == "ic_launcher_background":
-                  color_root.remove(old_color)
-          color = ET.SubElement(color_root, "color", {"name": "ic_launcher_background"})
+          # Capacitor Assets already creates this color resource; update it
+          # in place rather than defining a duplicate in colors.xml.
+          background_xml = root / "values" / "ic_launcher_background.xml"
+          if not background_xml.exists():
+              raise SystemExit("Capacitor launcher background resource is missing")
+          tree = ET.parse(background_xml)
+          color_root = tree.getroot()
+          color = next((node for node in color_root if node.tag == "color" and node.attrib.get("name") == "ic_launcher_background"), None)
+          if color is None:
+              raise SystemExit("ic_launcher_background color entry is missing")
           color.text = "#06265e"
           ET.indent(tree, space="    ")
-          tree.write(colors, encoding="utf-8", xml_declaration=True)
+          tree.write(background_xml, encoding="utf-8", xml_declaration=True)
 
           adaptive_dir = root / "mipmap-anydpi-v26"
           adaptive_dir.mkdir(parents=True, exist_ok=True)
