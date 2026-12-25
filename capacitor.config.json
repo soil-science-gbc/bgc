@@ -12,6 +12,11 @@
       "backgroundColor": "#08306f",
       "androidScaleType": "CENTER_INSIDE",
       "showSpinner": false
+    },
+    "FirebaseAuthentication": {
+      "providers": [
+        "google.com"
+      ]
     }
   }
 }
