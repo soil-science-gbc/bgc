@@ -35,7 +35,7 @@ jobs:
       - name: Prepare bundled offline web app
         run: |
           mkdir -p www
-          cp index.html style.css script.js sw.js manifest.webmanifest logo.jpg logo.png www/
+          cp index.html style.css script.js sw.js manifest.webmanifest logo.png www/
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js#firebase/app#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js#firebase/auth#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js#firebase/firestore#g' www/script.js
