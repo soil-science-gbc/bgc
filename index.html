@@ -10,14 +10,15 @@
 <meta property="og:title" content="GBC Soil Science — Student Notice Board">
 <meta property="og:description" content="Notices, assignments, exam dates, class routine and polls for Soil Science students.">
 <script>try{if(sessionStorage.getItem("bgc-splash"))document.documentElement.classList.add("nosplash");else sessionStorage.setItem("bgc-splash","1")}catch(e){}</script>
-<link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/jpeg" href="logo.jpg"><link rel="apple-touch-icon" href="logo.jpg"><meta property="og:image" content="https://soil-science-gbc.pages.dev/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="no-polls">
-<div id="splash"><img src="logo.jpg" alt=""></div>
+<div id="splash"><img src="logo.jpg" alt="Soil Science logo"></div>
+<div id="appWelcome" hidden><div class="app-welcome-inner"><img src="logo.jpg" alt="Soil Science logo"><p class="app-welcome-kicker">GOVERNMENT BARISHAL COLLEGE</p><h1>Soil Science</h1><p class="app-welcome-sub">Your official department app</p><p class="app-welcome-desc">Get the latest department notices, class routines, exam updates, student information, polls and important announcements — all in one place.</p><button id="appWelcomeEnter" type="button">Enter App <span aria-hidden="true">→</span></button><small>Stay connected with your department.</small></div></div>
 <div class="vb pnd"><b>Waiting for admin approval.</b> Your email is verified. After the admin confirms your account, you can post and see the student list.</div>
 <div class="vb unv"><b>Please verify your email.</b> We sent a link to your inbox (check Spam too). After clicking it, press “I’ve verified”.<br>
 <button class="btn" id="resend">Resend email</button><button class="btn" onclick="location.reload()">I’ve verified</button></div>
@@ -28,7 +29,7 @@
 <a class="brand" href="#top"><img src="logo.jpg" alt="Government Barishal College logo"><span>Soil Science</span></a>
 <div class="lg"><button id="lgEN">EN</button><button id="lgBN">বাং</button></div>
 <button class="btn burger" id="bg" aria-label="Menu" data-ic="menu"></button>
-<nav id="nav"><button class="btn" id="settingsOpen" type="button" data-ic="settings"><span id="settingsTabLabel">Settings</span></button>
+<nav id="nav"><a href="https://github.com/soil-science-gbc/bgc/releases/latest/download/GBC-Soil-Science.apk" target="_blank" rel="noopener" data-ic="download">Download Android App</a><button class="btn" id="settingsOpen" type="button" data-ic="settings"><span id="settingsTabLabel">Settings</span></button>
 <a href="#/students" data-t="nStu" data-ic="users">Students</a><a class="btn" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/GBC-Soil-Science.apk" data-ic="down">Android APK</a>
 <button class="btn" data-open="adm" data-t="nAdm" data-ic="user">Admin Info</button>
 <a class="btn" href="https://m.me/j/AbYNxrHn5dzL3oXn/?send_source=gc%3Acopy_invite_link_t" target="_blank" rel="noopener" data-t="nGrp" data-ic="chat">Notice Group</a>
@@ -182,6 +183,9 @@
 <dialog id="photoCropDialog" class="photo-crop-dialog"><h2>Crop profile photo</h2><p class="meta">Adjust the photo inside the square. The saved image will be 1:1.</p><canvas id="photoCropCanvas" width="300" height="300" aria-label="Photo crop preview"></canvas><label for="photoCropZoom">Zoom</label><input id="photoCropZoom" type="range" min="1" max="3" step=".01" value="1"><p class="msg" id="photoCropMsg"></p><div class="acts"><button class="btn" type="button" id="photoCropCancel">Cancel</button><button class="btn pri" type="button" id="photoCropApply">Use photo</button></div></dialog>
 <div id="toast" role="status"></div>
 
-<script type="module" src="script.js?v=36"></script>
+<script>
+(()=>{try{if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform()){const w=document.getElementById("appWelcome");if(w){w.hidden=false;document.documentElement.classList.add("app-welcome-active");document.getElementById("appWelcomeEnter").addEventListener("click",()=>{w.hidden=true;document.documentElement.classList.remove("app-welcome-active")})}}}catch(e){}if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
+</script>
+<script type="module" src="script.js?v=37"></script>
 </body>
 </html>
