@@ -1,7 +1,7 @@
 {
   "name": "Soil Science",
   "short_name": "Soil Science",
-  "description": "Government Barishal College — Soil Science Department",
+  "description": "Official Soil Science Department app — Government Barishal College. Notices, class routines, exam updates and student information.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,10 +10,10 @@
   "theme_color": "#0754b8",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "logo.jpg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/jpeg",
+      "purpose": "any"
     }
   ]
 }
