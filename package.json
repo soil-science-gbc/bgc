@@ -1,6 +1,6 @@
 {
   "name": "gbc-soil-science-android",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Android wrapper for GBC Soil Science student notice board",
   "scripts": {
@@ -12,6 +12,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
-    "@capacitor/assets": "^3.0.5"
+    "@capacitor/assets": "^3.0.5",
+    "esbuild": "^0.25.0",
+    "firebase": "^13.0.0"
   }
 }
