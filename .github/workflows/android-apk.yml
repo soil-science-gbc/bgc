@@ -40,17 +40,24 @@ jobs:
           python -m pip install --quiet Pillow
           python - <<'PY'
           from PIL import Image
-          source = Image.open("logo.png").convert("RGBA")
+          # Android launcher icon only: use app-icon.png, with no cropping.
+          source = Image.open("app-icon.png").convert("RGBA")
           if source.getchannel("A").getbbox() is None:
-              raise SystemExit("logo.png has no visible pixels")
-          # Preserve the full logo and its transparency; never crop it.
-          icon = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+              raise SystemExit("app-icon.png has no visible pixels")
+          legacy = Image.new("RGBA", (1024, 1024), "#06265e")
           mark = source.copy()
-          mark.thumbnail((820, 820), Image.Resampling.LANCZOS)
-          icon.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
-          icon.save("assets/icon.png", optimize=True)
-          # Android splash mark; background is set by Capacitor to #08306f.
-          icon.save("assets/splash.png", optimize=True)
+          mark.thumbnail((860, 860), Image.Resampling.LANCZOS)
+          legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
+          legacy.convert("RGB").save("assets/icon.png", optimize=True)
+          # Keep the existing splash source and treatment unchanged.
+          splash_source = Image.open("logo.png").convert("RGBA")
+          if splash_source.getchannel("A").getbbox() is None:
+              raise SystemExit("logo.png has no visible pixels")
+          splash_mark = splash_source.copy()
+          splash_mark.thumbnail((820, 820), Image.Resampling.LANCZOS)
+          splash = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+          splash.alpha_composite(splash_mark, ((1024-splash_mark.width)//2, (1024-splash_mark.height)//2))
+          splash.save("assets/splash.png", optimize=True)
           if not Image.open("splash.png").size:
               raise SystemExit("splash.png is missing")
           PY
@@ -59,6 +66,73 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
+      - name: Apply Android legacy and adaptive launcher icons
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          source = Image.open("app-icon.png").convert("RGBA")
+          if source.getchannel("A").getbbox() is None:
+              raise SystemExit("app-icon.png has no visible pixels")
+          root = Path("android/app/src/main/res")
+          densities = {
+              "mdpi": (48, 108),
+              "hdpi": (72, 162),
+              "xhdpi": (96, 216),
+              "xxhdpi": (144, 324),
+              "xxxhdpi": (192, 432),
+          }
+          for density, (legacy_size, adaptive_size) in densities.items():
+              folder = root / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+
+              # Legacy icon: full image centered on a solid navy square.
+              legacy = Image.new("RGBA", (legacy_size, legacy_size), "#06265e")
+              mark = source.copy()
+              mark.thumbnail((round(legacy_size * 0.86), round(legacy_size * 0.86)), Image.Resampling.LANCZOS)
+              legacy.alpha_composite(mark, ((legacy_size-mark.width)//2, (legacy_size-mark.height)//2))
+              legacy.convert("RGB").save(folder / "ic_launcher.png", optimize=True)
+              legacy.convert("RGB").save(folder / "ic_launcher_round.png", optimize=True)
+
+              # Adaptive foreground: artwork stays inside Android's 66dp safe zone
+              # within the 108dp canvas, leaving the background visible around it.
+              foreground = Image.new("RGBA", (adaptive_size, adaptive_size), (0, 0, 0, 0))
+              safe = round(adaptive_size * (66 / 108))
+              mark = source.copy()
+              mark.thumbnail((safe, safe), Image.Resampling.LANCZOS)
+              foreground.alpha_composite(mark, ((adaptive_size-mark.width)//2, (adaptive_size-mark.height)//2))
+              foreground.save(folder / "ic_launcher_foreground.png", optimize=True)
+
+          values = root / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          colors = values / "colors.xml"
+          if colors.exists():
+              tree = ET.parse(colors)
+              color_root = tree.getroot()
+          else:
+              color_root = ET.Element("resources")
+              tree = ET.ElementTree(color_root)
+          for old_color in list(color_root):
+              if old_color.attrib.get("name") == "ic_launcher_background":
+                  color_root.remove(old_color)
+          color = ET.SubElement(color_root, "color", {"name": "ic_launcher_background"})
+          color.text = "#06265e"
+          ET.indent(tree, space="    ")
+          tree.write(colors, encoding="utf-8", xml_declaration=True)
+
+          adaptive_dir = root / "mipmap-anydpi-v26"
+          adaptive_dir.mkdir(parents=True, exist_ok=True)
+          adaptive_xml = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          """
+          (adaptive_dir / "ic_launcher.xml").write_text(adaptive_xml)
+          (adaptive_dir / "ic_launcher_round.xml").write_text(adaptive_xml)
+          PY
       - name: Configure persistent Android signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
