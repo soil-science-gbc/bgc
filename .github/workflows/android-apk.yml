@@ -25,7 +25,7 @@ jobs:
       - name: Prepare bundled web app
         run: |
           mkdir -p www
-          cp index.html style.css script.js native-auth.js sw.js manifest.webmanifest logo.png www/
+          cp index.html style.css script.js native-auth.js sw.js manifest.webmanifest logo.png app-icon.png www/
           for f in icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png splash.png; do
             if [ -f "$f" ]; then cp "$f" www/; fi
           done
@@ -34,31 +34,42 @@ jobs:
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js#firebase/firestore#g' www/script.js
           python - <<'PY'
           from pathlib import Path
-          import re
+          import os, re
           p = Path("www/index.html")
           html = p.read_text()
-          html, count = re.subn(r'src=["\\']script\\.js(?:\\?v=[^"\\']*)?["\\']', 'src="script.bundle.js?v=\${{ github.run_number }}"', html)
+          version = os.environ.get("GITHUB_RUN_NUMBER", "0")
+          replacement = 'src="script.bundle.js?v=' + version + '"'
+          html, count = re.subn(r"""src=["']script\.js(?:\?v=[^"']*)?["']""", replacement, html)
           if count != 1:
               raise SystemExit(f"Expected exactly one app script tag, replaced {count}")
           p.write_text(html)
-          PY
-          npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
+          # The native WebView must precache the bundle it actually loads.
+          sw = Path("www/sw.js")
+          worker = sw.read_text()
+          worker = re.sub(r'const C="[^"]+";', 'const C="gbc-android-' + version + '";', worker, count=1)
+          worker = re.sub(r'const PRECACHE=\[[^\]]*\];',
+              'const PRECACHE=["./","index.html","style.css?v=29","script.bundle.js?v=' + version + '","logo.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","splash.png","manifest.webmanifest"];',
+              worker, count=1)
+          if "script.bundle.js?v=" + version not in worker:
+              raise SystemExit("Service worker precache does not include the current app bundle")
+          sw.write_text(worker)
+          PY          npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
           python - <<'PY'
           from pathlib import Path
           import re
-          required = ["index.html", "script.js", "script.bundle.js", "style.css", "native-auth.js", "sw.js", "manifest.webmanifest", "logo.png", "splash.png"]
+          required = ["index.html", "script.js", "script.bundle.js", "style.css", "native-auth.js", "sw.js", "manifest.webmanifest", "logo.png", "app-icon.png", "splash.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]
           missing = [name for name in required if not (Path("www") / name).is_file() or (Path("www") / name).stat().st_size == 0]
           if missing:
               raise SystemExit("Missing/empty www files: " + ", ".join(missing))
           html = Path("www/index.html").read_text()
-          if not re.search(r'<script[^>]+src=["\\']script\\.bundle\\.js(?:\\?[^"\\']*)?["\\']', html):
+          if not re.search(r"""<script[^>]+src=["']script\.bundle\.js(?:\?[^"']*)?["']""", html):
               raise SystemExit("index.html does not load script.bundle.js")
           if re.search(r'<script[^>]+src=["\\']script\\.js(?:\\?[^"\\']*)?["\\']', html):
               raise SystemExit("index.html still loads the unbundled script.js")
           bundle = Path("www/script.bundle.js").read_text()
           if "https://www.gstatic.com/firebasejs/" in bundle:
               raise SystemExit("Unbundled Firebase CDN imports remain in script.bundle.js")
-          if re.search(r'\\bfrom\\s*["\\'](?:firebase/|@capacitor)', bundle):
+          if re.search(r"""\bfrom\s*["'](?:firebase/|@capacitor)""", bundle):
               raise SystemExit("Unresolved bare module imports remain in script.bundle.js")
           print("www validation passed: required files exist and index.html loads the bundled app.")
           PY
