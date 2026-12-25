@@ -130,10 +130,10 @@ jobs:
           for item in launch.findall("item"):
               style.append(ET.fromstring(ET.tostring(item, encoding="unicode")))
           attrs = {
-              "android:windowSplashScreenBackground": "#08306f",
-              "android:windowSplashScreenAnimatedIcon": "@drawable/splash",
-              "android:windowSplashScreenAnimationDuration": "500",
-              "android:postSplashScreenTheme": "@style/AppTheme.NoActionBar",
+              "windowSplashScreenBackground": "#08306f",
+              "windowSplashScreenAnimatedIcon": "@drawable/splash",
+              "windowSplashScreenAnimationDuration": "500",
+              "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
           }
           for name, value in attrs.items():
               node = next((x for x in style.findall("item") if x.attrib.get("name") == name), None)
