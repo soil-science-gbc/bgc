@@ -129,10 +129,20 @@ jobs:
           style = ET.SubElement(v31, "style", {"name": "AppTheme.NoActionBarLaunch", "parent": launch.attrib.get("parent", "Theme.SplashScreen")})
           for item in launch.findall("item"):
               style.append(ET.fromstring(ET.tostring(item, encoding="unicode")))
+          # Android 12+ system splash must not display an app icon or artwork.
+          # The full-screen splash.png is shown by the WebView overlay after launch.
+          transparent = res / "drawable" / "transparent_splash.xml"
+          transparent.parent.mkdir(parents=True, exist_ok=True)
+          transparent.write_text("""<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="@android:color/transparent" />
+          </shape>
+          """)
           attrs = {
               "windowSplashScreenBackground": "#08306f",
-              "windowSplashScreenAnimatedIcon": "@drawable/splash",
-              "windowSplashScreenAnimationDuration": "500",
+              "windowSplashScreenAnimatedIcon": "@drawable/transparent_splash",
+              "windowSplashScreenIconBackgroundColor": "@android:color/transparent",
+              "windowSplashScreenAnimationDuration": "0",
               "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
           }
           for name, value in attrs.items():
@@ -145,7 +155,19 @@ jobs:
           out = folder / "styles.xml"
           ET.indent(v31, space="    ")
           ET.ElementTree(v31).write(out, encoding="utf-8", xml_declaration=True)
-          print("Android 12+ launch splash resource configured:", target, out)
+          # Verify the repository splash is present in the packaged WebView and
+          # copied byte-for-byte into Android resources for native access.
+          web_splash = Path("www/splash.png")
+          if not web_splash.is_file() or web_splash.stat().st_size == 0:
+              raise SystemExit("www/splash.png is missing or empty")
+          if web_splash.read_bytes() != Path("splash.png").read_bytes():
+              raise SystemExit("www/splash.png does not match repository splash.png")
+          if target.read_bytes() != source.read_bytes():
+              raise SystemExit("Android drawable-nodpi/splash.png copy verification failed")
+          transparent_check = res / "drawable" / "transparent_splash.xml"
+          if not transparent_check.is_file() or "@android:color/transparent" not in transparent_check.read_text():
+              raise SystemExit("Transparent Android system splash drawable was not generated")
+          print("Splash validation passed: www/splash.png and Android drawable-nodpi/splash.png are present; Android 12+ icon is transparent.")
           PY
       - name: Configure Firebase Android app for native Google sign-in
         run: |
