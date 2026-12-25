@@ -251,6 +251,7 @@ onAuthStateChanged(auth,async u=>{
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  route();
  $("adminPhotoTools").hidden=!adm;
+ refreshAdminPendingBadge();
  loadPolls();loadAnn();loadToday();refreshStudentCount();
 });
 
@@ -294,6 +295,24 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
  try{await addDoc(collection(db,"notices"),d);pf.reset();sync();m.textContent="";$("post").close();toast("Submitted! It will appear after admin approval.");burst()}catch(x){m.textContent=err(x),shake(m)}};
 
 // admin panel
+async function refreshAdminPendingBadge(){
+ const btn=$("admbtn");if(!btn)return;
+ if(!adm||!me){btn.classList.remove("has-pending");btn.removeAttribute("data-pending-count");btn.removeAttribute("title");return}
+ try{
+  const [users,profiles,pendingPosts]=await Promise.all([
+   getDocs(collection(db,"users")),
+   getDocs(collection(db,"publicProfiles")),
+   getDocs(query(collection(db,"notices"),where("status","==","pending")))
+  ]);
+  const approved=new Set(profiles.docs.map(d=>d.id));
+  const waitingStudents=users.docs.filter(d=>!approved.has(d.id)).length;
+  const waitingPosts=pendingPosts.docs.filter(d=>{const p=d.data();return !(typeof p.publishAt==="number"&&p.publishAt>Date.now())}).length;
+  const total=waitingStudents+waitingPosts;
+  btn.classList.toggle("has-pending",total>0);
+  if(total){btn.dataset.pendingCount=String(total);btn.title="Pending approvals: "+waitingStudents+" students, "+waitingPosts+" notices/assignments"}
+  else{btn.removeAttribute("data-pending-count");btn.title="No pending approvals"}
+ }catch(e){console.warn("Could not refresh admin approval indicator",e)}
+}
 async function logAdminActivity(action,detail){
  if(!adm||!me)return;
  try{await addDoc(collection(db,"adminActivity"),{actorUid:me.uid,actorName:(prof&&prof.name)||me.email||"Admin",action:String(action).slice(0,60),detail:String(detail||"").slice(0,180),createdAt:serverTimestamp()})}catch(e){}
@@ -354,7 +373,7 @@ $("astu").onclick=async()=>{
   }).join("")||'<div class="empty">No students.</div>';
  }catch(x){if(isCurrentAdminView("students",ticket))toast(err(x))}
 };
-$("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act,p=ALL.find(x=>x.id==id);if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.id));if(!pending.length){toast("No students are waiting.");return}if(!confirm("Approve all "+pending.length+" waiting students?"))return;try{const batch=writeBatch(db);pending.forEach(u=>batch.set(doc(db,"publicProfiles",u.id),{name:u.name,roll:u.roll,year:u.year,session:u.session}));await batch.commit();await logAdminActivity("Students approved",pending.length+" accounts approved together");toast(pending.length+" students approved.");refreshStudentCount();$("astu").click()}catch(x){toast(err(x))}return}
+$("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act,p=ALL.find(x=>x.id==id);if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.id));if(!pending.length){toast("No students are waiting.");return}if(!confirm("Approve all "+pending.length+" waiting students?"))return;try{const batch=writeBatch(db);pending.forEach(u=>batch.set(doc(db,"publicProfiles",u.id),{name:u.name,roll:u.roll,year:u.year,session:u.session}));await batch.commit();await logAdminActivity("Students approved",pending.length+" accounts approved together");toast(pending.length+" students approved.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
  if(a=="radd"){const v=k=>$(k).value.trim(),r={day:$("rd").value,time:v("rt"),subject:v("rs"),teacher:v("rth"),room:v("rr")};
   if(!r.time||!r.subject){toast("Add the time and the subject.");return}RR.push(r);RD=r.day;drawRou();await saveRou("Class added and saved.");return}
  if(a=="redit"){const i=+b.dataset.i,r=RR[i];if(!r)return;const day=prompt("Day (Saturday to Friday)",r.day||"Saturday");if(day===null)return;const time=prompt("Class time",r.time||"");if(time===null)return;const subject=prompt("Subject",r.subject||"");if(subject===null)return;const teacher=prompt("Teacher",r.teacher||"");if(teacher===null)return;const room=prompt("Room",r.room||"");if(room===null)return;if(!["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"].includes(day)||!time.trim()||!subject.trim()){toast("Enter a valid day, time and subject.");return}RR[i]={...r,day,time:time.trim(),subject:subject.trim(),teacher:teacher.trim(),room:room.trim()};drawRou();await saveRou("Class updated.");return}
@@ -399,7 +418,7 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
   }
   else if(a=="del"){if(!confirm("Delete this post permanently? This cannot be undone."))return;await deleteDoc(doc(db,"notices",id));await logAdminActivity("Notice deleted",p?p.title:id)}
   else if(a=="edit"){const t=prompt("Title",p.title);if(t===null)return;const d=prompt("Details",p.description);if(d===null)return;if(!t.trim()||!d.trim()){toast("Title and details are required.");return}await updateDoc(doc(db,"notices",id),{title:t.trim(),description:d.trim()});await logAdminActivity("Notice edited",t.trim())}
-  await loadAll();loadPub()}catch(x){toast(err(x))}};
+  await loadAll();loadPub();refreshAdminPendingBadge()}catch(x){toast(err(x))}};
 $("admbtn").onclick=()=>{menu(false);$("ap").showModal();loadAll()};
 
 // share
@@ -549,6 +568,7 @@ $("noticeAlertToggle").onclick=async()=>{if(localStorage.getItem("gbc-notice-ale
 function notifyNewNotices(items){if(!items.length||localStorage.getItem("gbc-notice-alerts")!=="1"||!("Notification" in window)||Notification.permission!=="granted")return;items.slice(0,3).forEach(p=>{const n=new Notification("GBC Soil Science — New Notice",{body:p.title,icon:"logo.jpg"});n.onclick=()=>{window.focus();location.hash="notice="+encodeURIComponent(p.id);n.close()}})}
 setInterval(()=>{if(navigator.onLine&&!document.hidden)loadPub()},120000);
 setInterval(()=>{if(adm&&ADMIN_VIEW==="posts"&&!document.hidden&&ALL.some(p=>(String(p.status||"").toLowerCase()==="pending"&&typeof p.publishAt==="number"&&p.publishAt<=Date.now())||(String(p.status||"").toLowerCase()==="published"&&typeof p.publishAt==="number"&&p.publishAt>Date.now())))loadAll()},30000);
+setInterval(()=>{if(adm&&!document.hidden)refreshAdminPendingBadge()},60000);
 $("nd").addEventListener("close",()=>{if(location.hash.startsWith("#notice=")){history.replaceState(null,"",location.pathname+location.search+"#/notices")}DEEP=false});
 $("themeOptions").onclick=e=>{const b=e.target.closest("[data-theme-choice]");if(b)setTheme(b.dataset.themeChoice)};
 $("settingsEN").onclick=()=>{setLang("en");updateSettingsLabels()};
