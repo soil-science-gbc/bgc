@@ -80,19 +80,19 @@ jobs:
           if "com.google.gms:google-services" not in s:
               if "dependencies {" not in s:
                   raise SystemExit("Could not find root Gradle dependencies block")
-              s = s.replace("dependencies {", "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+              s = s.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
               root.write_text(s)
           app = Path("android/app/build.gradle")
           s = app.read_text()
           if "com.google.gms.google-services" not in s:
-              s += "\\napply plugin: 'com.google.gms.google-services'\\n"
+              s += "\napply plugin: 'com.google.gms.google-services'\n"
               app.write_text(s)
           variables = Path("android/variables.gradle")
           if not variables.exists():
               raise SystemExit("Capacitor variables.gradle not found")
           s = variables.read_text()
           if "rgcfaIncludeGoogle" not in s:
-              s = re.sub(r"ext\\s*\\{", "ext {\\n    rgcfaIncludeGoogle = true", s, count=1)
+              s = re.sub(r"ext\s*\{", "ext {\n    rgcfaIncludeGoogle = true", s, count=1)
               if "rgcfaIncludeGoogle" not in s:
                   raise SystemExit("Could not configure Google auth SDK variable")
               variables.write_text(s)
