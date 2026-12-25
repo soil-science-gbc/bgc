@@ -841,3 +841,7 @@ async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo
 loadAdminPhoto();
 let pendingAdminPhoto="";$("adminPhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("adminPhotoMsg");if(!f)return;m.textContent="Opening crop tool…";try{const cropped=await cropPhoto(f);if(cropped){pendingAdminPhoto=cropped;$("admImg").src=cropped;m.textContent="1:1 photo ready. Tap Upload photo to save."}else m.textContent="Crop cancelled."}catch(x){m.textContent=err(x);pendingAdminPhoto=""}e.target.value=""});$("adminPhotoUpload").onclick=async()=>{const m=$("adminPhotoMsg"),btn=$("adminPhotoUpload");if(!adm||!me){m.textContent="Admin permission could not be verified. Log in with the admin account and try again.";return}if(!pendingAdminPhoto){m.textContent="Choose and crop an image first.";return}btn.disabled=true;m.textContent="Saving photo…";try{await setDoc(doc(db,"settings","adminProfile"),{photoData:pendingAdminPhoto,updatedAt:serverTimestamp()});cacheSet("admin-photo",pendingAdminPhoto);pendingAdminPhoto="";m.textContent="Admin photo updated. Saved in Firestore."}catch(e){m.textContent=err(e)+(e&&e.code?" ["+e.code+"]":"")}finally{btn.disabled=false}};
 
+
+
+// Keep the mobile header minimal while scrolling: show only the hamburger menu.
+(()=>{const h=document.querySelector("header");if(!h)return;const sync=()=>h.classList.toggle("is-scrolled",window.scrollY>90);window.addEventListener("scroll",sync,{passive:true});sync()})();
