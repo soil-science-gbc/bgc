@@ -177,7 +177,7 @@ function renderUpcoming(){const w=$("upw"),el=$("upcoming");if(!w||!el)return;co
  const U=PUB.filter(p=>(p.category=="Assignment"&&p.deadline)||(p.category=="Exam"&&p.noticeDate)).map(p=>({p,d:p.category=="Assignment"?p.deadline:p.noticeDate})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&new Date(x.d+"T23:59:59").getTime()>=now).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(0,4);
  w.hidden=!U.length;
  el.innerHTML=U.length?'<div class="row"><b>'+ico("clock")+esc(L("upT"))+"</b></div>"+U.map(x=>'<div class="rrow"><span class="rt">'+esc(fd({noticeDate:x.d}))+'</span><span><b'+bn(x.p.title)+">"+esc(x.p.title)+'</b><small>'+esc(x.p.category)+" · "+esc(x.p.subject||x.p.teacher||"")+"</small></span></div>").join(""):""}
-let HOME_STUDENT_COUNT=null,HOME_CLASSES=[],HOME_EXAMS=[];
+let HOME_STUDENT_COUNT=null,HOME_CLASSES=[],HOME_EXAMS=[],HOME_OFF_STATUS=null;
 function renderDashboard(){
  const el=$("smartDashboard");if(!el)return;
  const next=HOME_EXAMS.filter(x=>x.startDate&&x.startDate>=homeIsoDay(new Date())).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)))[0];
@@ -187,7 +187,7 @@ function renderDashboard(){
  el.innerHTML='<div class="home-dashboard-grid">'+
  '<section class="home-dash-card"><span class="dash-kicker">'+labels[0]+'</span><strong class="dash-number">'+(HOME_STUDENT_COUNT==null?"—":HOME_STUDENT_COUNT)+'</strong></section>'+
  '<section class="home-dash-card"><span class="dash-kicker">'+labels[1]+'</span><strong class="dash-number">'+PUB.length+'</strong></section>'+
- '<section class="home-dash-card"><span class="dash-kicker">'+labels[2]+'</span><div class="dash-detail">'+todayText+'</div></section>'+
+ '<section class="home-dash-card"><span class="dash-kicker">'+(HOME_OFF_STATUS?(LG==="bn"?"কলেজ অফ টাইম":"College Off Time"):labels[2])+'</span><div class="dash-detail">'+(HOME_OFF_STATUS?'<b>'+esc(HOME_OFF_STATUS.title)+'</b><small>'+esc(HOME_OFF_STATUS.detail)+'</small>':todayText)+'</div></section>'+
  '<section class="home-dash-card"><span class="dash-kicker">'+labels[3]+'</span><div class="dash-detail">'+examText+'</div></section></div>';
 }
 async function refreshStudentCount(){
@@ -664,7 +664,7 @@ async function adminCollegeOff(){
  const ticket=beginAdminView("collegeOff");$("alist").innerHTML='<div class="empty">Loading college off time…</div>';let v={};
  try{const d=await getDoc(doc(db,"settings","collegeOff"));if(d.exists())v=d.data()}catch(e){if(!isCurrentAdminView("collegeOff",ticket))return;$("alist").innerHTML='<div class="empty">Could not load college off time: '+esc(err(e))+'</div>';return}
  if(!isCurrentAdminView("collegeOff",ticket))return;
- $("alist").innerHTML='<div class="card"><h3>College Off Time</h3><label>College closing date</label><input id="offfrom" type="date" value="'+esc(v.closedFrom||"")+'"><label>College opening date</label><input id="offopen" type="date" value="'+esc(v.openOn||"")+'"><div class="acts"><button class="btn pri" data-act="offsave">Save dates</button><button class="btn" data-act="offclear">Clear</button></div></div>';
+ $("alist").innerHTML='<div class="card"><h3>College Off Time</h3><p class="meta">Set the first closed date and the date college reopens. The reopening date is not included in the closure. Friday is automatically a weekly holiday.</p><label>বন্ধ শুরুর তারিখ</label><input id="offfrom" type="date" value="'+esc(v.closedFrom||"")+'"><label>কলেজ পুনরায় খোলার তারিখ</label><input id="offopen" type="date" value="'+esc(v.openOn||"")+'"><div class="acts"><button class="btn pri" data-act="offsave">Save dates</button><button class="btn" data-act="offclear">Clear dates</button></div></div>';
 }
 $("aexam").onclick=adminExamRoutine;
 $("aoff").onclick=adminCollegeOff;
@@ -771,14 +771,16 @@ async function loadToday(){
    if(ticket!==HOME_LOAD)return;
    const off=results[0].exists()?results[0].data():null,all=[];
    years.forEach((y,i)=>{const d=results[i+1];if(d.exists())all.push({year:y,rows:Array.isArray(d.data().rows)?d.data().rows:[]})});
-   const closed=!!(off&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.closedFrom||"")&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
-   const offText=off&&off.closedFrom&&off.openOn?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত বন্ধ থাকবে। '+(closed?'আজ কলেজ বন্ধ।':'')+'</span></div>':"";
+   const manualClosed=!!(off&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.closedFrom||"")&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
+   const fridayClosed=now.getDay()===5,closed=manualClosed||fridayClosed;
+   HOME_OFF_STATUS=closed?{title:"কলেজ বন্ধ",detail:manualClosed?homeNiceDate(off.closedFrom)+" থেকে "+homeNiceDate(off.openOn)+" পর্যন্ত কলেজ বন্ধ থাকবে।":"শুক্রবার — সাপ্তাহিক ছুটি।"}:null;
+   const offText=closed?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+(manualClosed?homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত কলেজ বন্ধ থাকবে।':"শুক্রবার — সাপ্তাহিক ছুটি।")+'</span></div>':"";
    const body=closed?[]:all.map(g=>({year:g.year,rows:g.rows.filter(r=>r&&r.day===day).sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")))})).filter(g=>g.rows.length);
    HOME_CLASSES=body;renderDashboard();
    el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time||"")+'</span><span><b>'+esc(r.subject||"")+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
   }catch(e){
    if(ticket!==HOME_LOAD)return;
-   HOME_CLASSES=[];renderDashboard();
+   HOME_CLASSES=[];HOME_OFF_STATUS=now.getDay()===5?{title:"কলেজ বন্ধ",detail:"শুক্রবার — সাপ্তাহিক ছুটি।"}:null;renderDashboard();
    el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">Routine could not be loaded.</div>';
   }
   // Exam loading is independent: a failed exam query must not hide a valid class routine.
