@@ -50,6 +50,27 @@ service cloud.firestore {
         && (!('attachmentUrl' in d) || (d.attachmentUrl is string && d.attachmentUrl.size() <= 500 && d.attachmentUrl.matches('https?://.*')));
     }
 
+
+    match /notifications/{nid} {
+      allow read: if signedIn() && resource.data.recipientUid == request.auth.uid;
+      allow create: if approved()
+        && request.resource.data.keys().hasOnly(['recipientUid','actorUid','actorName','noticeId','noticeTitle','type','text','createdAt','read'])
+        && request.resource.data.recipientUid is string && request.resource.data.recipientUid != request.auth.uid
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 80
+        && request.resource.data.noticeId is string
+        && exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId))
+        && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.authorUid == request.resource.data.recipientUid
+        && request.resource.data.type in ['like','comment']
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && request.resource.data.noticeTitle is string && request.resource.data.noticeTitle.size() <= 150
+        && request.resource.data.createdAt == request.time && request.resource.data.read == false;
+      allow update: if signedIn() && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+      allow delete: if signedIn() && resource.data.recipientUid == request.auth.uid;
+    }
+
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow write: if false;
