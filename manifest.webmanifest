@@ -1,17 +1,19 @@
 {
-  "name": "GBC Soil Science",
+  "name": "Soil Science",
   "short_name": "Soil Science",
+  "description": "Government Barishal College — Soil Science Department",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f6fb",
-  "theme_color": "#1b3a6b",
+  "orientation": "portrait",
+  "background_color": "#06265e",
+  "theme_color": "#0754b8",
   "icons": [
     {
-      "src": "logo.jpg",
+      "src": "icon.svg",
       "sizes": "any",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
