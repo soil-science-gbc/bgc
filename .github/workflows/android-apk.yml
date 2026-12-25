@@ -278,7 +278,7 @@ jobs:
           )
           pattern = r"(buildTypes\s*\{\s*release\s*\{)"
           s, count = re.subn(pattern, lambda m: m.group(1) + "\n            signingConfig signingConfigs.release", s, count=1)
-          count = html.count(target)
+          if count != 1:
               raise SystemExit("Could not locate release buildType in generated Gradle file")
           p.write_text(s)
           PY
