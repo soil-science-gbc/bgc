@@ -400,8 +400,8 @@ $("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)
  if(a=="approve-student"||a=="unapprove"){const u=SU.find(x=>x.id==id);if(!u)return;
   try{if(a=="approve-student")await setDoc(doc(db,"publicProfiles",id),{name:u.name,roll:u.roll,year:u.year,session:u.session});
   else{if(!confirm("Remove this student from the public list?"))return;await deleteDoc(doc(db,"publicProfiles",id))}
-  await logAdminActivity(a=="approve-student"?"Student approved":"Student approval removed",u.name+" · "+u.roll);toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();$("astu").click()}catch(x){toast(err(x))}return}
- if(a=="deluser"){if(!confirm("Delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await deleteDoc(doc(db,"users",id));toast("Record deleted.");$("astu").click()}catch(x){toast(err(x))}return}
+  await logAdminActivity(a=="approve-student"?"Student approved":"Student approval removed",u.name+" · "+u.roll);toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
+ if(a=="deluser"){if(!confirm("Delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await deleteDoc(doc(db,"users",id));toast("Record deleted.");refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
  if(!p)return;
  try{
   if(a=="approve"||a=="reject"){
