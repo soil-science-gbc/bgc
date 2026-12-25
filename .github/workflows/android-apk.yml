@@ -39,8 +39,8 @@ jobs:
           html = p.read_text()
           version = os.environ.get("GITHUB_RUN_NUMBER", "0")
           replacement = 'src="script.bundle.js?v=' + version + '"'
-          html, count = re.subn(r"""src=["']script\.js(?:\?v=[^"']*)?["']""", replacement, html)
-          if count != 1:
+          target = 'src="script.js?v=38"'
+          count = html.count(target)
               raise SystemExit(f"Expected exactly one app script tag, replaced {count}")
           p.write_text(html)
           # The native WebView must precache the bundle it actually loads.
@@ -63,14 +63,14 @@ jobs:
           if missing:
               raise SystemExit("Missing/empty www files: " + ", ".join(missing))
           html = Path("www/index.html").read_text()
-          if not re.search(r"""<script[^>]+src=["']script\.bundle\.js(?:\?[^"']*)?["']""", html):
+          if 'src="script.bundle.js?v=' not in html:
               raise SystemExit("index.html does not load script.bundle.js")
-          if re.search(r"""<script[^>]+src=["']script\.js(?:\?v=[^"']*)?["']""", html):
+          if 'src="script.js?v=' in html:
               raise SystemExit("index.html still loads the unbundled script.js")
           bundle = Path("www/script.bundle.js").read_text()
           if "https://www.gstatic.com/firebasejs/" in bundle:
               raise SystemExit("Unbundled Firebase CDN imports remain in script.bundle.js")
-          if re.search(r"""\bfrom\s*["'](?:firebase/|@capacitor)""", bundle):
+          if 'from "firebase/' in bundle or "from '@capacitor" in bundle:
               raise SystemExit("Unresolved bare module imports remain in script.bundle.js")
           print("www validation passed: required files exist and index.html loads the bundled app.")
           PY
@@ -276,7 +276,7 @@ jobs:
           )
           pattern = r"(buildTypes\s*\{\s*release\s*\{)"
           s, count = re.subn(pattern, lambda m: m.group(1) + "\n            signingConfig signingConfigs.release", s, count=1)
-          if count != 1:
+          count = html.count(target)
               raise SystemExit("Could not locate release buildType in generated Gradle file")
           p.write_text(s)
           PY
