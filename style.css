@@ -16,7 +16,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:va
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--s);z-index:31}
 .bar{display:flex;align-items:center;justify-content:space-between;height:62px;gap:10px}
 .brand{font-family:'Playfair Display',serif;font-weight:700;display:flex;gap:9px;align-items:center;color:var(--ac);text-decoration:none}
-.brand img{width:40px;height:40px;border-radius:50%;background:#fff;padding:2px;object-fit:contain}.brand i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--ac);color:var(--on);display:grid;place-items:center;font-size:.8rem;font-family:Inter}
+.brand img{width:48px;height:48px;border-radius:0;background:transparent;padding:0;object-fit:contain}.brand i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--ac);color:var(--on);display:grid;place-items:center;font-size:.8rem;font-family:Inter}
 nav{display:flex;gap:4px;align-items:center}
 nav a{color:var(--mu);text-decoration:none;padding:6px 12px;border-radius:20px;font-size:.92rem}nav a:hover{background:var(--bg);color:var(--tx)}
 .btn{border:1px solid var(--ln);background:var(--s);padding:8px 18px;border-radius:30px;cursor:pointer;font-weight:500;transition:.2s}
@@ -26,7 +26,7 @@ nav a{color:var(--mu);text-decoration:none;padding:6px 12px;border-radius:20px;f
 .banner{background:var(--a2);color:var(--on);text-align:center;font-size:.85rem;padding:6px 14px;font-weight:500}
 .hero{padding:60px 0 54px;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 55%,var(--a2)));color:var(--on);position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-90px;top:-90px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)}
-.hl{width:84px;height:84px;border-radius:50%;background:#fff;padding:4px;margin-bottom:12px;object-fit:contain}.pill{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:2px 14px;font-size:.82rem;opacity:.9;margin-bottom:14px}
+.hl{width:112px;height:112px;border-radius:0;background:transparent;padding:0;margin-bottom:12px;object-fit:contain}.pill{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:2px 14px;font-size:.82rem;opacity:.9;margin-bottom:14px}
 .hero h1{font-size:clamp(1.9rem,6vw,3rem);margin-bottom:12px}.hero p{max-width:540px;margin:0 0 22px;opacity:.92}
 .hero .btn{background:var(--on);color:var(--ac);border:0}
 .themes{padding:16px 0 4px}.themes b{font-size:.85rem;color:var(--mu);display:block;margin-bottom:8px}
@@ -258,12 +258,7 @@ a.btn{color:var(--tx);text-decoration:none}a.btn.pri{color:var(--on)}
 .rp{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(1);opacity:0}}
 .btn,.ct,.chips button,.tabbar a,.tabbar button,nav>a{position:relative;overflow:hidden}
-#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--bg);animation:splashOut .6s 1.6s forwards}
-#splash img{width:112px;height:112px;border-radius:50%;background:#fff;padding:6px;box-shadow:0 0 0 3px var(--a2),0 0 40px var(--a2);animation:splashLogo 1.4s cubic-bezier(.2,1.2,.3,1) both}
-#splash::after{content:"";position:absolute;top:calc(50% + 90px);width:120px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ac),var(--a2));transform-origin:left;animation:load 1.5s ease-out both}
-@keyframes splashLogo{from{opacity:0;transform:scale(.3) rotate(-120deg)}}
-@keyframes load{from{transform:scaleX(0)}}
-@keyframes splashOut{to{opacity:0;visibility:hidden}}
+
 .brand img{animation:glow 3s ease-in-out infinite}
 @keyframes glow{50%{box-shadow:0 0 0 2px var(--a2),0 0 18px var(--a2)}}
 .hl{animation:pop .9s both,bob 4s ease-in-out 1s infinite}
@@ -729,3 +724,6 @@ body.pg-not #board{display:block!important;visibility:visible!important;min-heig
 /* Red indicator for pending admin approvals */
 #admbtn{position:relative}
 #admbtn.has-pending::after{content:attr(data-pending-count);position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;border:2px solid var(--bg,#fff);border-radius:999px;background:#e11d48;color:#fff;font-size:10px;font-weight:800;line-height:14px;text-align:center;box-shadow:0 2px 8px #e11d4866;z-index:5}
+
+/* Department shield logo: preserve its transparent, irregular silhouette */
+.brand img,.hl{border-radius:0!important;background:transparent!important;padding:0!important;object-fit:contain}
