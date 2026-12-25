@@ -41,7 +41,9 @@ jobs:
           replacement = 'src="script.bundle.js?v=' + version + '"'
           target = 'src="script.js?v=38"'
           count = html.count(target)
-              raise SystemExit(f"Expected exactly one app script tag, replaced {count}")
+          if count != 1:
+              raise SystemExit(f"Expected exactly one app script tag, found {count}")
+          html = html.replace(target, replacement)
           p.write_text(html)
           # The native WebView must precache the bundle it actually loads.
           sw = Path("www/sw.js")
