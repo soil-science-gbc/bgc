@@ -3,21 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - "package.json"
-      - "capacitor.config.json"
-      - "index.html"
-      - "style.css"
-      - "script.js"
-      - "sw.js"
-      - "manifest.webmanifest"
-      - "logo.png"
-      - "icon-192.png"
-      - "icon-512.png"
-      - "icon-maskable-512.png"
-      - "apple-touch-icon.png"
-      - "splash.png"
-      - ".github/workflows/android-apk.yml"
 permissions:
   contents: write
 jobs:
