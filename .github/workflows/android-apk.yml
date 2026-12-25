@@ -25,7 +25,7 @@ jobs:
       - name: Prepare bundled web app
         run: |
           mkdir -p www
-          cp index.html style.css script.js sw.js manifest.webmanifest logo.png www/
+          cp index.html style.css script.js native-auth.js sw.js manifest.webmanifest logo.png www/
           for f in icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png splash.png; do
             if [ -f "$f" ]; then cp "$f" www/; fi
           done
