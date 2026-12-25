@@ -1,5 +1,5 @@
 // GBC Soil Science service worker — offline app shell and cached media.
-const C="gbc-v36";
+const C="gbc-v37";
 const PRECACHE=["./","index.html","style.css?v=23","script.js?v=37","logo.jpg","manifest.webmanifest","logo.jpg"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(PRECACHE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
