@@ -12,6 +12,11 @@ on:
       - "sw.js"
       - "manifest.webmanifest"
       - "logo.png"
+      - "icon-192.png"
+      - "icon-512.png"
+      - "icon-maskable-512.png"
+      - "apple-touch-icon.png"
+      - "splash.png"
       - ".github/workflows/android-apk.yml"
 permissions:
   contents: write
@@ -32,16 +37,19 @@ jobs:
           java-version: "21"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Prepare bundled offline web app
+      - name: Prepare bundled web app
         run: |
           mkdir -p www
           cp index.html style.css script.js sw.js manifest.webmanifest logo.png www/
+          for f in icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png splash.png; do
+            if [ -f "$f" ]; then cp "$f" www/; fi
+          done
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js#firebase/app#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js#firebase/auth#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js#firebase/firestore#g' www/script.js
           sed -i 's#script.js?v=37#script.bundle.js#g' www/index.html
           npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
-      - name: Prepare app icon and splash
+      - name: Prepare native icon and splash source images
         run: |
           mkdir -p assets
           python -m pip install --quiet Pillow
@@ -52,30 +60,33 @@ jobs:
           if not bounds:
               raise SystemExit("logo.png has no visible pixels")
           mark = source.crop(bounds)
-          icon = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+          # Keep the complete logo; white square background prevents launcher-mask cropping.
+          icon = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
           mark.thumbnail((900, 900), Image.Resampling.LANCZOS)
           icon.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           icon.save("assets/icon.png", optimize=True)
-          splash = Image.new("RGBA", (2732, 2732), (6, 38, 94, 255))
-          mark = source.crop(bounds)
-          mark.thumbnail((1900, 1900), Image.Resampling.LANCZOS)
-          splash.alpha_composite(mark, ((2732-mark.width)//2, (2732-mark.height)//2))
-          splash.save("assets/splash.png", optimize=True)
+          if Image.open("splash.png").size:
+              Image.open("splash.png").convert("RGB").save("assets/splash.png", optimize=True)
+          else:
+              raise SystemExit("splash.png is missing")
           PY
-      - name: Generate Android project
-        run: npx cap add android
-      - name: Generate Android launcher icons
-        run: npx capacitor-assets generate --android
-      - name: Sync app
-        run: npx cap sync android
-      - name: Build APK
+      - name: Generate Android project and native assets
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+      - name: Set Android version code
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+      - name: Build installable APK
         run: cd android && ./gradlew assembleDebug
       - name: Prepare APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk GBC-Soil-Science.apk
-      - name: Publish APK release
+      - name: Publish new latest APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-build-${{ github.run_number }}
-          name: Soil Science Android build ${{ github.run_number }}
+          tag_name: android-native-${{ github.run_number }}
+          name: Soil Science Native Android ${{ github.run_number }}
           files: GBC-Soil-Science.apk
           make_latest: true
