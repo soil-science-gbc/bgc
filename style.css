@@ -727,3 +727,7 @@ body.pg-not #board{display:block!important;visibility:visible!important;min-heig
 
 /* Department shield logo: preserve its transparent, irregular silhouette */
 .brand img,.hl{border-radius:0!important;background:transparent!important;padding:0!important;object-fit:contain}
+
+
+/* Remove the decorative frame/glow around the small header logo. */
+.brand img{box-shadow:none!important;animation:none!important;}
