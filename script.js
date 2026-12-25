@@ -664,7 +664,7 @@ async function adminCollegeOff(){
  const ticket=beginAdminView("collegeOff");$("alist").innerHTML='<div class="empty">Loading college off time…</div>';let v={};
  try{const d=await getDoc(doc(db,"settings","collegeOff"));if(d.exists())v=d.data()}catch(e){if(!isCurrentAdminView("collegeOff",ticket))return;$("alist").innerHTML='<div class="empty">Could not load college off time: '+esc(err(e))+'</div>';return}
  if(!isCurrentAdminView("collegeOff",ticket))return;
- $("alist").innerHTML='<div class="card"><h3>College Off Time</h3><p class="meta">Set the first closed date and the date college reopens. The reopening date is not included in the closure. Friday is automatically a weekly holiday.</p><label>বন্ধ শুরুর তারিখ</label><input id="offfrom" type="date" value="'+esc(v.closedFrom||"")+'"><label>কলেজ পুনরায় খোলার তারিখ</label><input id="offopen" type="date" value="'+esc(v.openOn||"")+'"><div class="acts"><button class="btn pri" data-act="offsave">Save dates</button><button class="btn" data-act="offclear">Clear dates</button></div></div>';
+ $("alist").innerHTML='<div class="card"><h3>College Off Time</h3><p class="meta">Set the first closed date and the date college reopens. The reopening date is not included in the closure. Friday and Saturday are automatically weekly holidays.</p><label>বন্ধ শুরুর তারিখ</label><input id="offfrom" type="date" value="'+esc(v.closedFrom||"")+'"><label>কলেজ পুনরায় খোলার তারিখ</label><input id="offopen" type="date" value="'+esc(v.openOn||"")+'"><div class="acts"><button class="btn pri" data-act="offsave">Save dates</button><button class="btn" data-act="offclear">Clear dates</button></div></div>';
 }
 $("aexam").onclick=adminExamRoutine;
 $("aoff").onclick=adminCollegeOff;
@@ -772,15 +772,15 @@ async function loadToday(){
    const off=results[0].exists()?results[0].data():null,all=[];
    years.forEach((y,i)=>{const d=results[i+1];if(d.exists())all.push({year:y,rows:Array.isArray(d.data().rows)?d.data().rows:[]})});
    const manualClosed=!!(off&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.closedFrom||"")&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
-   const fridayClosed=now.getDay()===5,closed=manualClosed||fridayClosed;
+   const weeklyClosed=now.getDay()===5||now.getDay()===6,closed=manualClosed||weeklyClosed;
    HOME_OFF_STATUS=closed?{title:"কলেজ বন্ধ",detail:manualClosed?homeNiceDate(off.closedFrom)+" থেকে "+homeNiceDate(off.openOn)+" পর্যন্ত কলেজ বন্ধ থাকবে।":"শুক্রবার — সাপ্তাহিক ছুটি।"}:null;
-   const offText=closed?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+(manualClosed?homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত কলেজ বন্ধ থাকবে।':"শুক্রবার — সাপ্তাহিক ছুটি।")+'</span></div>':"";
+   const offText=closed?'<div class="college-off-banner"><b>কলেজ বন্ধ</b><span>'+(manualClosed?homeNiceDate(off.closedFrom)+' থেকে '+homeNiceDate(off.openOn)+' পর্যন্ত কলেজ বন্ধ থাকবে।':(now.getDay()===5?"শুক্রবার — সাপ্তাহিক ছুটি।":"শনিবার — সাপ্তাহিক ছুটি।"))+'</span></div>':"";
    const body=closed?[]:all.map(g=>({year:g.year,rows:g.rows.filter(r=>r&&r.day===day).sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")))})).filter(g=>g.rows.length);
    HOME_CLASSES=body;renderDashboard();
    el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time||"")+'</span><span><b>'+esc(r.subject||"")+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
   }catch(e){
    if(ticket!==HOME_LOAD)return;
-   HOME_CLASSES=[];HOME_OFF_STATUS=now.getDay()===5?{title:"কলেজ বন্ধ",detail:"শুক্রবার — সাপ্তাহিক ছুটি।"}:null;renderDashboard();
+   HOME_CLASSES=[];HOME_OFF_STATUS=(now.getDay()===5||now.getDay()===6)?{title:"কলেজ বন্ধ",detail:now.getDay()===5?"শুক্রবার — সাপ্তাহিক ছুটি।":"শনিবার — সাপ্তাহিক ছুটি।"}:null;renderDashboard();
    el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">Routine could not be loaded.</div>';
   }
   // Exam loading is independent: a failed exam query must not hide a valid class routine.
