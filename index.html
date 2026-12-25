@@ -16,6 +16,10 @@
 <link rel="stylesheet" href="style.css?v=29">
 </head>
 <body class="no-polls">
+<div id="appSplash" aria-hidden="true"><img src="splash.png" alt=""></div>
+<script>
+(()=>{const splash=document.getElementById("appSplash");if(!splash)return;const cap=window.Capacitor;if(!(cap&&typeof cap.isNativePlatform==="function"&&cap.isNativePlatform())){splash.remove();return}window.setTimeout(()=>{splash.classList.add("is-hidden");window.setTimeout(()=>splash.remove(),300)},2000)})();
+</script>
 <div class="vb pnd"><b>Waiting for admin approval.</b> Your email is verified. After the admin confirms your account, you can post and see the student list.</div>
 <div class="vb unv"><b>Please verify your email.</b> We sent a link to your inbox (check Spam too). After clicking it, press “I’ve verified”.<br>
 <button class="btn" id="resend">Resend email</button><button class="btn" onclick="location.reload()">I’ve verified</button></div>
