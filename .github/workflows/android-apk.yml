@@ -49,7 +49,7 @@ jobs:
           mark.thumbnail((820, 820), Image.Resampling.LANCZOS)
           icon.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           icon.save("assets/icon.png", optimize=True)
-          # Android system splash: transparent logo over the configured blue background.
+          # Android splash mark; background is set by Capacitor to #08306f.
           icon.save("assets/splash.png", optimize=True)
           if not Image.open("splash.png").size:
               raise SystemExit("splash.png is missing")
@@ -59,15 +59,61 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
+      - name: Configure persistent Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64 secret}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD secret}"
+          : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS secret}"
+          : "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD secret}"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/gbc-release.jks
+          test -s android/app/gbc-release.jks
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs {" in s:
+              raise SystemExit("Unexpected existing signingConfigs block; refusing unsafe patch")
+          s = s.replace(
+              "android {",
+              """android {
+              signingConfigs {
+                  release {
+                      storeFile file("gbc-release.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }""",
+              1
+          )
+          pattern = r"(buildTypes\\s*\\{\\s*release\\s*\\{)"
+          s, count = re.subn(pattern, r"\\1\n            signingConfig signingConfigs.release", s, count=1)
+          if count != 1:
+              raise SystemExit("Could not locate release buildType in generated Gradle file")
+          p.write_text(s)
+          PY
       - name: Set Android version code
         run: |
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
-      - name: Build installable APK
-        run: cd android && ./gradlew assembleDebug
-      - name: Prepare APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk GBC-Soil-Science.apk
+      - name: Build signed release APK
+        run: cd android && ./gradlew assembleRelease
+      - name: Prepare APK and remove signing material
+        if: always()
+        run: |
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk GBC-Soil-Science.apk
+          fi
+          rm -f android/app/gbc-release.jks
       - name: Publish new latest APK
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-native-${{ github.run_number }}
