@@ -7,8 +7,9 @@
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 1000,
+      "launchShowDuration": 2000,
       "launchAutoHide": true,
+      "launchFadeOutDuration": 500,
       "backgroundColor": "#08306f",
       "androidScaleType": "CENTER_INSIDE",
       "showSpinner": false
