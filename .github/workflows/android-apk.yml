@@ -32,8 +32,36 @@ jobs:
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js#firebase/app#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js#firebase/auth#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js#firebase/firestore#g' www/script.js
-          sed -i -E 's#script.js\\?v=[0-9]+#script.bundle.js#g' www/index.html
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("www/index.html")
+          html = p.read_text()
+          html, count = re.subn(r'src=["\\']script\\.js(?:\\?v=[^"\\']*)?["\\']', 'src="script.bundle.js?v=\${{ github.run_number }}"', html)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one app script tag, replaced {count}")
+          p.write_text(html)
+          PY
           npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          required = ["index.html", "script.js", "script.bundle.js", "style.css", "native-auth.js", "sw.js", "manifest.webmanifest", "logo.png", "splash.png"]
+          missing = [name for name in required if not (Path("www") / name).is_file() or (Path("www") / name).stat().st_size == 0]
+          if missing:
+              raise SystemExit("Missing/empty www files: " + ", ".join(missing))
+          html = Path("www/index.html").read_text()
+          if not re.search(r'<script[^>]+src=["\\']script\\.bundle\\.js(?:\\?[^"\\']*)?["\\']', html):
+              raise SystemExit("index.html does not load script.bundle.js")
+          if re.search(r'<script[^>]+src=["\\']script\\.js(?:\\?[^"\\']*)?["\\']', html):
+              raise SystemExit("index.html still loads the unbundled script.js")
+          bundle = Path("www/script.bundle.js").read_text()
+          if "https://www.gstatic.com/firebasejs/" in bundle:
+              raise SystemExit("Unbundled Firebase CDN imports remain in script.bundle.js")
+          if re.search(r'\\bfrom\\s*["\\'](?:firebase/|@capacitor)', bundle):
+              raise SystemExit("Unresolved bare module imports remain in script.bundle.js")
+          print("www validation passed: required files exist and index.html loads the bundled app.")
+          PY
       - name: Prepare native icon and splash source images
         run: |
           mkdir -p assets
@@ -49,23 +77,62 @@ jobs:
           mark.thumbnail((860, 860), Image.Resampling.LANCZOS)
           legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           legacy.convert("RGB").save("assets/icon.png", optimize=True)
-          # Keep the existing splash source and treatment unchanged.
+          # Android 12+ displays a centered launch icon; use a square,
+          # transparent canvas so the complete splash artwork stays centered.
           splash_source = Image.open("splash.png").convert("RGBA")
           if splash_source.getchannel("A").getbbox() is None:
-              raise SystemExit("logo.png has no visible pixels")
+              raise SystemExit("splash.png has no visible pixels")
           splash_mark = splash_source.copy()
-          splash_mark.thumbnail((820, 820), Image.Resampling.LANCZOS)
-          splash = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-          splash.alpha_composite(splash_mark, ((1024-splash_mark.width)//2, (1024-splash_mark.height)//2))
+          splash_mark.thumbnail((2200, 2200), Image.Resampling.LANCZOS)
+          splash = Image.new("RGBA", (2732, 2732), (0, 0, 0, 0))
+          splash.alpha_composite(splash_mark, ((2732-splash_mark.width)//2, (2732-splash_mark.height)//2))
           splash.save("assets/splash.png", optimize=True)
-          if not Image.open("splash.png").size:
-              raise SystemExit("splash.png is missing")
+          print("Prepared 2732x2732 Android splash artwork:", splash.size)
           PY
       - name: Generate Android project and native assets
         run: |
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          res = Path("android/app/src/main/res")
+          source = Path("assets/splash.png")
+          if not source.is_file() or source.stat().st_size == 0:
+              raise SystemExit("assets/splash.png was not generated")
+          target = res / "drawable-nodpi" / "splash.png"
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(source.read_bytes())
+          base = res / "values" / "styles.xml"
+          if not base.is_file():
+              raise SystemExit("Generated Android styles.xml is missing")
+          root = ET.parse(base).getroot()
+          launch = next((x for x in root.findall("style") if x.attrib.get("name") == "AppTheme.NoActionBarLaunch"), None)
+          if launch is None:
+              raise SystemExit("AppTheme.NoActionBarLaunch theme is missing")
+          v31 = ET.Element("resources")
+          style = ET.SubElement(v31, "style", {"name": "AppTheme.NoActionBarLaunch", "parent": launch.attrib.get("parent", "Theme.SplashScreen")})
+          for item in launch.findall("item"):
+              style.append(ET.fromstring(ET.tostring(item, encoding="unicode")))
+          attrs = {
+              "android:windowSplashScreenBackground": "#08306f",
+              "android:windowSplashScreenAnimatedIcon": "@drawable/splash",
+              "android:windowSplashScreenAnimationDuration": "500",
+              "android:postSplashScreenTheme": "@style/AppTheme.NoActionBar",
+          }
+          for name, value in attrs.items():
+              node = next((x for x in style.findall("item") if x.attrib.get("name") == name), None)
+              if node is None:
+                  node = ET.SubElement(style, "item", {"name": name})
+              node.text = value
+          folder = res / "values-v31"
+          folder.mkdir(parents=True, exist_ok=True)
+          out = folder / "styles.xml"
+          ET.indent(v31, space="    ")
+          ET.ElementTree(v31).write(out, encoding="utf-8", xml_declaration=True)
+          print("Android 12+ launch splash resource configured:", target, out)
+          PY
       - name: Configure Firebase Android app for native Google sign-in
         run: |
           set -euo pipefail
