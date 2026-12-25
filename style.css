@@ -731,3 +731,9 @@ body.pg-not #board{display:block!important;visibility:visible!important;min-heig
 
 /* Remove the decorative frame/glow around the small header logo. */
 .brand img{box-shadow:none!important;animation:none!important;}
+
+
+/* Compact, clean department header branding. */
+header .brand{gap:8px;white-space:nowrap;}
+header .brand img{width:40px;height:40px;flex:0 0 40px;box-sizing:border-box;border:1px solid rgba(190,205,198,.38)!important;border-radius:5px!important;padding:1px!important;background:transparent!important;box-shadow:none!important;animation:none!important;object-fit:contain;}
+header .brand span{font-size:1.08rem;line-height:1.1;}
