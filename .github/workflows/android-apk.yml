@@ -11,6 +11,7 @@ on:
       - "script.js"
       - "sw.js"
       - "manifest.webmanifest"
+      - "logo.png"
       - ".github/workflows/android-apk.yml"
 permissions:
   contents: write
@@ -34,7 +35,7 @@ jobs:
       - name: Prepare bundled offline web app
         run: |
           mkdir -p www
-          cp index.html style.css script.js sw.js manifest.webmanifest logo.jpg www/
+          cp index.html style.css script.js sw.js manifest.webmanifest logo.jpg logo.png www/
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js#firebase/app#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js#firebase/auth#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js#firebase/firestore#g' www/script.js
@@ -46,15 +47,18 @@ jobs:
           python -m pip install --quiet Pillow
           python - <<'PY'
           from PIL import Image
-          logo = Image.open("logo.jpg").convert("RGBA")
-          icon = Image.new("RGBA", (1024, 1024), (6, 38, 94, 255))
-          mark = logo.copy()
+          source = Image.open("logo.png").convert("RGBA")
+          bounds = source.getchannel("A").getbbox()
+          if not bounds:
+              raise SystemExit("logo.png has no visible pixels")
+          mark = source.crop(bounds)
+          icon = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
           mark.thumbnail((900, 900), Image.Resampling.LANCZOS)
           icon.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           icon.save("assets/icon.png", optimize=True)
           splash = Image.new("RGBA", (2732, 2732), (6, 38, 94, 255))
-          mark = logo.copy()
-          mark.thumbnail((1500, 1500), Image.Resampling.LANCZOS)
+          mark = source.crop(bounds)
+          mark.thumbnail((1900, 1900), Image.Resampling.LANCZOS)
           splash.alpha_composite(mark, ((2732-mark.width)//2, (2732-mark.height)//2))
           splash.save("assets/splash.png", optimize=True)
           PY
