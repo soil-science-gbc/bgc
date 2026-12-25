@@ -725,3 +725,7 @@ body.pg-not #board{display:block!important;visibility:visible!important;min-heig
 #appWelcomeEnter{border:0;border-radius:16px;padding:15px 28px;background:#fff0c5;color:#07336d;font-size:16px;font-weight:800;min-width:190px;box-shadow:0 8px 24px #0003}
 #appWelcomeEnter span{padding-left:10px}
 .app-welcome-inner small{margin-top:18px;color:#c2d7f1;font-size:12px}
+
+/* Red indicator for pending admin approvals */
+#admbtn{position:relative}
+#admbtn.has-pending::after{content:attr(data-pending-count);position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;border:2px solid var(--bg,#fff);border-radius:999px;background:#e11d48;color:#fff;font-size:10px;font-weight:800;line-height:14px;text-align:center;box-shadow:0 2px 8px #e11d4866;z-index:5}
