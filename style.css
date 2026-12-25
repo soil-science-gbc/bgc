@@ -765,3 +765,9 @@ header .brand span{font-size:1.08rem;line-height:1.1;}
 a,button,[role="button"],.btn,.ct,.page-back{outline:none;}
 a:focus:not(:focus-visible),button:focus:not(:focus-visible),[role="button"]:focus:not(:focus-visible){outline:none;box-shadow:none;}
 a:focus-visible,button:focus-visible,[role="button"]:focus-visible{outline:2px solid color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:3px;border-radius:12px;}
+
+
+/* Keep only the custom left-side soil scroll indicator. */
+#prog{display:none!important;}
+html,body{scrollbar-width:none;-ms-overflow-style:none;}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0;}
