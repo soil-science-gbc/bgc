@@ -758,3 +758,10 @@ header .brand span{font-size:1.08rem;line-height:1.1;}
  header nav{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 68px)!important;left:12px!important;right:12px!important;z-index:1000;pointer-events:auto;}
  header nav.open{display:flex!important;}
 }
+
+
+/* Remove the harsh square tap flash on mobile navigation and page controls. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent;}
+a,button,[role="button"],.btn,.ct,.page-back{outline:none;}
+a:focus:not(:focus-visible),button:focus:not(:focus-visible),[role="button"]:focus:not(:focus-visible){outline:none;box-shadow:none;}
+a:focus-visible,button:focus-visible,[role="button"]:focus-visible{outline:2px solid color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:3px;border-radius:12px;}
