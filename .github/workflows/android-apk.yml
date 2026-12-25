@@ -21,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Prepare bundled web app
         run: |
           mkdir -p www
@@ -32,7 +32,7 @@ jobs:
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js#firebase/app#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js#firebase/auth#g' www/script.js
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js#firebase/firestore#g' www/script.js
-          sed -i 's#script.js?v=37#script.bundle.js#g' www/index.html
+          sed -i -E 's#script.js\\?v=[0-9]+#script.bundle.js#g' www/index.html
           npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
       - name: Prepare native icon and splash source images
         run: |
@@ -50,7 +50,7 @@ jobs:
           legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           legacy.convert("RGB").save("assets/icon.png", optimize=True)
           # Keep the existing splash source and treatment unchanged.
-          splash_source = Image.open("logo.png").convert("RGBA")
+          splash_source = Image.open("splash.png").convert("RGBA")
           if splash_source.getchannel("A").getbbox() is None:
               raise SystemExit("logo.png has no visible pixels")
           splash_mark = splash_source.copy()
