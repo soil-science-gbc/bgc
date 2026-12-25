@@ -1,6 +1,6 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,getDocs,query,where,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
 // Public web config (not secret). Security comes from firestore.rules.
 const cfg={
@@ -246,6 +246,7 @@ onAuthStateChanged(auth,async u=>{
   }
  }
  AUTH_READY=true;
+ watchNotifications();
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  route();
  $("adminPhotoTools").hidden=!adm;
@@ -724,6 +725,24 @@ route();
 
 // ================= comments, reactions, views, today, lightbox =================
 const RXT=[["like","thumb","Like"]];
+let notificationUnsub=null, notificationRows=[];
+async function writeNoticeNotification(p,type,detail){
+ if(!me||!prof||!p||!p.authorUid||p.authorUid===me.uid)return;
+ const nid=type==="like"?"like_"+p.id+"_"+me.uid:"comment_"+p.id+"_"+detail.id;
+ try{await setDoc(doc(db,"notifications",nid),{recipientUid:p.authorUid,actorUid:me.uid,actorName:prof.name||me.email||"Student",noticeId:p.id,noticeTitle:String(p.title||"Notice").slice(0,150),type,text:type==="like"?"liked your notice":String(detail.text||"commented on your notice").slice(0,500),createdAt:serverTimestamp(),read:false})}catch(e){console.warn("Notification could not be saved",e)}
+}
+function drawNotifications(){
+ const box=$("notificationsList"),badge=$("notificationBadge");if(!box||!badge)return;
+ const unread=notificationRows.filter(n=>!n.read).length;badge.hidden=!unread;badge.textContent=unread>9?"9+":String(unread);
+ box.innerHTML=notificationRows.length?notificationRows.map(n=>'<button class="notification-item'+(n.read?"":" unread")+'" type="button" data-notification-id="'+esc(n.id)+'" data-notice-id="'+esc(n.noticeId||"")+'"><span class="notification-icon">'+ico(n.type==="like"?"heart":"chat")+'</span><span class="notification-copy"><b>'+esc(n.actorName||"Someone")+'</b> '+esc(n.text||"interacted with your notice")+'<small>'+esc(n.noticeTitle||"")+' · '+esc(n.createdAt&&n.createdAt.toDate?n.createdAt.toDate().toLocaleString():"Just now")+'</small></span>'+(n.read?"":'<i class="notification-dot"></i>')+'</button>').join(""):'<div class="empty">No notifications yet.</div>';
+}
+function watchNotifications(){
+ if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me||!prof)return;
+ notificationUnsub=onSnapshot(query(collection(db,"notifications"),where("recipientUid","==",me.uid)),snap=>{notificationRows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0)).slice(0,60);drawNotifications()},e=>console.warn("Notification listener",e));
+}
+$("notificationsOpen").onclick=()=>{if(!me||!prof){toast("Log in with your approved student account to view notifications.");return}$("notificationsDialog").showModal();drawNotifications()};
+$("notificationsList").addEventListener("click",async e=>{const b=e.target.closest("[data-notification-id]");if(!b)return;const n=notificationRows.find(x=>x.id===b.dataset.notificationId);if(!n)return;if(!n.read){try{await updateDoc(doc(db,"notifications",n.id),{read:true})}catch(e){}}$("notificationsDialog").close();if(n.noticeId){location.hash="#/notices";setTimeout(()=>{const p=PUB.find(x=>x.id===n.noticeId);if(p)openNotice(p.id)},180)}});
+
 function cmErr(m){const e=$("cmerr");if(e)e.textContent=m}
 async function loadX(p){const box=$("cm");if(!box)return;
  if(!(me&&me.emailVerified&&(prof||adm))){box.innerHTML='<div class="meta">'+ico("lock")+T("Log in as an approved student to see reactions and comments.")+"</div>";return}
@@ -741,11 +760,12 @@ function drawX(){const box=$("cm");if(!box||!me)return;const keep=$("cmt")?$("cm
  if(keep)$("cmt").value=keep}
 async function react(t){if(!me||!CURN)return;
  try{if(MYRX==t){await deleteDoc(doc(db,"notices",CURN,"reactions",me.uid));RX[t]=Math.max(0,(RX[t]||1)-1);MYRX=""}
-  else{await setDoc(doc(db,"notices",CURN,"reactions",me.uid),{type:t,at:serverTimestamp()});if(MYRX)RX[MYRX]=Math.max(0,(RX[MYRX]||1)-1);RX[t]=(RX[t]||0)+1;MYRX=t}drawX()}
+  else{await setDoc(doc(db,"notices",CURN,"reactions",me.uid),{type:t,at:serverTimestamp()});if(t==="like"){const p=PUB.find(x=>x.id===CURN);writeNoticeNotification(p,"like",{})}if(MYRX)RX[MYRX]=Math.max(0,(RX[MYRX]||1)-1);RX[t]=(RX[t]||0)+1;MYRX=t}drawX()}
  catch(x){cmErr(err(x))}}
 async function sendCm(){const el=$("cmt"),t=el?el.value.trim():"";if(!t||!CURN)return;if(!prof){cmErr("Your profile could not be loaded.");return}
  try{const d={text:((REPLY?"@"+REPLY.name+" ":"")+t).slice(0,500),authorUid:me.uid,authorName:prof.name,parentId:REPLY?REPLY.id:"",createdAt:serverTimestamp()};
   const r=await addDoc(collection(db,"notices",CURN,"comments"),d);
+  const notice=PUB.find(x=>x.id===CURN);writeNoticeNotification(notice,"comment",{id:r.id,text:t});
   CM.push(Object.assign({id:r.id},d,{createdAt:{seconds:Math.floor(Date.now()/1000)}}));REPLY=null;$("cmt").value="";drawX()}
  catch(x){cmErr(err(x))}}
 async function delCm(id){if(!confirm(T("Delete this comment? This cannot be undone.")))return;
