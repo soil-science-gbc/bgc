@@ -737,3 +737,13 @@ body.pg-not #board{display:block!important;visibility:visible!important;min-heig
 header .brand{gap:8px;white-space:nowrap;}
 header .brand img{width:40px;height:40px;flex:0 0 40px;box-sizing:border-box;border:1px solid rgba(190,205,198,.38)!important;border-radius:5px!important;padding:1px!important;background:transparent!important;box-shadow:none!important;animation:none!important;object-fit:contain;}
 header .brand span{font-size:1.08rem;line-height:1.1;}
+
+
+/* On scroll, keep only the menu control visible; remove the sticky header frame. */
+@media(max-width:760px){
+ header.is-scrolled{background:transparent!important;border-bottom:0!important;box-shadow:none!important;pointer-events:none;}
+ header.is-scrolled .bar{justify-content:flex-end;height:54px;}
+ header.is-scrolled .brand,header.is-scrolled .lg{display:none!important;}
+ header.is-scrolled .burger{pointer-events:auto;margin-right:0;background:var(--s);border:1px solid transparent;box-shadow:0 2px 10px rgba(0,0,0,.12);}
+ header.is-scrolled nav.open{pointer-events:auto;}
+}
