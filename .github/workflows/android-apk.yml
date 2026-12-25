@@ -53,7 +53,8 @@ jobs:
           if "script.bundle.js?v=" + version not in worker:
               raise SystemExit("Service worker precache does not include the current app bundle")
           sw.write_text(worker)
-          PY          npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
+          PY
+          npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
           python - <<'PY'
           from pathlib import Path
           import re
@@ -64,7 +65,7 @@ jobs:
           html = Path("www/index.html").read_text()
           if not re.search(r"""<script[^>]+src=["']script\.bundle\.js(?:\?[^"']*)?["']""", html):
               raise SystemExit("index.html does not load script.bundle.js")
-          if re.search(r'<script[^>]+src=["\\']script\\.js(?:\\?[^"\\']*)?["\\']', html):
+          if re.search(r"""<script[^>]+src=["']script\.js(?:\?v=[^"']*)?["']""", html):
               raise SystemExit("index.html still loads the unbundled script.js")
           bundle = Path("www/script.bundle.js").read_text()
           if "https://www.gstatic.com/firebasejs/" in bundle:
