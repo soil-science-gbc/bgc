@@ -14,8 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=23">
+<style>#nativeSplash{display:none;position:fixed;inset:0;z-index:999999;background:#08306f}#nativeSplash img{width:100%;height:100%;object-fit:cover}</style>
 </head>
 <body class="no-polls">
+<div id="nativeSplash" aria-hidden="true"><img src="splash.png" alt=""></div>
 <div class="vb pnd"><b>Waiting for admin approval.</b> Your email is verified. After the admin confirms your account, you can post and see the student list.</div>
 <div class="vb unv"><b>Please verify your email.</b> We sent a link to your inbox (check Spam too). After clicking it, press “I’ve verified”.<br>
 <button class="btn" id="resend">Resend email</button><button class="btn" onclick="location.reload()">I’ve verified</button></div>
@@ -184,6 +186,7 @@
 <script>
 (()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
 </script>
+<script>addEventListener("DOMContentLoaded",()=>{const p=window.Capacitor;if(p&&typeof p.isNativePlatform==="function"&&p.isNativePlatform()){const s=document.getElementById("nativeSplash");if(s){s.style.display="block";setTimeout(()=>{s.style.opacity="0";s.style.transition="opacity .2s";setTimeout(()=>s.remove(),220)},1000)}}});</script>
 <script type="module" src="script.js?v=37"></script>
 </body>
 </html>
