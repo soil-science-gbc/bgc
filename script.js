@@ -728,8 +728,7 @@ const RXT=[["like","thumb","Like"]];
 let notificationUnsub=null, notificationRows=[];
 async function writeNoticeNotification(p,type,detail){
  if(!me||!prof||!p||!p.authorUid||p.authorUid===me.uid)return;
- const nid=type==="like"?"like_"+p.id+"_"+me.uid:"comment_"+p.id+"_"+detail.id;
- try{await setDoc(doc(db,"notifications",nid),{recipientUid:p.authorUid,actorUid:me.uid,actorName:prof.name||me.email||"Student",noticeId:p.id,noticeTitle:String(p.title||"Notice").slice(0,150),type,text:type==="like"?"liked your notice":String(detail.text||"commented on your notice").slice(0,500),createdAt:serverTimestamp(),read:false})}catch(e){console.warn("Notification could not be saved",e)}
+ try{await addDoc(collection(db,"notifications"),{recipientUid:p.authorUid,actorUid:me.uid,actorName:prof.name||me.email||"Student",noticeId:p.id,noticeTitle:String(p.title||"Notice").slice(0,150),type,text:type==="like"?"liked your notice":String(detail.text||"commented on your notice").slice(0,500),createdAt:serverTimestamp(),read:false})}catch(e){console.warn("Notification could not be saved",e)}
 }
 function drawNotifications(){
  const box=$("notificationsList"),badge=$("notificationBadge");if(!box||!badge)return;
