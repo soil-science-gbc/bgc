@@ -41,18 +41,17 @@ jobs:
           python - <<'PY'
           from PIL import Image
           source = Image.open("logo.png").convert("RGBA")
-          bounds = source.getchannel("A").getbbox()
-          if not bounds:
+          if source.getchannel("A").getbbox() is None:
               raise SystemExit("logo.png has no visible pixels")
-          mark = source.crop(bounds)
-          # Keep the complete logo; white square background prevents launcher-mask cropping.
-          icon = Image.new("RGBA", (1024, 1024), (255, 255, 255, 255))
-          mark.thumbnail((900, 900), Image.Resampling.LANCZOS)
+          # Preserve the full logo and its transparency; never crop it.
+          icon = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+          mark = source.copy()
+          mark.thumbnail((820, 820), Image.Resampling.LANCZOS)
           icon.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           icon.save("assets/icon.png", optimize=True)
-          if Image.open("splash.png").size:
-              Image.open("splash.png").convert("RGB").save("assets/splash.png", optimize=True)
-          else:
+          # Android system splash: transparent logo over the configured blue background.
+          icon.save("assets/splash.png", optimize=True)
+          if not Image.open("splash.png").size:
               raise SystemExit("splash.png is missing")
           PY
       - name: Generate Android project and native assets
