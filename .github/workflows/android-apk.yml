@@ -50,7 +50,7 @@ jobs:
           worker = sw.read_text()
           worker = re.sub(r'const C="[^"]+";', 'const C="gbc-android-' + version + '";', worker, count=1)
           worker = re.sub(r'const PRECACHE=\[[^\]]*\];',
-              'const PRECACHE=["./","index.html","style.css?v=29","script.bundle.js?v=' + version + '","logo.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","splash.png","manifest.webmanifest"];',
+              'const PRECACHE=["./","index.html","style.css?v=30","script.bundle.js?v=' + version + '","logo.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","splash.png","manifest.webmanifest"];',
               worker, count=1)
           if "script.bundle.js?v=" + version not in worker:
               raise SystemExit("Service worker precache does not include the current app bundle")
