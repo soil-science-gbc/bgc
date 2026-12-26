@@ -773,7 +773,9 @@ html,body{scrollbar-width:none;-ms-overflow-style:none;}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0;}
 
 
-/* Native app launch artwork: full-screen crop, then fade to the home page. */
-#appSplash{position:fixed;inset:0;z-index:2147483000;width:100%;height:100%;height:100dvh;background:#08306f;display:grid;place-items:center;overflow:hidden;opacity:1;visibility:visible;transition:opacity .3s ease,visibility .3s ease}
-#appSplash img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+/* Native app launch artwork: preload, decode fully, show the complete image, then fade to home. */
+html.native-splash-active,html.native-splash-active body{width:100%;height:100%;overflow:hidden!important;overscroll-behavior:none!important}
+html.native-splash-active #soilbar,html.native-splash-active #prog,html.native-splash-active header,html.native-splash-active .tabbar,html.native-splash-active #top2{visibility:hidden!important}
+#appSplash{position:fixed;inset:0;z-index:2147483647;width:100vw;height:100vh;height:100dvh;min-height:100%;background:#08306f;display:grid;place-items:center;overflow:hidden;opacity:1;visibility:visible;pointer-events:auto;contain:strict;transition:opacity .3s ease,visibility .3s ease}
+#appSplash img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;max-width:100%;max-height:100%;image-rendering:auto}
 #appSplash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
