@@ -13,12 +13,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=30">
 </head>
 <body class="no-polls">
-<div id="appSplash" aria-hidden="true"><img src="splash.png" alt=""></div>
+<div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"></div>
 <script>
-(()=>{const splash=document.getElementById("appSplash");if(!splash)return;const cap=window.Capacitor;if(!(cap&&typeof cap.isNativePlatform==="function"&&cap.isNativePlatform())){splash.remove();return}window.setTimeout(()=>{splash.classList.add("is-hidden");window.setTimeout(()=>splash.remove(),300)},2000)})();
+(()=>{const splash=document.getElementById("appSplash");if(!splash)return;const cap=window.Capacitor;const native=!!(cap&&typeof cap.isNativePlatform==="function"&&cap.isNativePlatform());if(!native){splash.remove();return}document.documentElement.classList.add("native-splash-active");const img=splash.querySelector("img");let finished=false;const finish=()=>{if(finished)return;finished=true;window.setTimeout(()=>{splash.classList.add("is-hidden");document.documentElement.classList.remove("native-splash-active");window.setTimeout(()=>splash.remove(),300)},2000)};if(img.complete&&img.naturalWidth){if(img.decode)img.decode().catch(()=>{}).finally(finish);else finish()}else{img.addEventListener("load",()=>{if(img.decode)img.decode().catch(()=>{}).finally(finish);else finish()},{once:true});img.addEventListener("error",finish,{once:true});window.setTimeout(finish,8000)}})();
 </script>
 <div class="vb pnd"><b>Waiting for admin approval.</b> Your email is verified. After the admin confirms your account, you can post and see the student list.</div>
 <div class="vb unv"><b>Please verify your email.</b> We sent a link to your inbox (check Spam too). After clicking it, press “I’ve verified”.<br>
