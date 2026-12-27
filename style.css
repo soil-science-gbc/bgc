@@ -1443,3 +1443,7 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 
 /* Keep optional nickname subtle without increasing the compact student-card height. */
 #dir .student-card-info h3 .student-card-nickname{display:inline-block;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-size:.78em;font-weight:650;opacity:.92}
+
+/* Crop frame is drawn on the canvas so each side and corner is independently draggable. */
+.photo-crop-dialog .photo-crop-grid,.photo-crop-dialog .crop-corner,.photo-crop-dialog .crop-handle{display:none!important}
+.photo-crop-dialog .photo-crop-stage canvas{touch-action:none;cursor:move}
