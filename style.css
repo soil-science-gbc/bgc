@@ -1292,3 +1292,20 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
  color:var(--card-accent)!important;opacity:1!important;flex:0 0 auto;
 }
 #dir .student-card .student-card-meta{align-items:flex-start!important;gap:5px!important}
+
+
+/* Compact student cards: values only, separated by dots. */
+#dir .student-card{padding:8px!important;gap:9px!important;min-height:0!important}
+#dir .student-photo-trigger,#dir .student-card>.student-avatar{flex:0 0 66px!important;width:66px!important;min-width:66px!important;height:72px!important;min-height:72px!important;max-width:66px!important;border-radius:10px!important}
+#dir .student-card-info{gap:2px!important}
+#dir .student-card-info h3{font-size:.94rem!important;line-height:1.2!important;margin:0!important}
+#dir .student-card-subtitle{font-size:.72rem!important;line-height:1.2!important;margin:0 0 2px!important}
+#dir .student-card-meta-compact{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important;margin:0 0 2px!important;font-size:.72rem!important;line-height:1.2!important;font-weight:700!important;color:var(--card-fg)!important}
+#dir .student-card-meta-compact>span{display:inline!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--card-fg)!important;box-shadow:none!important}
+#dir .student-card-meta-compact .student-meta-separator{color:var(--card-accent)!important;opacity:1!important}
+#dir .student-card-meta-compact .student-roll-value,#dir .student-card-meta-compact .student-session-value{letter-spacing:.02em}
+#dir .student-card-meta:not(.student-card-meta-compact){margin:1px 0 3px!important}
+#dir .student-card .student-phone-line,#dir .student-card .student-detail-row{font-size:.68rem!important;line-height:1.2!important}
+#dir .student-contact-actions{gap:4px!important;margin-top:2px!important}
+#dir .student-contact-btn{min-height:23px!important;padding:3px 7px!important;font-size:.64rem!important}
+@media(max-width:420px){#dir .student-card{padding:7px!important;gap:8px!important}#dir .student-photo-trigger,#dir .student-card>.student-avatar{flex-basis:58px!important;width:58px!important;min-width:58px!important;height:64px!important;min-height:64px!important;max-width:58px!important}#dir .student-card-info h3{font-size:.88rem!important}#dir .student-card-subtitle,#dir .student-card-meta-compact{font-size:.68rem!important}}
