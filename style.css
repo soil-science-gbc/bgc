@@ -1131,3 +1131,7 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 #dir .avatar-female .student-avatar-silhouette:after{background:linear-gradient(115deg,#a76b91,#79496e 55%,#59364f)}
 #dir .avatar-male .student-avatar-silhouette:before{width:39px;height:39px;top:11%;background:linear-gradient(145deg,#f0d6c1,#b98570);box-shadow:0 -5px 0 2px #33485c,0 2px 5px #34495e35}
 #dir .avatar-male .student-avatar-silhouette:after{background:linear-gradient(115deg,#718ba2,#3e5d78 55%,#304b63)}
+
+/* Profile photo removal control */
+#profilePhotoRemove{margin-top:8px;border-color:#d66b6b;color:#b42318;background:#fff5f5}
+#profilePhotoRemove[hidden]{display:none}
