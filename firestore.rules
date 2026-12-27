@@ -114,7 +114,7 @@ service cloud.firestore {
               && request.resource.data.photoData.size() <= 180000
               && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
         || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
+          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone'])
           && request.resource.data.keys().hasAll(['name','roll','year','session'])
           && okPerson(request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone'])
