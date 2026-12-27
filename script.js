@@ -180,11 +180,17 @@ async function loadPub(){
   if(navigator.onLine)toast(err(e));else toast(L("off"));
  }
  if(ticket!==PUB_LOAD)return;
- fillSubj();render();renderUpcoming();renderDashboard();stats();newBadge();openDeep()
+ fillSubj();render();renderPinnedHome();renderUpcoming();renderDashboard();stats();newBadge();openDeep()
 }
 let DEEP=false;
 function openDeep(){if(DEEP)return;const m=location.hash.match(/^#notice=(.+)$/);if(!m)return;DEEP=true;const id=decodeURIComponent(m[1]);if(PUB.some(p=>p.id==id))openNotice(id);else toast("Notice not found or not published yet.")}
 function fillSubj(){const s=$("sub");if(!s)return;const v=s.value,set=[...new Set(PUB.map(p=>String(p.subject||"").trim()).filter(Boolean))].sort();s.innerHTML='<option value="">'+esc(L("cSubAll"))+"</option>"+set.map(x=>"<option>"+esc(x)+"</option>").join("");s.value=set.indexOf(v)>-1?v:""}
+function renderPinnedHome(){
+ const wrap=$("homePinned"),el=$("homePinnedList");if(!wrap||!el)return;
+ const rows=PUB.filter(p=>p.pinned).slice().sort(byPin).slice(0,4);
+ wrap.hidden=!rows.length;
+ el.innerHTML=rows.map(p=>'<button class="home-pinned-item" type="button" data-notice-open="'+esc(p.id)+'"><span class="home-pinned-tag">📌 '+(LG==="bn"?"পিন করা নোটিশ":"PINNED NOTICE")+'</span><b>'+esc(p.title)+'</b><small>'+esc(p.category||"Notice")+' · '+esc(fd(p))+'</small></button>').join("");
+}
 function renderUpcoming(){const w=$("upw"),el=$("upcoming");if(!w||!el)return;const now=Date.now();
  const U=PUB.filter(p=>(p.category=="Assignment"&&p.deadline)||(p.category=="Exam"&&p.noticeDate)).map(p=>({p,d:p.category=="Assignment"?p.deadline:p.noticeDate})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&new Date(x.d+"T23:59:59").getTime()>=now).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(0,4);
  w.hidden=!U.length;
@@ -709,7 +715,19 @@ async function loadRoutine(){const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").va
  if(ticket!==ROUTINE_LOAD||PG!=="rou"||$("ry").value!==y)return;
  const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
  el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty" style="grid-column:1/-1">No routine has been added yet.</div>'}
-$("ry").onchange=loadRoutine;
+function downloadRoutinePDF(){
+ const y=$("ry").value||"1st Year",rows=cacheGet("routine-"+y)||[];
+ if(!rows.length){toast("এই বর্ষের কোনো রুটিন নেই।");return}
+ const days=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"];
+ const grouped=days.map(day=>({day,rows:rows.filter(r=>r.day===day).slice().sort((a,b)=>String(a.time||"").localeCompare(String(b.time||""),undefined,{numeric:true}))})).filter(g=>g.rows.length);
+ const escHtml=v=>esc(v||"");
+ const body=grouped.map(g=>'<section><h2>'+g.day+'</h2><table><thead><tr><th>সময়</th><th>বিষয়</th><th>শিক্ষক</th><th>রুম</th></tr></thead><tbody>'+g.rows.map(r=>'<tr><td>'+escHtml(r.time)+'</td><td>'+escHtml(r.subject)+'</td><td>'+escHtml(r.teacher)+'</td><td>'+escHtml(r.room)+'</td></tr>').join("")+'</tbody></table></section>').join("");
+ const w=window.open("","_blank");if(!w){toast("PDF তৈরি করতে পপ-আপ অনুমতি দিন।");return}
+ const title=y.replace(/[^a-z0-9]+/gi,"-")+"-Class-Routine";
+ w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>body{font-family:Arial,sans-serif;color:#172b45;padding:24px}header{text-align:center;border-bottom:2px solid #174b80;padding-bottom:14px;margin-bottom:18px}h1{font-size:22px;margin:4px}header p{margin:5px;font-size:12px}section{margin:14px 0;break-inside:avoid}h2{font-size:15px;background:#eaf1f8;padding:8px;border-left:4px solid #174b80}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #aebdce;padding:8px;text-align:left}th{background:#f1f5f9}@page{size:A4;margin:14mm}@media print{body{padding:0}}</style></head><body><header><h1>Government Barishal College</h1><p>Department of Soil Science</p><h2>'+escHtml(y)+' — Weekly Class Routine</h2></header>'+body+'<script>window.onload=()=>setTimeout(()=>window.print(),250);window.onafterprint=()=>window.close();<\/script></body></html>');
+ w.document.close();
+}
+$("routineDownload").onclick=downloadRoutinePDF;$("ry").onchange=loadRoutine;
 async function saveRou(msg){try{await setDoc(doc(db,"routines",RY),{rows:RR,updatedAt:serverTimestamp()});await logAdminActivity("Routine updated",RY+" · "+msg);toast(msg);okTick()}catch(x){toast(err(x))}}
 async function adminRou(y){const ticket=beginAdminView("routine");RY=y||RY;let readError="";try{const d=await getDoc(doc(db,"routines",RY));RR=d.exists()?(d.data().rows||[]):[]}catch(e){RR=[];readError=err(e)}if(!isCurrentAdminView("routine",ticket))return;drawRou();if(readError)$("alist").insertAdjacentHTML("afterbegin",'<div class="empty">Could not load routine: '+esc(readError)+'</div>')}
 function drawRou(){const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"];
