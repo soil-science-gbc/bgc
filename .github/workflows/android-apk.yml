@@ -304,6 +304,22 @@ jobs:
               raise SystemExit("Could not locate release buildType in generated Gradle file")
           p.write_text(s)
           PY
+      - name: Verify Google OAuth matches the actual release signing certificate
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ACTUAL_SHA1=$(keytool -list -v -keystore android/app/gbc-release.jks -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" | awk -F': ' '/SHA1:/{print $2; exit}' | tr -d ': ' | tr '[:upper:]' '[:lower:]')
+          JSON_SHA1=$(python -c 'import json; d=json.load(open("google-services.json")); print(next((o["android_info"]["certificate_hash"] for c in d["client"] for o in c.get("oauth_client",[]) if o.get("client_type")==1 and o.get("android_info",{}).get("package_name")=="bd.gov.barisalcollege.soilscience"), ""))')
+          if [ -z "$ACTUAL_SHA1" ] || [ "$ACTUAL_SHA1" != "$JSON_SHA1" ]; then
+            echo "::error::Release keystore SHA-1 does not match the Android OAuth client in google-services.json."
+            echo "Release SHA-1: $ACTUAL_SHA1"
+            echo "Firebase JSON SHA-1: $JSON_SHA1"
+            exit 1
+          fi
+          echo "Google OAuth SHA-1 matches the actual signed APK certificate."
       - name: Set Android version code
         run: |
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
