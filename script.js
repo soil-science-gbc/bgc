@@ -1,6 +1,6 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithCredential,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
-import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
 // Public web config (not secret). Security comes from firestore.rules.
 const cfg={
@@ -39,7 +39,7 @@ const revivePosts=a=>(a||[]).map(p=>({...p,createdAt:p.createdAt&&p.createdAt.se
 const storePosts=a=>(a||[]).map(p=>({...p,createdAt:secs(p)?{seconds:secs(p)}:null}));
 
 const ICN={
-settings:'<circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2.5 12h2m15 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+settings:'<circle cx="12" cy="12" r="3.2"/><path d="M10.2 2.8h3.6l.55 2.25a7.6 7.6 0 011.75 1.02l2.2-.7 1.8 3.12-1.65 1.62a7.8 7.8 0 010 2.02l1.65 1.62-1.8 3.12-2.2-.7a7.6 7.6 0 01-1.75 1.02l-.55 2.25h-3.6l-.55-2.25a7.6 7.6 0 01-1.75-1.02l-2.2.7-1.8-3.12 1.65-1.62a7.8 7.8 0 010-2.02L3.9 8.5l1.8-3.12 2.2.7a7.6 7.6 0 011.75-1.02z"/>',
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
 users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/>',
 chat:'<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>',
@@ -211,7 +211,8 @@ let DIR_LOAD=0;
 function studentDirectoryCard(p,clickable){
  const photo=p.photoData?'<img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'">':'<div class="student-avatar student-avatar-empty" aria-hidden="true">👤</div>';
  const name=clickable?'<button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button>':esc(p.name);
- return '<article class="card student-card">'+photo+'<div class="student-card-info"><h3>'+name+'</h3><div class="student-card-meta"><span><b>Year:</b> '+esc(p.year||"—")+'</span><span><b>Session:</b> '+esc(p.session||"—")+'</span><span><b>Roll:</b> '+esc(p.roll||"—")+'</span></div></div></article>';
+ const phone=p.showPhone&&p.phone?'<span><b>Phone:</b> '+esc(p.phone)+'</span>':"";
+ return '<article class="card student-card">'+photo+'<div class="student-card-info"><h3>'+name+'</h3><div class="student-card-meta"><span><b>Year:</b> '+esc(p.year||"—")+'</span><span><b>Session:</b> '+esc(p.session||"—")+'</span><span><b>Roll:</b> '+esc(p.roll||"—")+'</span>'+phone+'</div></div></article>';
 }
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
@@ -230,7 +231,7 @@ async function loadDir(){
   const snap=await getDocs(collection(db,"publicProfiles"));
   if(ticket!==DIR_LOAD||PG!=="st")return;
   const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
-  cacheSet("directory",a);
+  cacheSet("directory",a.map(({phone,showPhone,...p})=>({...p,showPhone:false})));
   el.innerHTML=a.length?'<div class="grid">'+a.map(p=>studentDirectoryCard(p,true)).join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
  }catch(e){if(ticket===DIR_LOAD&&PG==="st")el.innerHTML='<div class="empty">Could not load students: '+esc(err(e))+"</div>"}
 }
@@ -284,10 +285,10 @@ $("forgot").onclick=async()=>{const m=$("lf").querySelector(".msg"),em=$("lf").e
  try{await sendPasswordResetEmail(auth,em);m.textContent="Password reset email sent (check Spam)."}catch(x){m.textContent=err(x),shake(m)}};
 $("resend").onclick=async()=>{try{await sendEmailVerification(auth.currentUser);toast("Verification email sent. Check inbox and Spam.")}catch(x){toast(err(x))}};
 $("logout").onclick=()=>signOut(auth);
-let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="";const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),pendingProfilePhoto||prof?.photoData||""])};function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
+let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="";const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),pendingProfilePhoto||prof?.photoData||"",!!f.showPhone.checked])};function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
 $("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
 $("profilePhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("profilePhotoMsg");if(!f)return;m.textContent="Opening crop tool…";try{const cropped=await cropPhoto(f);if(cropped){pendingProfilePhoto=cropped;$("profilePhotoPreview").src=cropped;$("profilePhotoPreview").hidden=false;m.textContent="1:1 photo ready to save."}else m.textContent="Crop cancelled.";syncProfileSave()}catch(x){m.textContent=err(x);pendingProfilePhoto="";syncProfileSave()}e.target.value=""});$("profileCancel").onclick=()=>{if(PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()};$("prd").addEventListener("cancel",e=>{if(PROFILE_DIRTY){e.preventDefault();if(confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))$("prd").close()}});$("prd").addEventListener("click",e=>{if(e.target===$("prd")&&PROFILE_DIRTY){e.preventDefault();if(!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()}});
-$("mf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=$("profileSaveMsg");const name=f.elements.n.value.trim();if(name.length<2||name.length>80){m.textContent=LG==="bn"?"নাম ২ থেকে ৮০ অক্ষরের মধ্যে দিন।":"Name must be 2–80 characters.";return}m.textContent=LG==="bn"?"সেভ হচ্ছে…":"Saving…";$("profileSave").disabled=true;try{const photoData=pendingProfilePhoto||prof.photoData||"";const b=writeBatch(db);b.update(doc(db,"users",me.uid),{name});b.update(doc(db,"publicProfiles",me.uid),{name,photoData});await b.commit();prof={...prof,name,photoData};pendingProfilePhoto="";PROFILE_ORIGINAL=profileSnapshot();PROFILE_DIRTY=false;m.textContent=LG==="bn"?"পরিবর্তন সেভ হয়েছে":"Changes saved";$("prd").close();toast(LG==="bn"?"প্রোফাইল আপডেট হয়েছে":"Profile updated.");loadDir()}catch(x){m.textContent=err(x);syncProfileSave();shake(m)}};
+$("mf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=$("profileSaveMsg");const name=f.elements.n.value.trim(),showPhone=!!f.elements.showPhone.checked,phone=f.elements.ph.value.trim();if(name.length<2||name.length>80){m.textContent=LG==="bn"?"নাম ২ থেকে ৮০ অক্ষরের মধ্যে দিন।":"Name must be 2–80 characters.";return}if(showPhone&&!PH.test(phone)){m.textContent=LG==="bn"?"ডিরেক্টরিতে দেখানোর আগে সঠিক ফোন নম্বর প্রয়োজন।":"A valid phone number is required to show it in the directory.";return}m.textContent=LG==="bn"?"সেভ হচ্ছে…":"Saving…";$("profileSave").disabled=true;try{const photoData=pendingProfilePhoto||prof.photoData||"";const b=writeBatch(db);b.update(doc(db,"users",me.uid),{name});const publicUpdate={name,photoData,showPhone};if(showPhone)publicUpdate.phone=phone;else publicUpdate.phone=deleteField();b.update(doc(db,"publicProfiles",me.uid),publicUpdate);await b.commit();prof={...prof,name,photoData,showPhone};if(showPhone)prof.phone=phone;else delete prof.phone;pendingProfilePhoto="";PROFILE_ORIGINAL=profileSnapshot();PROFILE_DIRTY=false;m.textContent=LG==="bn"?"পরিবর্তন সেভ হয়েছে":"Changes saved";$("prd").close();toast(LG==="bn"?"প্রোফাইল আপডেট হয়েছে":"Profile updated.");loadDir()}catch(x){m.textContent=err(x);syncProfileSave();shake(m)}};
 
 // new post
 const pf=$("pf"),pc=$("pcat");
@@ -510,7 +511,7 @@ document.addEventListener("click",e=>{
  const o=e.target.closest("[data-open]");
  if(o){menu(false);const k=o.dataset.open;
   if((k=="post"||k=="prd"||k=="mine")&&!prof){toast("Your profile could not be loaded. Log out, log in again, and make sure your email is verified.");return}
-  if(k=="prd"){const f=$("mf").elements;pendingProfilePhoto="";$("profilePhotoFile").value="";$("profilePhotoPreview").src=prof.photoData||"";$("profilePhotoPreview").hidden=!prof.photoData;$("profilePhotoMsg").textContent="";f.n.value=prof.name;f.r.value=prof.roll;f.y.value=prof.year;f.s.value=prof.session;f.ph.value="";PROFILE_ORIGINAL="";PROFILE_DIRTY=false;getDoc(doc(db,"users",me.uid)).then(d=>{if(d.exists()){f.ph.value=d.data().phone||"";PROFILE_ORIGINAL=profileSnapshot();}}).catch(()=>{});PROFILE_ORIGINAL=profileSnapshot();$("profileSaveMsg").textContent="";$("profileSave").disabled=true;$("profileSave").textContent=LG==="bn"?"কোনো পরিবর্তন নেই":"No changes"}
+  if(k=="prd"){const f=$("mf").elements;pendingProfilePhoto="";$("profilePhotoFile").value="";$("profilePhotoPreview").src=prof.photoData||"";$("profilePhotoPreview").hidden=!prof.photoData;$("profilePhotoMsg").textContent="";f.n.value=prof.name;f.r.value=prof.roll;f.y.value=prof.year;f.s.value=prof.session;f.ph.value="";f.showPhone.checked=!!prof.showPhone;PROFILE_ORIGINAL="";PROFILE_DIRTY=false;getDoc(doc(db,"users",me.uid)).then(d=>{if(d.exists()){f.ph.value=d.data().phone||"";PROFILE_ORIGINAL=profileSnapshot();syncProfileSave();}}).catch(()=>{});PROFILE_ORIGINAL=profileSnapshot();$("profileSaveMsg").textContent="";$("profileSave").disabled=true;$("profileSave").textContent=LG==="bn"?"কোনো পরিবর্তন নেই":"No changes"}
   if(k=="mine")loadMine();if(k=="reg"&&$("login").open)$("login").close();$(k).showModal()}
  if(e.target.closest("[data-notice-back]")){e.preventDefault();$("nd").close();location.hash="#/notices";return}
  const nt=e.target.closest("[data-notice-open]");if(nt){location.hash="notice="+encodeURIComponent(nt.dataset.noticeOpen);return}
