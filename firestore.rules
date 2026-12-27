@@ -74,9 +74,10 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
-        && request.resource.data.keys().hasAll(['name','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
+        && request.resource.data.keys().hasOnly(['name','gender','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
+        && request.resource.data.keys().hasAll(['name','gender','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
         && okPerson(request.resource.data)
+        && request.resource.data.gender in ['male','female']
         && okPhoneNumber(request.resource.data.phone)
         && okOptionalPhone(request.resource.data.whatsappPhone)
         && request.resource.data.whatsappSame is bool
@@ -85,8 +86,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       // A student may change only their name and WhatsApp preferences.
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','whatsappPhone','whatsappSame'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','gender','whatsappPhone','whatsappSame'])
         && request.resource.data.name is string
+        && request.resource.data.gender in ['male','female']
         && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
         && okOptionalPhone(request.resource.data.whatsappPhone)
         && request.resource.data.whatsappSame is bool
@@ -98,23 +100,25 @@ service cloud.firestore {
       allow read: if isAdmin() || approved();
       // Admin approval creates the public profile, including the chosen WhatsApp number.
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone','cardTheme'])
-        && request.resource.data.keys().hasAll(['name','roll','year','session'])
-        && okPerson(request.resource.data) && okPhoto(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name','gender','roll','year','session','photoData','whatsappPhone','cardTheme'])
+        && request.resource.data.keys().hasAll(['name','gender','roll','year','session'])
+        && okPerson(request.resource.data) && request.resource.data.gender in ['male','female'] && okPhoto(request.resource.data)
         && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone));
       allow update: if (
           isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone','cardTheme'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data) && okPhoto(request.resource.data)
+          && request.resource.data.keys().hasOnly(['name','gender','roll','year','session','photoData','whatsappPhone','cardTheme'])
+          && request.resource.data.keys().hasAll(['name','gender','roll','year','session'])
+          && okPerson(request.resource.data) && request.resource.data.gender in ['male','female'] && okPhoto(request.resource.data)
           && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone))
         ) || (
           verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl','whatsappPhone','cardTheme'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session','showPhone'])
+          && request.resource.data.keys().hasOnly(['name','gender','roll','year','session','photoData','showPhone','phone','facebookUrl','whatsappPhone','cardTheme'])
+          && request.resource.data.keys().hasAll(['name','gender','roll','year','session','showPhone'])
           && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl','whatsappPhone','cardTheme'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','gender','photoData','showPhone','phone','facebookUrl','whatsappPhone','cardTheme'])
           && request.resource.data.name is string
+          && request.resource.data.gender in ['male','female']
+          && request.resource.data.gender == getAfter(/databases/$(database)/documents/users/$(uid)).data.gender
           && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
           && request.resource.data.showPhone is bool
           && (request.resource.data.showPhone == false
