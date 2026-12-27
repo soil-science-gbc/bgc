@@ -22,15 +22,21 @@ function cropPhoto(file){
  return new Promise((resolve,reject)=>{
   if(!file||!file.type.startsWith("image/")){reject(Error("Choose an image file."));return}
   const url=URL.createObjectURL(file),img=new Image(),dlg=$("photoCropDialog"),cv=$("photoCropCanvas"),ctx=cv.getContext("2d"),zoom=$("photoCropZoom");
-  let done=false,scale=1,x=0,y=0,drag=null,pointers=new Map(),pinchStart=0,pinchZoom=1;
+  let source=img,done=false,scale=1,x=0,y=0,drag=null,pointers=new Map(),pinchStart=0,pinchZoom=1;
   const finish=value=>{if(done)return;done=true;try{dlg.close()}catch(e){}URL.revokeObjectURL(url);resolve(value)};
-  const draw=()=>{const w=img.naturalWidth,h=img.naturalHeight,size=cv.width,base=Math.max(size/w,size/h);scale=base*Number(zoom.value);x=Math.min(0,Math.max(size-w*scale,x));y=Math.min(0,Math.max(size-h*scale,y));ctx.clearRect(0,0,size,size);ctx.drawImage(img,x,y,w*scale,h*scale)};
+  const dimensions=()=>({w:source.naturalWidth||source.width,h:source.naturalHeight||source.height});
+  const reset=()=>{const d=dimensions(),base=Math.max(cv.width/d.w,cv.height/d.h);zoom.value="1";scale=base;x=(cv.width-d.w*scale)/2;y=(cv.height-d.h*scale)/2};
+  const draw=()=>{const d=dimensions(),size=cv.width,base=Math.max(size/d.w,size/d.h);scale=base*Number(zoom.value);x=Math.min(0,Math.max(size-d.w*scale,x));y=Math.min(0,Math.max(size-d.h*scale,y));ctx.clearRect(0,0,size,size);ctx.drawImage(source,x,y,d.w*scale,d.h*scale)};
   img.onload=()=>{
-   cv.width=300;cv.height=300;zoom.value="1";scale=Math.max(300/img.naturalWidth,300/img.naturalHeight);x=(300-img.naturalWidth*scale)/2;y=(300-img.naturalHeight*scale)/2;
+   cv.width=300;cv.height=300;reset();
    $("photoCropCancel").onclick=()=>finish(null);
-   $("photoCropApply").onclick=()=>{try{const out=document.createElement("canvas");out.width=320;out.height=320;const crop=300/scale;out.getContext("2d").drawImage(img,-x/scale,-y/scale,crop,crop,0,0,320,320);let q=.82,data=out.toDataURL("image/jpeg",q);while(data.length>145000&&q>.42){q-=.08;data=out.toDataURL("image/jpeg",q)}if(data.length>180000)throw Error("Image is too large after cropping. Choose another photo.");finish(data)}catch(e){$("photoCropMsg").textContent=e.message}};
-   zoom.oninput=draw;const distance=()=>{const pts=[...pointers.values()];return pts.length<2?0:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)drag={px:e.clientX,py:e.clientY,x,y};else if(pointers.size===2){pinchStart=distance();pinchZoom=Number(zoom.value);drag=null}};cv.onpointermove=e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2&&pinchStart){zoom.value=String(Math.max(1,Math.min(3,pinchZoom*distance()/pinchStart)));draw()}else if(drag){x=drag.x+e.clientX-drag.px;y=drag.y+e.clientY-drag.py;draw()}};const stop=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=0;drag=pointers.size===1?{px:[...pointers.values()][0].x,py:[...pointers.values()][0].y,x,y}:null};cv.onpointerup=stop;cv.onpointercancel=stop;
-   $("photoCropMsg").textContent="Drag the image to adjust. Use zoom if needed.";draw();dlg.showModal();
+   $("photoCropRotate").onclick=()=>{const d=dimensions(),rot=document.createElement("canvas");rot.width=d.h;rot.height=d.w;const rctx=rot.getContext("2d");rctx.translate(rot.width/2,rot.height/2);rctx.rotate(Math.PI/2);rctx.drawImage(source,-d.w/2,-d.h/2);source=rot;reset();draw()};
+   $("photoCropApply").onclick=()=>{try{const out=document.createElement("canvas");out.width=320;out.height=320;const crop=300/scale;out.getContext("2d").drawImage(source,-x/scale,-y/scale,crop,crop,0,0,320,320);let q=.82,data=out.toDataURL("image/jpeg",q);while(data.length>145000&&q>.42){q-=.08;data=out.toDataURL("image/jpeg",q)}if(data.length>180000)throw Error("Image is too large after cropping. Choose another photo.");finish(data)}catch(e){$("photoCropMsg").textContent=e.message}};
+   zoom.oninput=draw;const distance=()=>{const pts=[...pointers.values()];return pts.length<2?0:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};
+   cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)drag={px:e.clientX,py:e.clientY,x,y};else if(pointers.size===2){pinchStart=distance();pinchZoom=Number(zoom.value);drag=null}};
+   cv.onpointermove=e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2&&pinchStart){zoom.value=String(Math.max(1,Math.min(3,pinchZoom*distance()/pinchStart)));draw()}else if(drag){x=drag.x+e.clientX-drag.px;y=drag.y+e.clientY-drag.py;draw()}};
+   const stop=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=0;drag=pointers.size===1?{px:[...pointers.values()][0].x,py:[...pointers.values()][0].y,x,y}:null};cv.onpointerup=stop;cv.onpointercancel=stop;
+   $("photoCropMsg").textContent="Drag to reposition. Pinch or zoom to adjust.";draw();dlg.showModal();
   };
   img.onerror=()=>{URL.revokeObjectURL(url);reject(Error("This image format could not be opened. Choose JPG or PNG."))};img.src=url;
  });
