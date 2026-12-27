@@ -97,10 +97,10 @@ service cloud.firestore {
     match /publicProfiles/{uid} {
       allow read: if isAdmin() || approved();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','facebookUrl'])
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
         && request.resource.data.keys().hasAll(['name','roll','year','session'])
         && okPerson(request.resource.data)
-        && (!('facebookUrl' in request.resource.data) || (request.resource.data.facebookUrl is string && request.resource.data.facebookUrl.size() <= 300 && request.resource.data.facebookUrl.matches('^https://(www\\.)?facebook\\.com/.*
+        && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
           || (request.resource.data.photoData is string
             && request.resource.data.photoData.size() <= 180000
             && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
@@ -123,13 +123,15 @@ service cloud.firestore {
           && (request.resource.data.showPhone == false
             ? !('phone' in request.resource.data)
             : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
+          && (!('facebookUrl' in request.resource.data) || (request.resource.data.facebookUrl is string
+            && request.resource.data.facebookUrl.size() <= 300
+            && request.resource.data.facebookUrl.matches('^https://(www\\.)?facebook\\.com/.*$')))
           && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
             || (request.resource.data.photoData is string
               && request.resource.data.photoData.size() <= 180000
               && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
       allow delete: if isAdmin();
     }
-
 
     match /notices/{id} {
       allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
