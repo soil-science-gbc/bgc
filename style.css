@@ -822,3 +822,14 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 
 /* Clear, accessible opt-in control for showing a phone number in the student directory. */
 .phone-visibility-option{display:flex;align-items:center;gap:10px;margin:16px 0 5px;font-weight:600}.phone-visibility-option input{width:19px;height:19px;flex:0 0 19px;accent-color:var(--ac)}.phone-visibility-note{display:block;margin:0 0 14px 29px;color:var(--mu);font-size:.8rem;line-height:1.5}
+
+
+/* Add consistent breathing room between icons and labels in the lower mobile menu actions. */
+@media(max-width:760px){
+ header nav [data-open="post"] .ic,
+ header nav [data-open="prd"] .ic,
+ header nav [data-open="mine"] .ic,
+ header nav #notificationsOpen .ic,
+ header nav #admbtn .ic,
+ header nav #logout .ic{margin-right:8px!important}
+}
