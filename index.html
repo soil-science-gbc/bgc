@@ -137,7 +137,7 @@
 <form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview" hidden><div><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number (read-only)</label><input name="r" required maxlength="20" readonly>
 <label>Phone number (read-only)</label><input name="ph" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel" readonly>
-<label class="phone-visibility-option"><input type="checkbox" name="showPhone" id="showPhoneInDirectory"> Show my phone number in the student directory</label><small class="phone-visibility-note">Optional. Off by default. If enabled, your number is visible only to approved, signed-in students. You can turn it off anytime.</small>
+<label class="phone-visibility-option"><input type="checkbox" name="showPhone" id="showPhoneInDirectory"> <span id="showPhoneLabel">Show my phone number in the student directory</span></label><small class="phone-visibility-note" id="showPhoneNote">Optional. Off by default. If enabled, your number is visible only to approved, signed-in students. You can turn it off anytime.</small>
 <label>Year (read-only)</label><select name="y" class="yr" disabled></select>
 <label>Session (read-only)</label><select name="s" class="ss" disabled></select>
 <p class="msg" id="profileSaveMsg"></p><div class="profile-form-actions"><button class="btn" type="button" id="profileCancel">Cancel</button><button class="btn pri" type="submit" id="profileSave">Save changes</button></div></form></dialog>
