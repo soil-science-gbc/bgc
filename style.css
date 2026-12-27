@@ -1389,3 +1389,47 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 .routine-tools{align-items:center;gap:10px}
 .routine-tools #routineDownload{white-space:nowrap}
 @media(max-width:480px){.routine-tools{display:flex;flex-wrap:wrap}.routine-tools select{flex:1 1 130px}.routine-tools #routineDownload{flex:1 1 140px}}
+
+
+/* Student directory: one continuous, theme-aware page surface */
+body.pg-st{
+ background:var(--bg)!important;
+ background-image:linear-gradient(145deg,
+  color-mix(in srgb,var(--ac) 17%,var(--bg)) 0%,
+  var(--bg) 48%,
+  color-mix(in srgb,var(--a2) 10%,var(--bg)) 100%)!important;
+ background-attachment:fixed!important;
+}
+body.pg-st #students{
+ position:relative;
+ isolation:isolate;
+ min-height:calc(100vh - 62px);
+ min-height:calc(100dvh - 62px);
+ padding:28px 0 calc(112px + env(safe-area-inset-bottom,0px));
+ overflow:hidden;
+ background:transparent!important;
+}
+body.pg-st #students::before{
+ content:"";
+ position:absolute;
+ z-index:-1;
+ inset:0;
+ pointer-events:none;
+ background:
+  radial-gradient(ellipse at 8% 5%,color-mix(in srgb,var(--ac) 17%,transparent),transparent 42%),
+  radial-gradient(ellipse at 92% 38%,color-mix(in srgb,var(--a2) 13%,transparent),transparent 44%),
+  linear-gradient(180deg,color-mix(in srgb,var(--s) 18%,transparent),transparent 38%,color-mix(in srgb,var(--s) 12%,transparent));
+}
+body.pg-st #students>.w{position:relative;z-index:1}
+body.pg-st #students .hd{
+ padding:17px 19px 5px;margin:10px 0 18px;
+ border:1px solid color-mix(in srgb,var(--ln) 75%,transparent);
+ border-radius:20px;
+ background:color-mix(in srgb,var(--s) 78%,transparent);
+ box-shadow:0 12px 34px rgba(20,35,60,.07);
+}
+body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
+@media(max-width:600px){
+ body.pg-st #students{padding-top:20px}
+ body.pg-st #students .hd{padding:15px 15px 4px;margin-top:8px}
+}
