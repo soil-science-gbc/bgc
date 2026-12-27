@@ -189,6 +189,7 @@ service cloud.firestore {
         && request.resource.data.noticeId is string
         && exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId))
         && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.authorUid == request.resource.data.recipientUid
+        && parentPublished(request.resource.data.noticeId)
         && request.resource.data.type in ['like','comment']
         && request.resource.data.text is string && request.resource.data.text.size() <= 500
         && request.resource.data.noticeTitle is string && request.resource.data.noticeTitle.size() <= 150
