@@ -849,11 +849,17 @@ async function writeNoticeNotification(p,type,detail){
  if(!me||!prof||!p||!p.authorUid||p.authorUid===me.uid)return;
  try{await addDoc(collection(db,"notifications"),{recipientUid:p.authorUid,actorUid:me.uid,actorName:prof.name||me.email||"Student",noticeId:p.id,noticeTitle:String(p.title||"Notice").slice(0,150),type,text:type==="like"?"liked your notice":String(detail.text||"commented on your notice").slice(0,500),createdAt:serverTimestamp(),read:false})}catch(e){console.warn("Notification could not be saved",e)}
 }
+function notificationsEnabled(){return localStorage.getItem("gbc-inapp-notifications")!=="0"}
 function drawNotifications(){
- const box=$("notificationsList"),badge=$("notificationBadge");if(!box||!badge)return;
- const unread=notificationRows.filter(n=>!n.read).length;badge.hidden=!unread;badge.textContent=unread>9?"9+":String(unread);
- box.innerHTML=notificationRows.length?notificationRows.map(n=>'<button class="notification-item'+(n.read?"":" unread")+'" type="button" data-notification-id="'+esc(n.id)+'" data-notice-id="'+esc(n.noticeId||"")+'"><span class="notification-icon">'+ico(n.type==="like"?"heart":"chat")+'</span><span class="notification-copy"><b>'+esc(n.actorName||"Someone")+'</b> '+esc(n.text||"interacted with your notice")+'<small>'+esc(n.noticeTitle||"")+' · '+esc(n.createdAt&&n.createdAt.toDate?n.createdAt.toDate().toLocaleString():"Just now")+'</small></span>'+(n.read?"":'<i class="notification-dot"></i>')+'</button>').join(""):'<div class="empty">No notifications yet.</div>';
+ const box=$("notificationsList"),badge=$("notificationBadge"),toggle=$("notificationMasterToggle"),readAll=$("notificationsReadAll");if(!box||!badge)return;
+ const enabled=notificationsEnabled(),unread=notificationRows.filter(n=>!n.read).length;
+ badge.hidden=!enabled||!unread;badge.textContent=unread>9?"9+":String(unread);
+ if(toggle)toggle.textContent=enabled?(LG==="bn"?"সব নোটিফিকেশন বন্ধ করুন":"Turn off all notifications"):(LG==="bn"?"সব নোটিফিকেশন চালু করুন":"Turn on all notifications");
+ if(readAll)readAll.hidden=!enabled||!unread;
+ box.innerHTML=!enabled?'<div class="empty">Notifications are turned off on this device. Turn them on to view updates.</div>':(notificationRows.length?notificationRows.map(n=>'<button class="notification-item'+(n.read?"":" unread")+'" type="button" data-notification-id="'+esc(n.id)+'" data-notice-id="'+esc(n.noticeId||"")+'"><span class="notification-icon">'+ico(n.type==="like"?"heart":"chat")+'</span><span class="notification-copy"><b>'+esc(n.actorName||"Someone")+'</b> '+esc(n.text||"interacted with your notice")+'<small>'+esc(n.noticeTitle||"")+' · '+esc(n.createdAt&&n.createdAt.toDate?n.createdAt.toDate().toLocaleString():"Just now")+'</small></span>'+(n.read?"":'<i class="notification-dot"></i>')+'</button>').join(""):'<div class="empty">No notifications yet.</div>');
 }
+$("notificationMasterToggle").onclick=()=>{localStorage.setItem("gbc-inapp-notifications",notificationsEnabled()?"0":"1");drawNotifications()};
+$("notificationsReadAll").onclick=async()=>{const unread=notificationRows.filter(n=>!n.read);await Promise.all(unread.map(n=>updateDoc(doc(db,"notifications",n.id),{read:true}).catch(()=>{})));notificationRows=notificationRows.map(n=>Object.assign({},n,{read:true}));drawNotifications()};
 function watchNotifications(){
  if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me||!prof)return;
  notificationUnsub=onSnapshot(query(collection(db,"notifications"),where("recipientUid","==",me.uid)),snap=>{notificationRows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0)).slice(0,60);drawNotifications()},e=>console.warn("Notification listener",e));
