@@ -1447,3 +1447,17 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 /* Crop frame is drawn on the canvas so each side and corner is independently draggable. */
 .photo-crop-dialog .photo-crop-grid,.photo-crop-dialog .crop-corner,.photo-crop-dialog .crop-handle{display:none!important}
 .photo-crop-dialog .photo-crop-stage canvas{touch-action:none;cursor:move}
+
+/* Student directory search, loading and friendly empty states */
+.directory-tools{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(115px,.8fr));gap:9px;margin:0 0 16px}
+.directory-tools input,.directory-tools select{min-width:0;width:100%;min-height:43px;border:1px solid var(--ln);border-radius:12px;padding:9px 12px;background:var(--s);color:var(--tx);font:inherit}
+.directory-result-count{grid-column:1/-1;color:var(--mu);font-size:.78rem;padding:0 3px}
+.empty-state{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:30px 18px;min-height:175px;border:1px dashed var(--ln);border-radius:18px;background:color-mix(in srgb,var(--s) 76%,transparent);color:var(--tx)}
+.empty-state-icon{font-size:2rem;line-height:1.2}.empty-state small{max-width:340px;color:var(--mu);line-height:1.55}
+.directory-skeleton{display:grid;gap:12px}.directory-skeleton i,.routine-skeleton i{display:block;height:95px;border-radius:16px;background:linear-gradient(100deg,var(--s) 25%,color-mix(in srgb,var(--ln) 60%,var(--s)) 50%,var(--s) 75%);background-size:200% 100%;animation:shim 1.2s ease-in-out infinite}
+.routine-skeleton{display:grid;gap:12px}.routine-skeleton i{height:135px}
+.offline-note{padding:8px 12px;margin-bottom:10px;border-radius:10px;background:color-mix(in srgb,var(--ac) 10%,var(--s));color:var(--mu);font-size:.8rem}
+#list .empty-state,#rl .empty-state{animation:emptyIn .28s ease both}
+@keyframes emptyIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){.directory-tools{grid-template-columns:1fr 1fr}.directory-tools input{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.directory-skeleton i,.routine-skeleton i,#list .empty-state,#rl .empty-state{animation:none!important}}
