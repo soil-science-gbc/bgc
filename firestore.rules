@@ -126,7 +126,7 @@ service cloud.firestore {
           && (request.resource.data.showPhone == false
             ? (!('phone' in request.resource.data) && !('whatsappPhone' in request.resource.data))
             : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)
-              && 'whatsappPhone' in request.resource.data && request.resource.data.whatsappPhone == get(/databases/$(database)/documents/users/$(uid)).data.whatsappPhone))
+              && 'whatsappPhone' in request.resource.data && request.resource.data.whatsappPhone == getAfter(/databases/$(database)/documents/users/$(uid)).data.whatsappPhone))
           && (!('facebookUrl' in request.resource.data) || (request.resource.data.facebookUrl is string
             && request.resource.data.facebookUrl.size() <= 300
             && request.resource.data.facebookUrl.matches('^https://(www\\.)?facebook\\.com/.*$')))
