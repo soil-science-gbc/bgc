@@ -340,7 +340,7 @@ html[lang=bn] h1,html[lang=bn] h2,html[lang=bn] h3{font-family:'Noto Sans Bengal
 #students{display:none}
 .pg-st #students{display:block;animation:pageIn .5s cubic-bezier(.2,1,.3,1)}
 .pg-st .hero,.pg-st .soil,.pg-st .stats,.pg-st .themes,.pg-st #board,.pg-st #polls,.pg-st .welcome-w{display:none!important}
-@keyframes pageIn{from{opacity:0;transform:translateX(30px)}}
+@keyframes pageIn{from{opacity:0}to{opacity:1}}
 .back{margin-bottom:14px}
 .welcome{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 14%,var(--s)),var(--s));border:1px solid var(--ln);border-radius:20px;padding:16px 18px;margin-top:18px}
 .welcome b{font-size:1.05rem}.welcome p{margin:2px 0 0;color:var(--mu);font-size:.92rem;max-width:520px}
@@ -779,3 +779,12 @@ html.native-splash-active #soilbar,html.native-splash-active #prog,html.native-s
 #appSplash{position:fixed;inset:0;z-index:2147483647;width:100vw;height:100vh;height:100dvh;min-height:100%;background:#08306f;display:grid;place-items:center;overflow:hidden;opacity:1;visibility:visible;pointer-events:auto;contain:strict;transition:opacity .3s ease,visibility .3s ease}
 #appSplash img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;max-width:100%;max-height:100%;image-rendering:auto}
 #appSplash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+
+
+/* Android WebView: keep the page centered, prevent sideways drift, and hide the native right scrollbar. */
+html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none!important}
+body{position:relative}
+*,*::before,*::after{-webkit-overflow-scrolling:touch}
+::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important}
+html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
+#students,#routine{animation:pageIn .25s ease both}
