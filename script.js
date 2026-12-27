@@ -211,7 +211,7 @@ async function refreshStudentCount(){
 }
 let DIR_LOAD=0;
 function studentDirectoryCard(p,clickable){
- const photo=p.photoData?'<button class="student-photo-trigger" type="button" data-student-photo="'+esc(p.id)+'" data-photo-src="'+esc(p.photoData)+'" aria-label="View '+esc(p.name||"student")+' photo"><img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'"><span class="student-photo-view" aria-hidden="true">◉</span></button>':'<div class="student-avatar student-avatar-empty" aria-hidden="true">👤</div>';
+ const photo=p.photoData?'<button class="student-photo-trigger" type="button" data-student-photo="'+esc(p.id)+'" data-photo-src="'+esc(p.photoData)+'" aria-label="View '+esc(p.name||"student")+' photo"><img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'"><span class="student-photo-view" aria-hidden="true">◉</span></button>':'<div class="student-avatar student-avatar-empty" role="img" aria-label="No profile photo"><span class="student-avatar-silhouette" aria-hidden="true"></span></div>';
  const name=clickable?'<button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button>':esc(p.name);
  const phoneVisible=!!(p.showPhone&&p.phone);
  const waDigits=phoneVisible?String(p.whatsappPhone||p.phone||"").replace(/\D/g,""):"";
