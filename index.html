@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(()=>{try{const k=localStorage.getItem("bgc-theme")||"system";const dark=k==="dark"||(k==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"black":"slate";document.documentElement.style.backgroundColor=dark?"#111923":"#f3f6fb"}catch(e){document.documentElement.dataset.theme="slate"}})();</script>
-<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=40">
+<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=41">
 </head>
 <body class="no-polls">
 <div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"></div>
@@ -138,6 +138,7 @@
 <label>Roll number (read-only)</label><input name="r" required maxlength="20" readonly>
 <label>Phone number (read-only)</label><input name="ph" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel" readonly>
 <label class="phone-visibility-option"><input type="checkbox" name="showPhone" id="showPhoneInDirectory"> <span id="showPhoneLabel">Show my phone number in the student directory</span></label><small class="phone-visibility-note" id="showPhoneNote">Optional. Off by default. If enabled, your number is visible only to approved, signed-in students. You can turn it off anytime.</small>
+<label for="facebookProfileLink">Facebook profile link (optional)</label><input id="facebookProfileLink" name="facebookUrl" type="url" maxlength="300" placeholder="https://www.facebook.com/your.profile"><small class="phone-visibility-note">If added, approved students can open your Facebook profile from your student profile. Leave blank to hide the Facebook button.</small>
 <label>Year (read-only)</label><select name="y" class="yr" disabled></select>
 <label>Session (read-only)</label><select name="s" class="ss" disabled></select>
 <p class="msg" id="profileSaveMsg"></p><div class="profile-form-actions"><button class="btn" type="button" id="profileCancel">Cancel</button><button class="btn pri" type="submit" id="profileSave">Save changes</button></div></form></dialog>
@@ -190,6 +191,6 @@
 <script>
 (()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
 </script>
-<script type="module" src="script.js?v=46"></script>
+<script type="module" src="script.js?v=47"></script>
 </body>
 </html>
