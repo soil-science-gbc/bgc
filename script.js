@@ -858,7 +858,7 @@ function drawNotifications(){
  if(readAll)readAll.hidden=!enabled||!unread;
  box.innerHTML=!enabled?'<div class="empty">Notifications are turned off on this device. Turn them on to view updates.</div>':(notificationRows.length?notificationRows.map(n=>'<button class="notification-item'+(n.read?"":" unread")+'" type="button" data-notification-id="'+esc(n.id)+'" data-notice-id="'+esc(n.noticeId||"")+'"><span class="notification-icon">'+ico(n.type==="like"?"heart":"chat")+'</span><span class="notification-copy"><b>'+esc(n.actorName||"Someone")+'</b> '+esc(n.text||"interacted with your notice")+'<small>'+esc(n.noticeTitle||"")+' · '+esc(n.createdAt&&n.createdAt.toDate?n.createdAt.toDate().toLocaleString():"Just now")+'</small></span>'+(n.read?"":'<i class="notification-dot"></i>')+'</button>').join(""):'<div class="empty">No notifications yet.</div>');
 }
-$("notificationMasterToggle").onclick=()=>{localStorage.setItem("gbc-inapp-notifications",notificationsEnabled()?"0":"1");drawNotifications()};
+$("notificationMasterToggle").onclick=()=>{const turnOff=notificationsEnabled();localStorage.setItem("gbc-inapp-notifications",turnOff?"0":"1");if(turnOff)localStorage.removeItem("gbc-notice-alerts");drawNotifications();if(typeof updateNoticeAlertUI==="function")updateNoticeAlertUI()};
 $("notificationsReadAll").onclick=async()=>{const unread=notificationRows.filter(n=>!n.read);await Promise.all(unread.map(n=>updateDoc(doc(db,"notifications",n.id),{read:true}).catch(()=>{})));notificationRows=notificationRows.map(n=>Object.assign({},n,{read:true}));drawNotifications()};
 function watchNotifications(){
  if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me||!prof)return;
