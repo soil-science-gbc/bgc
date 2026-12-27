@@ -135,7 +135,7 @@
 
 <dialog id="prd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>My profile</h2><div class="note">You can change only your name and photo. Roll, phone, year and session are fixed after registration; contact an admin if any of these details need correction.</div>
-<form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview" hidden><div><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
+<form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview" hidden><div><input id="profilePhotoFile" type="file" accept="image/*"><button class="btn" type="button" id="profilePhotoRemove" hidden>Remove photo</button><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Gender (required)</label><select name="gender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option></select>
 <label>Roll number (read-only)</label><input name="r" required maxlength="20" readonly>
 <label>Phone number (read-only)</label><input name="ph" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel" readonly>
