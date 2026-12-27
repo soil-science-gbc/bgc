@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(()=>{try{const k=localStorage.getItem("bgc-theme")||"system";const dark=k==="dark"||(k==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"black":"slate";document.documentElement.style.backgroundColor=dark?"#111923":"#f3f6fb"}catch(e){document.documentElement.dataset.theme="slate"}})();</script>
-<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=58">
+<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=59">
 </head>
 <body class="no-polls">
 <div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"></div>
@@ -191,12 +191,12 @@
 <div class="settings-group"><b id="languageLabel">Language</b><div class="settings-options"><button type="button" id="settingsEN">English</button><button type="button" id="settingsBN">বাংলা</button></div></div>
 <div class="settings-group"><b id="textSizeLabel">Text size</b><div class="settings-options"><button type="button" id="settingsSmaller">A−</button><button type="button" id="settingsLarger">A+</button></div></div>
 <p class="settings-foot" id="settingsFoot">Your choices are saved on this device.</p></dialog>
-<dialog id="photoCropDialog" class="photo-crop-dialog"><div class="photo-crop-stage"><canvas id="photoCropCanvas" width="300" height="300" aria-label="Photo crop preview"></canvas><div class="photo-crop-grid" aria-hidden="true"></div><span class="crop-corner crop-tl"></span><span class="crop-corner crop-tr"></span><span class="crop-corner crop-bl"></span><span class="crop-corner crop-br"></span><span class="crop-handle crop-top"></span><span class="crop-handle crop-bottom"></span></div><div class="photo-crop-toolbar"><label for="photoCropZoom">Zoom</label><input id="photoCropZoom" type="range" min="1" max="3" step=".01" value="1"><span>Drag to move · Pinch or slide to zoom</span></div><p class="msg" id="photoCropMsg"></p><div class="crop-actions"><button class="crop-text-btn" type="button" id="photoCropCancel">Cancel</button><button class="crop-rotate-btn" type="button" id="photoCropRotate" aria-label="Rotate photo">↻</button><button class="crop-text-btn crop-done-btn" type="button" id="photoCropApply">Done</button></div></dialog>
+<dialog id="photoCropDialog" class="photo-crop-dialog"><div class="photo-crop-stage"><canvas id="photoCropCanvas" width="300" height="300" aria-label="Photo crop preview"></canvas><div class="photo-crop-grid" aria-hidden="true"></div><span class="crop-corner crop-tl"></span><span class="crop-corner crop-tr"></span><span class="crop-corner crop-bl"></span><span class="crop-corner crop-br"></span><span class="crop-handle crop-top"></span><span class="crop-handle crop-bottom"></span></div><div class="photo-crop-toolbar"><label for="photoCropZoom">Zoom</label><input id="photoCropZoom" type="range" min="1" max="3" step=".01" value="1"><span>Move photo · Drag crop edges/corners · Pinch or zoom</span></div><p class="msg" id="photoCropMsg"></p><div class="crop-actions"><button class="crop-text-btn" type="button" id="photoCropCancel">Cancel</button><button class="crop-rotate-btn" type="button" id="photoCropRotate" aria-label="Rotate photo">↻</button><button class="crop-text-btn crop-done-btn" type="button" id="photoCropApply">Done</button></div></dialog>
 <div id="toast" role="status"></div>
 
 <script>
 (()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
 </script>
-<script type="module" src="script.js?v=59"></script>
+<script type="module" src="script.js?v=60"></script>
 </body>
 </html>
