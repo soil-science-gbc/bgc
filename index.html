@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(()=>{try{const k=localStorage.getItem("bgc-theme")||"system";const dark=k==="dark"||(k==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"black":"slate";document.documentElement.style.backgroundColor=dark?"#111923":"#f3f6fb"}catch(e){document.documentElement.dataset.theme="slate"}})();</script>
-<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=36">
+<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=37">
 </head>
 <body class="no-polls">
 <div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"></div>
@@ -136,7 +136,8 @@
 <h2>My profile</h2><div class="note">You can change only your name and photo. Roll, phone, year and session are fixed after registration; contact an admin if any of these details need correction.</div>
 <form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview" hidden><div><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number (read-only)</label><input name="r" required maxlength="20" readonly>
-<label>Phone number (private, read-only)</label><input name="ph" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel" readonly>
+<label>Phone number (read-only)</label><input name="ph" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel" readonly>
+<label class="phone-visibility-option"><input type="checkbox" name="showPhone" id="showPhoneInDirectory"> Show my phone number in the student directory</label><small class="phone-visibility-note">Optional. Off by default. If enabled, your number is visible only to approved, signed-in students. You can turn it off anytime.</small>
 <label>Year (read-only)</label><select name="y" class="yr" disabled></select>
 <label>Session (read-only)</label><select name="s" class="ss" disabled></select>
 <p class="msg" id="profileSaveMsg"></p><div class="profile-form-actions"><button class="btn" type="button" id="profileCancel">Cancel</button><button class="btn pri" type="submit" id="profileSave">Save changes</button></div></form></dialog>
@@ -189,6 +190,6 @@
 <script>
 (()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
 </script>
-<script type="module" src="script.js?v=43"></script>
+<script type="module" src="script.js?v=44"></script>
 </body>
 </html>
