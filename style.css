@@ -1176,3 +1176,76 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 .profile-photo-remove{min-height:26px!important;height:26px;padding:3px 8px!important;margin:0!important;border:1px solid #d66b6b!important;border-radius:7px!important;background:#fff5f5!important;color:#b42318!important;font-size:.68rem!important;line-height:1!important;white-space:nowrap}
 .profile-photo-remove[hidden]{display:none!important}
 .profile-photo-controls{min-width:0;flex:1}
+
+
+/* FINAL FIX: enforce the requested horizontal student directory card. */
+#dir .student-card{
+ display:flex!important;flex-direction:row!important;align-items:flex-start!important;
+ flex-wrap:nowrap!important;gap:12px!important;width:100%;min-width:0;
+ padding:12px!important;min-height:0!important;box-sizing:border-box;
+}
+#dir .student-photo-trigger,#dir .student-card>.student-avatar{
+ display:block!important;position:relative!important;flex:0 0 88px!important;
+ width:88px!important;min-width:88px!important;height:104px!important;
+ min-height:104px!important;max-width:88px!important;box-sizing:border-box;
+ overflow:hidden!important;border-radius:12px!important;
+}
+#dir .student-photo-trigger{padding:0!important;border:0!important;background:transparent!important}
+#dir .student-photo-trigger .student-avatar{display:block!important;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;flex:auto!important;border-radius:12px!important;object-fit:cover!important}
+#dir .student-avatar-empty{display:grid!important;place-items:center!important}
+#dir .student-card-info{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ align-items:flex-start!important;min-width:0!important;width:0!important;gap:3px!important}
+#dir .student-card-info h3{margin:0!important;font-size:1rem!important;line-height:1.25!important;overflow-wrap:anywhere}
+#dir .student-card-subtitle{margin:0 0 4px!important;font-size:.78rem!important;line-height:1.35!important}
+#dir .student-card-meta{display:flex!important;flex-direction:column!important;gap:3px!important;margin:0 0 5px!important}
+#dir .student-card-meta .student-detail-row{display:flex!important;gap:5px!important;font-size:.72rem!important;line-height:1.35!important;min-width:0}
+#dir .student-card-meta .student-detail-row span:last-child{min-width:0;overflow-wrap:anywhere}
+#dir .student-contact-actions{display:flex!important;flex-wrap:wrap!important;gap:5px!important}
+#dir .student-contact-btn{min-height:27px!important;padding:4px 8px!important;font-size:.68rem!important}
+#dir .student-photo-view{position:absolute!important;right:5px!important;bottom:5px!important}
+@media(max-width:420px){
+ #dir .student-card{gap:9px!important;padding:9px!important}
+ #dir .student-photo-trigger,#dir .student-card>.student-avatar{flex-basis:72px!important;width:72px!important;min-width:72px!important;height:88px!important;min-height:88px!important;max-width:72px!important}
+ #dir .student-card-info h3{font-size:.93rem!important}
+ #dir .student-card-subtitle{font-size:.72rem!important}
+ #dir .student-card-meta .student-detail-row{font-size:.67rem!important}
+}
+
+/* FINAL FIX: compact remove-photo control stays directly under the preview. */
+.profile-photo-upload{align-items:flex-start!important}
+.profile-photo-preview-wrap{display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important}
+.profile-photo-preview-wrap img{width:82px!important;height:82px!important;object-fit:cover!important;border-radius:12px!important}
+.profile-photo-remove{display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:0!important;min-height:25px!important;height:25px!important;
+ padding:2px 8px!important;margin:0!important;font-size:11px!important;line-height:1!important;
+ border-radius:7px!important;white-space:nowrap!important}
+.profile-photo-remove[hidden]{display:none!important}
+
+/* WhatsApp-like crop screen: square preview centered, dark full-screen background. */
+.photo-crop-dialog{position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;
+ padding:env(safe-area-inset-top,0px) 18px env(safe-area-inset-bottom,0px)!important;
+ background:#090d10!important;color:#f5f7f8!important;display:none;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;overflow:hidden!important;box-shadow:none!important}
+.photo-crop-dialog[open]{display:flex!important}
+.photo-crop-dialog::backdrop{background:#090d10!important}
+.photo-crop-dialog .photo-crop-stage{position:relative!important;flex:0 0 auto!important;
+ width:min(92vw,62dvh,620px)!important;height:auto!important;aspect-ratio:1!important;
+ margin:auto!important;border-radius:0!important;overflow:hidden!important;background:#111!important}
+.photo-crop-dialog .photo-crop-stage canvas{display:block!important;width:100%!important;height:100%!important;
+ margin:0!important;border:2px solid #f4f6f7!important;border-radius:0!important;touch-action:none!important}
+.photo-crop-dialog .photo-crop-grid{position:absolute!important;inset:2px!important;pointer-events:none!important;
+ background:linear-gradient(to right,transparent 33.1%,#ffffff75 33.33%,transparent 33.6%,transparent 66.4%,#ffffff75 66.66%,transparent 66.9%),
+ linear-gradient(to bottom,transparent 33.1%,#ffffff75 33.33%,transparent 33.6%,transparent 66.4%,#ffffff75 66.66%,transparent 66.9%)!important}
+.photo-crop-dialog .crop-actions{width:100%!important;display:grid!important;grid-template-columns:1fr 1fr 1fr!important;
+ align-items:center!important;gap:12px!important;padding:10px 5px calc(8px + env(safe-area-inset-bottom,0px))!important;margin-top:auto!important}
+.photo-crop-dialog .crop-text-btn,.photo-crop-dialog .crop-rotate-btn{border:0!important;background:transparent!important;
+ color:#35c985!important;font-weight:700!important;font-size:1rem!important;padding:12px 8px!important;min-height:48px!important}
+.photo-crop-dialog .crop-rotate-btn{justify-self:center!important;color:#f4f7f8!important;font-size:2rem!important;line-height:1!important}
+.photo-crop-dialog .crop-done-btn{justify-self:end!important}
+.photo-crop-dialog .photo-crop-toolbar{width:min(92vw,620px)!important;display:grid!important;grid-template-columns:auto 1fr!important;
+ align-items:center!important;gap:8px 12px!important;color:#f5f7f8!important}
+.photo-crop-dialog .photo-crop-toolbar span{grid-column:1/-1!important;color:#aeb8bf!important;font-size:.76rem!important}
+.photo-crop-dialog #photoCropMsg{color:#d5dce0!important;text-align:center!important;font-size:.8rem!important;min-height:1em!important}
+.photo-crop-dialog h2,.photo-crop-dialog>.meta{display:none!important}
+@media(min-width:700px){.photo-crop-dialog .photo-crop-stage{width:min(62dvh,620px)!important}}
