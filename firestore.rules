@@ -98,22 +98,22 @@ service cloud.firestore {
       allow read: if isAdmin() || approved();
       // Admin approval creates the public profile, including the chosen WhatsApp number.
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone'])
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone','cardTheme'])
         && request.resource.data.keys().hasAll(['name','roll','year','session'])
         && okPerson(request.resource.data) && okPhoto(request.resource.data)
         && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone));
       allow update: if (
           isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone'])
+          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone','cardTheme'])
           && request.resource.data.keys().hasAll(['name','roll','year','session'])
           && okPerson(request.resource.data) && okPhoto(request.resource.data)
           && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone))
         ) || (
           verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
+          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl','whatsappPhone','cardTheme'])
           && request.resource.data.keys().hasAll(['name','roll','year','session','showPhone'])
           && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl','whatsappPhone','cardTheme'])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
           && request.resource.data.showPhone is bool
@@ -124,6 +124,7 @@ service cloud.firestore {
               && okPhoneNumber(request.resource.data.phone)
               && 'whatsappPhone' in request.resource.data
               && request.resource.data.whatsappPhone == getAfter(/databases/$(database)/documents/users/$(uid)).data.whatsappPhone))
+          && (!('cardTheme' in request.resource.data) || request.resource.data.cardTheme in ['theme-01','theme-02','theme-03','theme-04','theme-05','theme-06','theme-07','theme-08','theme-09'])
           && okFacebook(request.resource.data) && okPhoto(request.resource.data)
         );
       allow delete: if isAdmin();
