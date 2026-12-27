@@ -376,20 +376,36 @@ async function loadAll(){
 ["afs","afc","afd","afq"].forEach(i=>{$(i).oninput=drawAdmin});
 $("aposts").onclick=loadAll;
 let SU=[],APPROVED_STUDENTS=new Set();
+
+function numericStudentRoll(u){const v=String(u.roll??"").trim();return /^\d+$/.test(v)?Number(v):null}
+function rollAuditMarkup(){const nums=SU.map(numericStudentRoll).filter(n=>n!==null),max=nums.length?Math.max(...nums):253301;return '<section class="card roll-audit"><h3>Roll sequence checker</h3><div class="af"><label>Start roll<input id="rollAuditStart" type="number" value="253301"></label><label>End roll<input id="rollAuditEnd" type="number" value="'+max+'"></label></div><div class="acts"><button class="btn pri" type="button" data-act="roll-check">Check missing rolls</button><button class="btn" type="button" data-act="roll-export-all">Download sorted student list</button><button class="btn" type="button" data-act="roll-export-missing">Download missing rolls</button></div><div id="rollAuditResult" class="meta">Enter the roll range and check to find gaps.</div></section>'}
+function downloadStudentCsv(filename,headers,rows){const cell=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const blob=new Blob(["\ufeff"+[headers,...rows].map(r=>r.map(cell).join(',')).join("\r\n")],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+
 $("astu").onclick=async()=>{
  const ticket=beginAdminView("students");
  try{
   const [users,profiles]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles"))]);
   if(!isCurrentAdminView("students",ticket))return;
   const ok=new Set(profiles.docs.map(d=>d.id));APPROVED_STUDENTS=ok;
-  SU=users.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
-  $("alist").innerHTML='<div class="card"><b>'+SU.filter(u=>!ok.has(u.id)).length+' waiting for approval</b><div class="acts"><button class="btn pri" data-act="approveallstudents">Approve all waiting students</button></div></div>'+SU.map(u=>{
+  SU=users.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>(numericStudentRoll(x)??Number.MAX_SAFE_INTEGER)-(numericStudentRoll(y)??Number.MAX_SAFE_INTEGER)||String(x.name||"").localeCompare(String(y.name||"")));
+  $("alist").innerHTML=rollAuditMarkup()+'<div class="card"><b>'+SU.filter(u=>!ok.has(u.id)).length+' waiting for approval</b><div class="acts"><button class="btn pri" data-act="approveallstudents">Approve all waiting students</button></div></div>'+SU.map(u=>{
    const approved=ok.has(u.id);
    return '<div class="card"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(approved?"Approved":"Waiting")+'</span></div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(approved?'<button class="btn" data-act="unapprove" data-id="'+u.id+'">Remove from list</button>':'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button><button class="btn" data-act="deluser" data-id="'+u.id+'">Delete record</button>')+"</div></div>"
   }).join("")||'<div class="empty">No students.</div>';
  }catch(x){if(isCurrentAdminView("students",ticket))toast(err(x))}
 };
-$("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act,p=ALL.find(x=>x.id==id);if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.id));if(!pending.length){toast("No students are waiting.");return}if(!confirm("Approve all "+pending.length+" waiting students?"))return;try{const batch=writeBatch(db);pending.forEach(u=>batch.set(doc(db,"publicProfiles",u.id),{name:u.name,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")}));await batch.commit();await logAdminActivity("Students approved",pending.length+" accounts approved together");toast(pending.length+" students approved.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
+$("alist").onclick=async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act,p=ALL.find(x=>x.id==id);
+if(a==="roll-check"||a==="roll-export-all"||a==="roll-export-missing"){
+ const start=Number($("rollAuditStart").value),end=Number($("rollAuditEnd").value);
+ if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end-start>100000){toast("Enter a valid roll range (maximum 100,000 numbers).");return}
+ const seen=new Map();SU.forEach(u=>{const n=numericStudentRoll(u);if(n!==null&&n>=start&&n<=end){if(!seen.has(n))seen.set(n,[]);seen.get(n).push(u)}});
+ const missing=[];for(let n=start;n<=end;n++)if(!seen.has(n))missing.push(n);
+ if(a==="roll-check")$("rollAuditResult").innerHTML="<b>Range:</b> "+start+"–"+end+"<br><b>Present:</b> "+seen.size+"<br><b>Missing:</b> "+missing.length+"<div class='roll-missing-list'>"+(missing.length?missing.join(", "):"No missing rolls in this range.")+"</div>";
+ else if(a==="roll-export-missing")downloadStudentCsv("missing-rolls.csv",["Missing Roll"],missing.map(n=>[n]));
+ else downloadStudentCsv("students-by-roll.csv",["Name","Roll","Year","Session","Email","Status"],SU.filter(u=>numericStudentRoll(u)!==null).sort((x,y)=>numericStudentRoll(x)-numericStudentRoll(y)).map(u=>[u.name,u.roll,u.year,u.session,u.email,APPROVED_STUDENTS.has(u.id)?"Approved":"Waiting"]));
+ return
+}
+if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.id));if(!pending.length){toast("No students are waiting.");return}if(!confirm("Approve all "+pending.length+" waiting students?"))return;try{const batch=writeBatch(db);pending.forEach(u=>batch.set(doc(db,"publicProfiles",u.id),{name:u.name,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")}));await batch.commit();await logAdminActivity("Students approved",pending.length+" accounts approved together");toast(pending.length+" students approved.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
  if(a=="radd"){const v=k=>$(k).value.trim(),r={day:$("rd").value,time:v("rt"),subject:v("rs"),teacher:v("rth"),room:v("rr")};
   if(!r.time||!r.subject){toast("Add the time and the subject.");return}RR.push(r);RD=r.day;drawRou();await saveRou("Class added and saved.");return}
  if(a=="redit"){const i=+b.dataset.i,r=RR[i];if(!r)return;const day=prompt("Day (Saturday to Friday)",r.day||"Saturday");if(day===null)return;const time=prompt("Class time",r.time||"");if(time===null)return;const subject=prompt("Subject",r.subject||"");if(subject===null)return;const teacher=prompt("Teacher",r.teacher||"");if(teacher===null)return;const room=prompt("Room",r.room||"");if(room===null)return;if(!["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"].includes(day)||!time.trim()||!subject.trim()){toast("Enter a valid day, time and subject.");return}RR[i]={...r,day,time:time.trim(),subject:subject.trim(),teacher:teacher.trim(),room:room.trim()};drawRou();await saveRou("Class updated.");return}
