@@ -859,3 +859,8 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 .student-whatsapp-btn{border-color:#239b61;color:#16834f}
 .student-contact-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media(max-width:520px){.student-card{gap:10px;padding:9px!important}.student-photo-trigger,.student-photo-trigger .student-avatar,.student-card .student-avatar-empty{width:62px;height:62px;flex-basis:62px}.student-card-meta{column-gap:9px;font-size:.73rem}.student-card h3{font-size:.91rem}.student-contact-btn{padding:5px 8px}}
+
+/* Keep the opted-in phone number clearly visible beside student details. */
+.student-card-meta .student-phone-line{display:block;flex-basis:100%;font-weight:600;margin-top:2px;color:var(--tx)}
+.student-phone-line a{color:var(--tx);text-decoration:none;font-weight:700;letter-spacing:.15px}
+.student-phone-line a:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:3px}
