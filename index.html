@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(()=>{try{const k=localStorage.getItem("bgc-theme")||"system";const dark=k==="dark"||(k==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"black":"slate";document.documentElement.style.backgroundColor=dark?"#111923":"#f3f6fb"}catch(e){document.documentElement.dataset.theme="slate"}})();</script>
-<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=59">
+<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=60">
 </head>
 <body class="no-polls">
 <div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"></div>
@@ -90,6 +90,7 @@
 <section id="students"><div class="w">
 <a class="btn back" href="#/" data-t="back" data-ic="left">Back</a>
 <div class="hd"><small data-t="hStu">STUDENT DIRECTORY</small><h2 data-t="hStuT">Our Students</h2></div>
+<div class="directory-tools"><input id="studentSearch" type="search" placeholder="নাম, রোল বা সেশন দিয়ে খুঁজুন…" aria-label="Search students"><select id="studentYearFilter"><option value="">সব বর্ষ</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>Masters</option></select><select id="studentSessionFilter"><option value="">সব সেশন</option></select><span id="studentResultCount" class="directory-result-count"></span></div>
 <div id="dir"></div>
 </div></section>
 
@@ -197,6 +198,6 @@
 <script>
 (()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
 </script>
-<script type="module" src="script.js?v=60"></script>
+<script type="module" src="script.js?v=61"></script>
 </body>
 </html>
