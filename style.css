@@ -1120,3 +1120,14 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
  #dir .student-avatar-empty{flex-basis:70px!important;width:70px!important;height:88px!important}
  #dir .student-card-meta .student-detail-row{font-size:.67rem!important}
 }
+
+/* Gender-specific student card signatures and fallback avatars. */
+#dir .student-gender-signature{display:inline-grid;place-items:center;vertical-align:middle;width:20px;height:20px;margin-left:4px;border-radius:50%;font-size:14px;font-weight:800;line-height:1}
+#dir .gender-male .student-gender-signature{color:#155da8;background:#e2efff;border:1px solid #91b9e9}
+#dir .gender-female .student-gender-signature{color:#a33d75;background:#ffe8f2;border:1px solid #e6a2c3}
+#dir .student-avatar-empty.avatar-male{background:linear-gradient(145deg,#d9eaff,#8db5dc)!important}
+#dir .student-avatar-empty.avatar-female{background:linear-gradient(145deg,#ffe4ef,#d6a6c2)!important}
+#dir .avatar-female .student-avatar-silhouette:before{width:43px;height:40px;top:9%;border-radius:48% 48% 42% 42%;background:linear-gradient(145deg,#f4d8c7,#bd8b79);box-shadow:0 -8px 0 5px #68465c,0 2px 5px #34495e35}
+#dir .avatar-female .student-avatar-silhouette:after{background:linear-gradient(115deg,#a76b91,#79496e 55%,#59364f)}
+#dir .avatar-male .student-avatar-silhouette:before{width:39px;height:39px;top:11%;background:linear-gradient(145deg,#f0d6c1,#b98570);box-shadow:0 -5px 0 2px #33485c,0 2px 5px #34495e35}
+#dir .avatar-male .student-avatar-silhouette:after{background:linear-gradient(115deg,#718ba2,#3e5d78 55%,#304b63)}
