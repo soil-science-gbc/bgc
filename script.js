@@ -39,6 +39,7 @@ const revivePosts=a=>(a||[]).map(p=>({...p,createdAt:p.createdAt&&p.createdAt.se
 const storePosts=a=>(a||[]).map(p=>({...p,createdAt:secs(p)?{seconds:secs(p)}:null}));
 
 const ICN={
+settings:'<path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/><path d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06-1.7 2.94-.08-.03a1.7 1.7 0 00-1.8.2l-.07.05h-3.4l-.04-.08a1.7 1.7 0 00-1.52-1.02h-.1l-2.94-1.7.03-.08a1.7 1.7 0 00-.2-1.8l-.05-.07v-3.4l.08-.04a1.7 1.7 0 001.02-1.52v-.1l1.7-2.94.08.03a1.7 1.7 0 001.8-.2l.07-.05h3.4l.04.08a1.7 1.7 0 001.52 1.02h.1l2.94 1.7-.03.08a1.7 1.7 0 00.2 1.8l.05.07V15z"/>,
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
 users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.5"/>',
 chat:'<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>',
@@ -207,12 +208,17 @@ async function refreshStudentCount(){
  renderDashboard();
 }
 let DIR_LOAD=0;
+function studentDirectoryCard(p,clickable){
+ const photo=p.photoData?'<img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'">':'<div class="student-avatar student-avatar-empty" aria-hidden="true">👤</div>';
+ const name=clickable?'<button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button>':esc(p.name);
+ return '<article class="card student-card">'+photo+'<div class="student-card-info"><h3>'+name+'</h3><div class="student-card-meta"><span><b>Year:</b> '+esc(p.year||"—")+'</span><span><b>Session:</b> '+esc(p.session||"—")+'</span><span><b>Roll:</b> '+esc(p.roll||"—")+'</span></div></div></article>';
+}
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
  if(!AUTH_READY){el.innerHTML='<div class="empty">Loading student directory…</div>';return}
  if(!navigator.onLine){
   const saved=cacheGet("directory");
-  el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>'<div class="card student-card">'+(p.photoData?'<img class="student-avatar" src="'+esc(p.photoData)+'" alt="">':'<div class="student-avatar student-avatar-empty">👤</div>')+'<div><h3>'+esc(p.name)+'</h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div></div>').join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';
+  el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>studentDirectoryCard(p,false)).join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';
   return
  }
  if(!(adm||(me&&me.emailVerified&&prof))){
@@ -225,7 +231,7 @@ async function loadDir(){
   if(ticket!==DIR_LOAD||PG!=="st")return;
   const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
   cacheSet("directory",a);
-  el.innerHTML=a.length?'<div class="grid">'+a.map(p=>'<div class="card student-card">'+(p.photoData?'<img class="student-avatar" src="'+esc(p.photoData)+'" alt="">':'<div class="student-avatar student-avatar-empty">👤</div>')+'<div><h3><button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><div class="meta">Roll '+esc(p.roll)+' · Soil Science · '+esc(p.year)+' · Session '+esc(p.session)+'</div></div></div>').join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
+  el.innerHTML=a.length?'<div class="grid">'+a.map(p=>studentDirectoryCard(p,true)).join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
  }catch(e){if(ticket===DIR_LOAD&&PG==="st")el.innerHTML='<div class="empty">Could not load students: '+esc(err(e))+"</div>"}
 }
 async function openProfile(uid){
