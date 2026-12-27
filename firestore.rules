@@ -77,7 +77,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name','nickname','gender','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
         && request.resource.data.keys().hasAll(['name','gender','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
         && okPerson(request.resource.data)
-        && request.resource.data.gender in ['male','female']
+        && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30))
+         && request.resource.data.gender in ['male','female']
         && okPhoneNumber(request.resource.data.phone)
         && okOptionalPhone(request.resource.data.whatsappPhone)
         && request.resource.data.whatsappSame is bool
@@ -88,7 +89,8 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','nickname','gender','whatsappPhone','whatsappSame'])
         && request.resource.data.name is string
-        && request.resource.data.gender in ['male','female']
+        && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30))
+         && request.resource.data.gender in ['male','female']
         && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
         && okOptionalPhone(request.resource.data.whatsappPhone)
         && request.resource.data.whatsappSame is bool
@@ -102,13 +104,15 @@ service cloud.firestore {
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly(['name','nickname','gender','roll','year','session','photoData','whatsappPhone','cardTheme'])
         && request.resource.data.keys().hasAll(['name','gender','roll','year','session'])
-        && okPerson(request.resource.data) && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30)) && request.resource.data.gender in ['male','female'] && okPhoto(request.resource.data)
+        && okPerson(request.resource.data) && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30)) && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30))
+         && request.resource.data.gender in ['male','female'] && okPhoto(request.resource.data)
         && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone));
       allow update: if (
           isAdmin()
           && request.resource.data.keys().hasOnly(['name','nickname','gender','roll','year','session','photoData','whatsappPhone','cardTheme'])
           && request.resource.data.keys().hasAll(['name','gender','roll','year','session'])
-          && okPerson(request.resource.data) && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30)) && request.resource.data.gender in ['male','female'] && okPhoto(request.resource.data)
+          && okPerson(request.resource.data) && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30)) && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30))
+         && request.resource.data.gender in ['male','female'] && okPhoto(request.resource.data)
           && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone))
         ) || (
           verified() && request.auth.uid == uid
@@ -117,7 +121,8 @@ service cloud.firestore {
           && okPerson(request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','nickname','gender','photoData','showPhone','phone','facebookUrl','whatsappPhone','cardTheme'])
           && request.resource.data.name is string
-          && request.resource.data.gender in ['male','female']
+          && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30))
+         && request.resource.data.gender in ['male','female']
           && request.resource.data.gender == getAfter(/databases/$(database)/documents/users/$(uid)).data.gender
           && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
           && request.resource.data.showPhone is bool
