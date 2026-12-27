@@ -1373,3 +1373,19 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 #dir .student-card .student-card-meta-compact{font-weight:750!important}
 #dir .student-card .student-detail-row{font-weight:650!important}
 #dir .student-card .student-detail-icon{color:var(--student-detail-tone)!important}
+
+/* Home screen: admin-pinned notices */
+#homePinned[hidden]{display:none!important}
+.home-pinned-wrap{background:var(--s);border:1px solid var(--ln);border-radius:18px;padding:16px;box-shadow:0 8px 24px #142b4610}
+.home-pinned-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:var(--tx)}
+.home-pinned-heading>span{font-size:1.35rem}
+.home-pinned-heading b,.home-pinned-heading small{display:block}
+.home-pinned-heading small{color:var(--mu);font-size:.78rem;margin-top:2px}
+.home-pinned-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:9px}
+.home-pinned-item{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:12px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--tx);cursor:pointer;min-width:0}
+.home-pinned-item b{font-size:.92rem;line-height:1.35}
+.home-pinned-item small{color:var(--mu);font-size:.74rem}
+.home-pinned-tag{color:var(--ac);font-size:.67rem;font-weight:800;letter-spacing:.04em}
+.routine-tools{align-items:center;gap:10px}
+.routine-tools #routineDownload{white-space:nowrap}
+@media(max-width:480px){.routine-tools{display:flex;flex-wrap:wrap}.routine-tools select{flex:1 1 130px}.routine-tools #routineDownload{flex:1 1 140px}}
