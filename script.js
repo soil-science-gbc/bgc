@@ -183,7 +183,7 @@ function card(p,i){return '<article class="card notice-list-card" data-n="'+esc(
 let RDY=false;
 function render(){const q=$("q").value.trim().toLowerCase(),sb=$("sub")?$("sub").value:"";$("list").classList.toggle("settled",RDY);RDY=RDY||PUB.length>0;
  const r=PUB.filter(p=>(cat=="All"||p.category==cat||(cat=="Saved"&&SAV.indexOf(p.id)>-1)||(cat=="Done"&&DONE.has(p.id)))&&(!sb||p.subject==sb)&&(!q||[p.title,p.description,p.authorName].join(" ").toLowerCase().indexOf(q)>-1)).sort((a,b)=>(DONE.has(a.id)?1:0)-(DONE.has(b.id)?1:0)||byPin(a,b));
- $("list").innerHTML=r.length?r.map(card).join(""):PUB_ERROR?'<div class="empty" style="grid-column:1/-1">Could not load notices: '+esc(PUB_ERROR)+'</div>':'<div class="empty" style="grid-column:1/-1">No published notices found.</div>'}
+ $("list").innerHTML=r.length?r.map(card).join(""):PUB_ERROR?'<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">⚠️</span><b>নোটিশ লোড করা যায়নি</b><small>ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</small></div>':'<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">📭</span><b>এখনো কোনো নোটিশ নেই</b><small>নতুন নোটিশ প্রকাশিত হলে এখানে দেখা যাবে।</small></div>'}
 let NOTICE_BOOTSTRAPPED=false;
 function publishTimeVisible(v){
  if(v==null||v==="")return true;
@@ -745,12 +745,12 @@ async function adminAnn(){const ticket=beginAdminView("announcement");let cur=""
 
 let ROUTINE_LOAD=0;
 async function loadRoutine(){const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").value||"1st Year";let R=[];
- el.innerHTML='<div class="empty" style="grid-column:1/-1">Loading class routine…</div>';
+ el.innerHTML='<div class="routine-skeleton"><i></i><i></i></div>';
  try{const d=await getDoc(doc(db,"routines",y));R=d.exists()?(d.data().rows||[]):[];cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}}
  catch(e){R=cacheGet("routine-"+y)||[];if(navigator.onLine)toast(err(e))}
  if(ticket!==ROUTINE_LOAD||PG!=="rou"||$("ry").value!==y)return;
  const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
- el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty" style="grid-column:1/-1">No routine has been added yet.</div>'}
+ el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">🗓️</span><b>এই বর্ষের রুটিন এখনো প্রকাশিত হয়নি</b><small>Admin রুটিন প্রকাশ করলে এখানে দেখা যাবে।</small></div>'}
 function downloadRoutinePDF(){
  const y=$("ry").value||"1st Year",rows=cacheGet("routine-"+y)||[];
  if(!rows.length){toast("এই বর্ষের কোনো রুটিন নেই।");return}
