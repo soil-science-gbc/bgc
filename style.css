@@ -1440,3 +1440,6 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 .nickname-field{margin:3px 0 10px!important;padding:10px 12px!important;border:1px solid var(--ln)!important;border-radius:11px!important;background:color-mix(in srgb,var(--s) 70%,transparent)!important}
 .nickname-field[hidden]{display:none!important}
 .nickname-field label{margin-top:0!important}
+
+/* Keep optional nickname subtle without increasing the compact student-card height. */
+#dir .student-card-info h3 .student-card-nickname{display:inline-block;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-size:.78em;font-weight:650;opacity:.92}
