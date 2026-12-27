@@ -117,8 +117,12 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
           && request.resource.data.keys().hasAll(['name','roll','year','session'])
           && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone'])
           && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+          && request.resource.data.showPhone is bool
+          && (request.resource.data.showPhone == false
+            ? !('phone' in request.resource.data)
+            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
           && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
             || (request.resource.data.photoData is string
               && request.resource.data.photoData.size() <= 180000
