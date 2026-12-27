@@ -1336,3 +1336,40 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 #dir .student-card .student-whatsapp-btn{background:#128c50!important;color:#fff!important;border-color:#128c50!important}
 #dir .student-card .student-contact-btn span{color:#fff!important}
 #dir .student-card .student-contact-btn:focus-visible{outline:2px solid var(--card-accent)!important;outline-offset:2px!important}
+
+
+/* Unified student details: one theme-contrasting text colour, no chips or borders. */
+#dir .student-card{--student-detail-tone:#f5f8ff}
+#dir .student-card[data-card-theme="theme-03"],
+#dir .student-card[data-card-theme="theme-04"],
+#dir .student-card[data-card-theme="theme-06"],
+#dir .student-card[data-card-theme="theme-07"]{--student-detail-tone:#26364b}
+#dir .student-card .student-card-subtitle,
+#dir .student-card .student-card-subtitle span,
+#dir .student-card .student-card-meta-compact,
+#dir .student-card .student-card-meta-compact>span,
+#dir .student-card .student-card-meta-compact .student-meta-separator,
+#dir .student-card .student-detail-row,
+#dir .student-card .student-detail-row>span,
+#dir .student-card .student-detail-row>span:last-child,
+#dir .student-card .student-detail-row a,
+#dir .student-card .student-detail-icon{
+ color:var(--student-detail-tone)!important;
+ opacity:1!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.12);
+}
+#dir .student-card .student-card-meta-compact{
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+ border-radius:0!important;
+ padding:0!important;
+ width:auto!important;
+}
+#dir .student-card .student-card-meta-compact>span{
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+}
+#dir .student-card .student-card-subtitle{font-weight:700!important}
+#dir .student-card .student-card-meta-compact{font-weight:750!important}
+#dir .student-card .student-detail-row{font-weight:650!important}
+#dir .student-card .student-detail-icon{color:var(--student-detail-tone)!important}
