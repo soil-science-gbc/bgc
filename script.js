@@ -71,6 +71,8 @@ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
 thumb:'<path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 012 2v4h5a2 2 0 012 2.2l-1 6A2 2 0 0117 20H7"/>',
 image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',
+bell:'<path d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>' ,
+download:'<path d="M12 3v12m-5-5l5 5 5-5M4 20h16"/>' ,
 menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
 up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
 palette:'<path d="M12 3a9 9 0 100 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 004-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'};
