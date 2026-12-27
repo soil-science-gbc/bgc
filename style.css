@@ -797,22 +797,7 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 .profile-form-actions button.pri{box-shadow:0 6px 16px color-mix(in srgb,var(--ac) 24%,transparent)}
 @media(max-width:600px){.profile-form-actions{bottom:0;margin:16px -4px -4px;padding:12px;border-radius:16px}.profile-form-actions button{min-height:48px}}
 
-/* Keep the three utility actions full-size and aligned like the other hamburger items. */
-@media(max-width:760px){
- nav #settingsOpen,nav #notificationsOpen,nav #apkDownloadMenu{
-  display:flex;align-items:center;justify-content:flex-start;gap:0;
-  width:100%;min-height:44px;box-sizing:border-box;
-  padding:10px 14px;text-align:left;font:inherit;line-height:1.35;
-  border-radius:12px;white-space:normal;
- }
- nav #settingsOpen .ic,nav #notificationsOpen .ic,nav #apkDownloadMenu .ic{
-  display:inline-block;flex:0 0 1.15em;width:1.15em;height:1.15em;
-  margin:0 .55em 0 0;padding:0;border:0;border-radius:0;
-  background:none;color:currentColor;vertical-align:middle;
- }
- nav #settingsOpen span{display:inline;text-align:left}
- nav #settingsOpen:hover,nav #notificationsOpen:hover,nav #apkDownloadMenu:hover{background:var(--bg);transform:none}
-}
+
 .student-card{display:flex;align-items:center;gap:14px;padding:14px!important;min-width:0}
 .student-avatar{display:block;width:76px;height:76px;flex:0 0 76px;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:var(--s);border:1px solid var(--ln)}
 .student-avatar-empty{display:grid;place-items:center;font-size:27px}
@@ -823,3 +808,14 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 .student-card-meta b{color:var(--tx);font-weight:600}
 @media(max-width:520px){.student-card{gap:11px;padding:11px!important}.student-avatar{width:68px;height:68px;flex-basis:68px}.student-card-meta{font-size:.78rem}}
 
+
+/* Mobile hamburger: use one consistent left-aligned layout for every item. */
+@media(max-width:760px){
+ header nav{display:none;flex-direction:column;align-items:stretch;gap:8px}
+ header nav.open{display:flex!important}
+ header nav>*{display:flex;align-items:center;justify-content:flex-start!important;gap:10px;width:100%;min-height:48px;box-sizing:border-box;padding:12px 14px!important;text-align:left!important;font-size:1rem!important;line-height:1.35;border-radius:14px}
+ header nav>a:not(.btn){grid-column:1/-1;justify-content:flex-start!important;padding:12px 14px!important}
+ header nav .ic{display:inline-block;flex:0 0 20px;width:20px;height:20px;margin:0!important;vertical-align:middle}
+ header nav #settingsOpen span{display:inline;text-align:left}
+ header nav #notificationBadge{margin-left:auto}
+}
