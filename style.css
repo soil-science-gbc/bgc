@@ -1433,3 +1433,10 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
  body.pg-st #students{padding-top:20px}
  body.pg-st #students .hd{padding:15px 15px 4px;margin-top:8px}
 }
+
+
+/* Optional nickname controls */
+.nickname-toggle{display:inline-flex!important;align-items:center;gap:6px;min-height:32px!important;margin:7px 0 5px!important;padding:6px 10px!important;font-size:.78rem!important;border-radius:9px!important;color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 8%,var(--s))!important;border:1px solid color-mix(in srgb,var(--ac) 24%,var(--ln))!important}
+.nickname-field{margin:3px 0 10px!important;padding:10px 12px!important;border:1px solid var(--ln)!important;border-radius:11px!important;background:color-mix(in srgb,var(--s) 70%,transparent)!important}
+.nickname-field[hidden]{display:none!important}
+.nickname-field label{margin-top:0!important}
