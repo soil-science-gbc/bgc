@@ -908,3 +908,49 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
  #dir .student-photo-trigger,#dir .student-avatar-empty{flex-basis:78px;width:78px;height:104px}
  #dir .student-card h3{font-size:1.08rem}
 }
+
+
+/* Nine selectable student-card themes. The selected theme is stored per public profile. */
+#dir .student-card{position:relative;isolation:isolate;transition:background .2s,border-color .2s,box-shadow .2s;color:var(--card-fg,#172334);background:var(--card-bg,#fff);border:1px solid var(--card-border,#d9e1e9);box-shadow:var(--card-shadow,0 12px 30px rgba(20,35,55,.09))}
+#dir .student-card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.85;background:var(--card-art,none)}
+#dir .student-card h3,#dir .student-card h3 .au{color:var(--card-title,var(--card-fg,#172334))}
+#dir .student-card-subtitle{color:var(--card-muted,#667487)}
+#dir .student-card-meta{color:var(--card-fg,#172334)}
+#dir .student-detail-icon{color:var(--card-accent,#168b88)}
+#dir .student-card .student-photo-trigger{border:3px solid var(--photo-border,#fff);box-shadow:0 5px 16px rgba(0,0,0,.18)}
+#dir .student-card .student-avatar-empty{background:var(--photo-bg,#e7edf2);color:var(--card-fg)}
+#dir .student-card .student-contact-btn{border-color:var(--button-border,var(--card-border));background:var(--button-bg,#ffffff18);color:var(--button-fg,var(--card-fg));}
+#dir .student-card .student-facebook-btn{color:var(--facebook-fg,#2870b7);border-color:var(--facebook-border,#5593d0);background:var(--facebook-bg,rgba(48,125,202,.055))}
+#dir .student-card .student-whatsapp-btn{color:var(--whatsapp-fg,#218b56);border-color:var(--whatsapp-border,#54b981);background:var(--whatsapp-bg,rgba(36,166,98,.055))}
+#dir .student-card[data-card-theme="theme-01"]{--card-bg:linear-gradient(125deg,#123d79,#172d5b 62%,#101d42);--card-fg:#eaf2ff;--card-title:#fff;--card-muted:#c3d4ef;--card-accent:#f2c76b;--card-border:#d6b66d;--photo-border:#e7c878;--card-art:linear-gradient(145deg,transparent 62%,#ffffff0d 62%),radial-gradient(circle at 100% 0,#ffffff12 0 22%,transparent 22%);--card-shadow:0 14px 28px #12315a35;--facebook-fg:#fff;--facebook-bg:#287bd8;--facebook-border:#287bd8;--whatsapp-fg:#fff;--whatsapp-bg:#20b66b;--whatsapp-border:#20b66b;--button-border:#ffffff55}
+#dir .student-card[data-card-theme="theme-02"]{--card-bg:linear-gradient(135deg,#075b58,#087d72);--card-fg:#e6fffb;--card-title:#fff;--card-muted:#a9e6dc;--card-accent:#75e1d0;--card-border:#55bdb1;--photo-border:#8be7d8;--card-art:radial-gradient(circle at 100% 0,#ffffff18 0 28%,transparent 28%),repeating-radial-gradient(circle at 0 100%,transparent 0 32px,#ffffff12 33px 34px);--facebook-fg:#fff;--facebook-bg:#287bd8;--facebook-border:#287bd8;--whatsapp-fg:#fff;--whatsapp-bg:#20b66b;--whatsapp-border:#20b66b;--button-border:#ffffff55}
+#dir .student-card[data-card-theme="theme-03"]{--card-bg:linear-gradient(180deg,#c96f57 0 34%,#f5e4ca 34% 100%);--card-fg:#4a332b;--card-title:#fffaf2;--card-muted:#fff0e5;--card-accent:#a85c43;--card-border:#d9a184;--photo-border:#fff0df;--card-art:linear-gradient(90deg,#ffffff15,#ffffff00);--facebook-fg:#fff;--facebook-bg:#315b8b;--facebook-border:#315b8b;--whatsapp-fg:#fff;--whatsapp-bg:#24a765;--whatsapp-border:#24a765;--button-border:#b9876e}
+#dir .student-card[data-card-theme="theme-04"]{--card-bg:#fff;--card-fg:#182438;--card-title:#111c31;--card-muted:#667085;--card-accent:#7754c8;--card-border:#e1d8f6;--photo-border:#7556c9;--card-art:linear-gradient(110deg,transparent 0 84%,#7654c822 84% 100%);--facebook-fg:#fff;--facebook-bg:#287bd8;--facebook-border:#287bd8;--whatsapp-fg:#fff;--whatsapp-bg:#20a967;--whatsapp-border:#20a967;--button-border:#c9b8ed}
+#dir .student-card[data-card-theme="theme-05"]{--card-bg:linear-gradient(90deg,#c68d65 0 20%,#073e33 20% 100%);--card-fg:#f2f4df;--card-title:#fff;--card-muted:#c6d2a3;--card-accent:#d5a477;--card-border:#9a6c50;--photo-border:#f8eee0;--card-art:repeating-radial-gradient(circle at 0 100%,transparent 0 26px,#ffffff12 27px 28px);--facebook-fg:#eaf7f0;--facebook-bg:#ffffff18;--facebook-border:#ffffff55;--whatsapp-fg:#eaf7f0;--whatsapp-bg:#ffffff18;--whatsapp-border:#ffffff55;--button-border:#ffffff55}
+#dir .student-card[data-card-theme="theme-06"]{--card-bg:linear-gradient(90deg,#f1d9ad 0 26%,#fffaf0 26% 100%);--card-fg:#58412d;--card-title:#754529;--card-muted:#80684f;--card-accent:#a66b37;--card-border:#c88f5e;--photo-border:#fff;--card-art:linear-gradient(180deg,#b8784b 0 22%,transparent 22% 100%);--facebook-fg:#805536;--facebook-bg:#fffaf0;--facebook-border:#c9a27b;--whatsapp-fg:#805536;--whatsapp-bg:#fffaf0;--whatsapp-border:#c9a27b;--button-border:#c9a27b}
+#dir .student-card[data-card-theme="theme-07"]{--card-bg:linear-gradient(90deg,#1d624b 0 20%,#f5f7ed 20% 100%);--card-fg:#30483b;--card-title:#174d3b;--card-muted:#637362;--card-accent:#78904a;--card-border:#b9c8a7;--photo-border:#fff;--card-art:radial-gradient(ellipse at 100% 100%,#dce8d4 0 22%,transparent 23%);--facebook-fg:#fff;--facebook-bg:#287bd8;--facebook-border:#287bd8;--whatsapp-fg:#26744d;--whatsapp-bg:#edf7ef;--whatsapp-border:#8dbb9b;--button-border:#9caf92}
+#dir .student-card[data-card-theme="theme-08"]{--card-bg:linear-gradient(90deg,#39231e 0 20%,#24282b 20% 100%);--card-fg:#e9e4d8;--card-title:#fff;--card-muted:#c2b79f;--card-accent:#c6a56b;--card-border:#75675c;--photo-border:#75675c;--card-art:inset 0 0 0 8px #ffffff10;--facebook-fg:#e9e4d8;--facebook-bg:#ffffff18;--facebook-border:#ffffff30;--whatsapp-fg:#e9e4d8;--whatsapp-bg:#ffffff18;--whatsapp-border:#ffffff30;--button-border:#ffffff30;--card-shadow:0 14px 28px #17110f55}
+#dir .student-card[data-card-theme="theme-09"]{--card-bg:radial-gradient(circle at 100% 0,#075c5a 0 26%,transparent 26%),linear-gradient(125deg,#071c34,#10182c 70%);--card-fg:#edf5ff;--card-title:#fff;--card-muted:#91d7d0;--card-accent:#67d5c9;--card-border:#276b73;--photo-border:#35b9ae;--card-art:radial-gradient(circle at 0 100%,#0d657055 0 22%,transparent 22%);--facebook-fg:#315b8b;--facebook-bg:#e5efff;--facebook-border:#e5efff;--whatsapp-fg:#fff;--whatsapp-bg:#20b66b;--whatsapp-border:#20b66b;--button-border:#ffffff30}
+#dir .student-card[data-card-theme="theme-05"] .student-card-subtitle,
+#dir .student-card[data-card-theme="theme-06"] .student-card-subtitle,
+#dir .student-card[data-card-theme="theme-07"] .student-card-subtitle{color:var(--card-muted)}
+.student-theme-setting{margin:18px 0;padding:14px;border:1px solid var(--ln);border-radius:16px;background:var(--bg)}
+.student-theme-setting>label{display:block;font-weight:700;margin-bottom:4px}
+.student-theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.student-theme-option{display:flex;align-items:center;gap:9px;min-width:0;padding:9px;border:1px solid var(--ln);border-radius:12px;background:var(--s);color:var(--tx);text-align:left;cursor:pointer}
+.student-theme-option>span:nth-child(2){display:grid;gap:2px;min-width:0;flex:1}
+.student-theme-option b{font-size:.78rem;line-height:1.3}
+.student-theme-option small{font-size:.68rem;color:var(--mu)}
+.student-theme-option.active{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 18%,transparent);background:color-mix(in srgb,var(--ac) 7%,var(--s))}
+.student-theme-check{display:none;color:var(--ac);font-weight:900}.student-theme-option.active .student-theme-check{display:block}
+.student-theme-swatch{width:38px;height:38px;flex:0 0 38px;border:2px solid #ffffffaa;border-radius:9px;box-shadow:0 1px 5px #0002}
+.theme-swatch-1{background:linear-gradient(135deg,#123d79 0 65%,#e3c16f 65%)}
+.theme-swatch-2{background:linear-gradient(135deg,#075b58,#18a08f)}
+.theme-swatch-3{background:linear-gradient(180deg,#c96f57 0 45%,#f5e4ca 45%)}
+.theme-swatch-4{background:linear-gradient(135deg,#fff 0 82%,#7754c8 82%)}
+.theme-swatch-5{background:linear-gradient(90deg,#c68d65 0 25%,#073e33 25%)}
+.theme-swatch-6{background:linear-gradient(180deg,#b8784b 0 30%,#fffaf0 30%)}
+.theme-swatch-7{background:linear-gradient(90deg,#1d624b 0 25%,#f5f7ed 25%)}
+.theme-swatch-8{background:linear-gradient(90deg,#39231e 0 25%,#24282b 25%)}
+.theme-swatch-9{background:radial-gradient(circle at 100% 0,#075c5a 0 30%,transparent 30%),linear-gradient(135deg,#071c34,#10182c)}
+@media(max-width:460px){.student-theme-options{grid-template-columns:1fr}.student-theme-option{min-height:56px}}
