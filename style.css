@@ -844,3 +844,18 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 @media(max-width:520px){.student-card{gap:12px}.student-photo-trigger,.student-photo-trigger .student-avatar{width:84px;height:84px;flex-basis:84px}.student-card-info{min-width:0}}
 
 .facebook-profile-link{display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px}.facebook-profile-link .ic{width:18px;height:18px}
+
+/* Compact directory cards: square portrait, aligned details and contact actions. */
+.student-card{align-items:flex-start;gap:12px;padding:11px!important;border:1px solid var(--ln);border-radius:16px;background:linear-gradient(135deg,var(--s),color-mix(in srgb,var(--ac) 4%,var(--s)));box-shadow:0 5px 16px rgba(0,0,0,.045)}
+.student-photo-trigger,.student-photo-trigger .student-avatar{width:68px;height:68px;flex:0 0 68px;border-radius:11px}
+.student-card .student-avatar-empty{width:68px;height:68px;flex:0 0 68px;border-radius:11px}
+.student-card-info{min-width:0;flex:1}
+.student-card h3{margin:0 0 5px;font-size:.96rem;line-height:1.25}
+.student-card-meta{display:flex;flex-direction:row;flex-wrap:wrap;column-gap:12px;row-gap:2px;font-size:.76rem;line-height:1.35}
+.student-card-meta>span{min-width:0;overflow-wrap:anywhere}
+.student-contact-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.student-contact-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;border:1px solid var(--ln);font-size:.73rem;font-weight:700;line-height:1.2;text-decoration:none;background:var(--bg);color:var(--tx)}
+.student-facebook-btn{border-color:#2874d0;color:#2874d0}
+.student-whatsapp-btn{border-color:#239b61;color:#16834f}
+.student-contact-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media(max-width:520px){.student-card{gap:10px;padding:9px!important}.student-photo-trigger,.student-photo-trigger .student-avatar,.student-card .student-avatar-empty{width:62px;height:62px;flex-basis:62px}.student-card-meta{column-gap:9px;font-size:.73rem}.student-card h3{font-size:.91rem}.student-contact-btn{padding:5px 8px}}
