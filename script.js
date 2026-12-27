@@ -213,13 +213,13 @@ let DIR_LOAD=0;
 function studentDirectoryCard(p,clickable){
  const photo=p.photoData?'<button class="student-photo-trigger" type="button" data-student-photo="'+esc(p.id)+'" data-photo-src="'+esc(p.photoData)+'" aria-label="View '+esc(p.name||"student")+' photo"><img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'"><span class="student-photo-view" aria-hidden="true">◉</span></button>':'<div class="student-avatar student-avatar-empty" aria-hidden="true">👤</div>';
  const name=clickable?'<button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button>':esc(p.name);
- const phoneVisible=!!(p.showPhone&&p.phone),digits=phoneVisible?String(p.phone).replace(/\\D/g,""):"";
+ const phoneVisible=!!(p.showPhone&&p.phone);
  const waDigits=phoneVisible?String(p.whatsappPhone||p.phone||"").replace(/\D/g,""):"";
  const waNumber=waDigits?(waDigits.startsWith("0")?"88"+waDigits:waDigits):"";
  const facebook=p.facebookUrl?'<a class="student-contact-btn student-facebook-btn" href="'+esc(p.facebookUrl)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">f</span> Facebook</a>':"";
  const whatsapp=phoneVisible&&waNumber?'<a class="student-contact-btn student-whatsapp-btn" href="https://wa.me/'+esc(waNumber)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉</span> WhatsApp</a>':"";
- const phone=phoneVisible?'<span class="student-phone-line"><b>Phone:</b> <a href="tel:'+esc(String(p.phone).replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a></span>':"";
- return '<article class="card student-card">'+photo+'<div class="student-card-info"><h3>'+name+'</h3><div class="student-card-meta"><span><b>Year:</b> '+esc(p.year||"—")+'</span><span><b>Session:</b> '+esc(p.session||"—")+'</span><span><b>Roll:</b> '+esc(p.roll||"—")+'</span>'+phone+'</div><div class="student-contact-actions">'+facebook+whatsapp+'</div></div></article>';
+ const phone=phoneVisible?'<div class="student-detail-row"><span class="student-detail-icon">♧</span><span>Phone: <a href="tel:'+esc(String(p.phone).replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a></span></div>':"";
+ return '<article class="card student-card">'+photo+'<div class="student-card-info"><h3>'+name+'</h3><div class="student-card-subtitle">'+esc(p.year||"—")+' <span>•</span> Soil Science</div><div class="student-card-meta"><div class="student-detail-row"><span class="student-detail-icon">▣</span><span>Roll: '+esc(p.roll||"—")+'</span></div><div class="student-detail-row"><span class="student-detail-icon">▦</span><span>Session: '+esc(p.session||"—")+'</span></div>'+phone+'</div><div class="student-contact-actions">'+facebook+whatsapp+'</div></div></article>';
 }
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
