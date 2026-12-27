@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(()=>{try{const k=localStorage.getItem("bgc-theme")||"system";const dark=k==="dark"||(k==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"black":"slate";document.documentElement.style.backgroundColor=dark?"#111923":"#f3f6fb"}catch(e){document.documentElement.dataset.theme="slate"}})();</script>
-<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=42">
+<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=43">
 </head>
 <body class="no-polls">
 <div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"></div>
@@ -109,7 +109,7 @@
 <h2>Create account</h2><div class="note">Register with Google or email and password. Email/password accounts receive a verification link. Your email and phone number stay private (only the admin can see them). The admin must approve your account before it appears in the student list.</div>
 <form id="rf"><button class="btn" type="button" id="googleRegister" style="width:100%;margin-bottom:12px">Continue with Google</button><div style="display:flex;align-items:center;gap:12px;margin:4px 0 14px"><span style="height:1px;background:var(--ln);flex:1"></span><small>OR REGISTER WITH EMAIL</small><span style="height:1px;background:var(--ln);flex:1"></span></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number</label><input name="r" required maxlength="20">
-<label>Phone number * (private, only the admin can see)</label><input name="ph" type="tel" required maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel">
+<label>Phone number * (private, only the admin can see)</label><input name="ph" type="tel" required maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel"><label class="phone-visibility-option"><input type="checkbox" name="waSame" id="regWhatsAppSame" checked> <span>This number also has WhatsApp</span></label><div id="regWhatsAppAlt" hidden><label>Separate WhatsApp number (optional)</label><input name="wa" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel"></div>
 <label>Department</label><select disabled><option>Soil Science</option></select>
 <label>Year</label><select name="y" class="yr"></select>
 <label>Session</label><select name="s" class="ss"></select>
@@ -137,7 +137,7 @@
 <form id="mf"><label>Student photo</label><div class="profile-photo-upload"><img id="profilePhotoPreview" alt="Profile photo preview" hidden><div><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <label>Roll number (read-only)</label><input name="r" required maxlength="20" readonly>
 <label>Phone number (read-only)</label><input name="ph" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel" readonly>
-<label class="phone-visibility-option"><input type="checkbox" name="showPhone" id="showPhoneInDirectory"> <span id="showPhoneLabel">Show my phone number in the student directory</span></label><small class="phone-visibility-note" id="showPhoneNote">Optional. Off by default. If enabled, your number is visible only to approved, signed-in students. You can turn it off anytime.</small>
+<label class="phone-visibility-option"><input type="checkbox" name="showPhone" id="showPhoneInDirectory"> <span id="showPhoneLabel">Show my phone number in the student directory</span></label><small class="phone-visibility-note" id="showPhoneNote">Optional. Off by default. If enabled, your number is visible only to approved, signed-in students. You can turn it off anytime.</small><label class="phone-visibility-option"><input type="checkbox" name="waSame" id="profileWhatsAppSame" checked> <span>This number also has WhatsApp</span></label><div id="profileWhatsAppAlt" hidden><label for="profileWhatsAppNumber">Separate WhatsApp number (optional)</label><input id="profileWhatsAppNumber" name="wa" type="tel" maxlength="20" placeholder="01XXXXXXXXX" autocomplete="tel"></div>
 <label for="facebookProfileLink">Facebook profile link (optional)</label><input id="facebookProfileLink" name="facebookUrl" type="url" maxlength="300" placeholder="https://www.facebook.com/your.profile"><small class="phone-visibility-note">If added, approved students can open your Facebook profile from your student profile. Leave blank to hide the Facebook button.</small>
 <label>Year (read-only)</label><select name="y" class="yr" disabled></select>
 <label>Session (read-only)</label><select name="s" class="ss" disabled></select>
@@ -191,6 +191,6 @@
 <script>
 (()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
 </script>
-<script type="module" src="script.js?v=49"></script>
+<script type="module" src="script.js?v=50"></script>
 </body>
 </html>
