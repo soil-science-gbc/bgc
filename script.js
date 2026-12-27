@@ -430,7 +430,7 @@ if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.
  if(a=="pdel"){if(!confirm("Delete this poll and all its votes?"))return;
   try{const v=await getDocs(collection(db,"polls",id,"votes"));await Promise.all(v.docs.map(x=>deleteDoc(x.ref)));await deleteDoc(doc(db,"polls",id));await logAdminActivity("Poll deleted",id);adminPolls();loadPolls()}catch(x){toast(err(x))}return}
  if(a=="approve-student"||a=="unapprove"){const u=SU.find(x=>x.id==id);if(!u)return;
-  try{if(a=="approve-student")await setDoc(doc(db,"publicProfiles",id),{name:u.name,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappPhone||u.phone||""});
+  try{if(a=="approve-student")await setDoc(doc(db,"publicProfiles",id),{name:u.name,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")});
   else{if(!confirm("Remove this student from the public list?"))return;await deleteDoc(doc(db,"publicProfiles",id))}
   await logAdminActivity(a=="approve-student"?"Student approved":"Student approval removed",u.name+" · "+u.roll);toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
  if(a=="deluser"){if(!confirm("Delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await deleteDoc(doc(db,"users",id));toast("Record deleted.");refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
