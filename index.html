@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(()=>{try{const k=localStorage.getItem("bgc-theme")||"system";const dark=k==="dark"||(k==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"black":"slate";document.documentElement.style.backgroundColor=dark?"#111923":"#f3f6fb"}catch(e){document.documentElement.dataset.theme="slate"}})();</script>
-<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=57">
+<link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=58">
 </head>
 <body class="no-polls">
 <div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"></div>
@@ -136,7 +136,7 @@
 <dialog id="prof"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button><div id="pbody"></div></dialog>
 
 <dialog id="prd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
-<h2>My profile</h2><div class="note">You can change only your name and photo. Roll, phone, year and session are fixed after registration; contact an admin if any of these details need correction.</div>
+<h2>My profile</h2><div class="note">You can change your name, optional nickname and photo. Roll, phone, year and session are fixed after registration; contact an admin if any of these details need correction.</div>
 <form id="mf"><label>Student photo</label><div class="profile-photo-upload"><div class="profile-photo-preview-wrap"><img id="profilePhotoPreview" alt="Profile photo preview" hidden><button class="btn profile-photo-remove" type="button" id="profilePhotoRemove" hidden>Remove photo</button></div><div class="profile-photo-controls"><input id="profilePhotoFile" type="file" accept="image/*"><small>Any image size is accepted; it is resized and compressed before saving.</small><p class="msg" id="profilePhotoMsg"></p></div></div><label>Full name</label><input name="n" required minlength="2" maxlength="80">
 <button class="btn nickname-toggle" type="button" data-nickname-toggle="profile" aria-expanded="false">＋ Add nickname (optional)</button><div class="nickname-field" id="profileNicknameField" hidden><label>Nickname (optional)</label><input name="nickname" maxlength="30" placeholder="Your nickname"></div>
 <label>Gender (required)</label><select name="gender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option></select>
@@ -197,6 +197,6 @@
 <script>
 (()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}})();
 </script>
-<script type="module" src="script.js?v=58"></script>
+<script type="module" src="script.js?v=59"></script>
 </body>
 </html>
