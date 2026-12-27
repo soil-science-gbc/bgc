@@ -996,3 +996,66 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
  #dir .student-detail-row{font-size:.71rem}
  #dir .student-contact-btn{padding:4px 8px;font-size:.68rem}
 }
+
+
+/* Final Student Directory layout: portrait on the left, every detail on its right. */
+#dir .grid{grid-template-columns:minmax(0,1fr);gap:16px}
+#dir .student-card{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ justify-content:flex-start!important;gap:20px!important;
+ width:100%;min-height:0;padding:18px!important;
+}
+#dir .student-photo-trigger{
+ display:block!important;position:relative!important;
+ flex:0 0 132px!important;width:132px!important;height:148px!important;
+ min-width:132px!important;padding:0!important;margin:0!important;
+ overflow:hidden;border-radius:17px!important;
+}
+#dir .student-photo-trigger .student-avatar{
+ display:block!important;width:100%!important;height:100%!important;
+ flex:none!important;object-fit:cover!important;border-radius:0!important;
+}
+#dir .student-avatar-empty{
+ display:grid!important;place-items:center!important;
+ flex:0 0 132px!important;width:132px!important;height:148px!important;
+ border-radius:17px!important;font-size:38px!important;
+}
+#dir .student-card-info{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:center!important;
+ min-width:0!important;width:auto!important;gap:0!important;
+}
+#dir .student-card h3{margin:0 0 4px!important;font-size:1.45rem!important;line-height:1.2!important}
+#dir .student-card-subtitle{margin:0 0 13px!important;font-size:.96rem!important;line-height:1.3!important}
+#dir .student-card-meta{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ flex-wrap:nowrap!important;gap:6px!important;margin:0 0 12px!important;
+ width:100%;font-size:.9rem!important;line-height:1.35!important;
+}
+#dir .student-card-meta .student-detail-row{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ gap:8px!important;width:auto!important;min-width:0!important;
+ font-size:.88rem!important;line-height:1.35!important;
+}
+#dir .student-card-meta .student-detail-icon{flex:0 0 19px!important;width:19px!important;font-size:17px!important}
+#dir .student-contact-actions{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:8px!important;margin:0!important}
+#dir .student-contact-btn{min-height:35px!important;padding:6px 12px!important;font-size:.8rem!important}
+@media(max-width:560px){
+ #dir .student-card{gap:12px!important;padding:12px!important;border-radius:17px!important}
+ #dir .student-photo-trigger{flex-basis:94px!important;width:94px!important;height:116px!important;min-width:94px!important;border-radius:13px!important}
+ #dir .student-avatar-empty{flex-basis:94px!important;width:94px!important;height:116px!important;border-radius:13px!important;font-size:30px!important}
+ #dir .student-card h3{font-size:1.12rem!important}
+ #dir .student-card-subtitle{font-size:.8rem!important;margin-bottom:9px!important}
+ #dir .student-card-meta{gap:5px!important;margin-bottom:9px!important}
+ #dir .student-card-meta .student-detail-row{font-size:.76rem!important;gap:6px!important}
+ #dir .student-card-meta .student-detail-icon{flex-basis:16px!important;width:16px!important;font-size:15px!important}
+ #dir .student-contact-actions{gap:6px!important}
+ #dir .student-contact-btn{min-height:31px!important;padding:5px 9px!important;font-size:.7rem!important}
+}
+@media(max-width:360px){
+ #dir .student-card{gap:9px!important;padding:10px!important}
+ #dir .student-photo-trigger{flex-basis:78px!important;width:78px!important;height:104px!important;min-width:78px!important}
+ #dir .student-avatar-empty{flex-basis:78px!important;width:78px!important;height:104px!important}
+ #dir .student-card h3{font-size:1.02rem!important}
+ #dir .student-card-meta .student-detail-row{font-size:.7rem!important}
+}
