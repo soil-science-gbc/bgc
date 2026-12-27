@@ -1309,3 +1309,30 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 #dir .student-contact-actions{gap:4px!important;margin-top:2px!important}
 #dir .student-contact-btn{min-height:23px!important;padding:3px 7px!important;font-size:.64rem!important}
 @media(max-width:420px){#dir .student-card{padding:7px!important;gap:8px!important}#dir .student-photo-trigger,#dir .student-card>.student-avatar{flex-basis:58px!important;width:58px!important;min-width:58px!important;height:64px!important;min-height:64px!important;max-width:58px!important}#dir .student-card-info h3{font-size:.88rem!important}#dir .student-card-subtitle,#dir .student-card-meta-compact{font-size:.68rem!important}}
+
+
+/* Strong contrast for student metadata and contact buttons on every card theme. */
+#dir .student-card-meta-compact{padding:5px 8px!important;border-radius:7px!important;width:max-content!important;max-width:100%!important;box-sizing:border-box!important}
+#dir .student-card[data-card-theme="theme-01"] .student-card-meta-compact,
+#dir .student-card[data-card-theme="theme-02"] .student-card-meta-compact,
+#dir .student-card[data-card-theme="theme-05"] .student-card-meta-compact,
+#dir .student-card[data-card-theme="theme-08"] .student-card-meta-compact,
+#dir .student-card[data-card-theme="theme-09"] .student-card-meta-compact{background:#f7f9ff!important;color:#14243a!important;border:1px solid #fff!important;box-shadow:0 1px 4px #0003!important}
+#dir .student-card[data-card-theme="theme-01"] .student-card-meta-compact>span,
+#dir .student-card[data-card-theme="theme-02"] .student-card-meta-compact>span,
+#dir .student-card[data-card-theme="theme-05"] .student-card-meta-compact>span,
+#dir .student-card[data-card-theme="theme-08"] .student-card-meta-compact>span,
+#dir .student-card[data-card-theme="theme-09"] .student-card-meta-compact>span{color:#14243a!important}
+#dir .student-card[data-card-theme="theme-03"] .student-card-meta-compact,
+#dir .student-card[data-card-theme="theme-04"] .student-card-meta-compact,
+#dir .student-card[data-card-theme="theme-06"] .student-card-meta-compact,
+#dir .student-card[data-card-theme="theme-07"] .student-card-meta-compact{background:#26364b!important;color:#fff!important;border:1px solid #ffffff!important;box-shadow:0 1px 4px #0003!important}
+#dir .student-card[data-card-theme="theme-03"] .student-card-meta-compact>span,
+#dir .student-card[data-card-theme="theme-04"] .student-card-meta-compact>span,
+#dir .student-card[data-card-theme="theme-06"] .student-card-meta-compact>span,
+#dir .student-card[data-card-theme="theme-07"] .student-card-meta-compact>span{color:#fff!important}
+#dir .student-card .student-contact-btn{font-weight:750!important;text-shadow:none!important;border:1px solid transparent!important;box-shadow:0 1px 3px #0002!important;opacity:1!important}
+#dir .student-card .student-facebook-btn{background:#1769c2!important;color:#fff!important;border-color:#1769c2!important}
+#dir .student-card .student-whatsapp-btn{background:#128c50!important;color:#fff!important;border-color:#128c50!important}
+#dir .student-card .student-contact-btn span{color:#fff!important}
+#dir .student-card .student-contact-btn:focus-visible{outline:2px solid var(--card-accent)!important;outline-offset:2px!important}
