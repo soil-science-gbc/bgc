@@ -209,7 +209,7 @@ async function refreshStudentCount(){
 }
 let DIR_LOAD=0;
 function studentDirectoryCard(p,clickable){
- const photo=p.photoData?'<img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'">':'<div class="student-avatar student-avatar-empty" aria-hidden="true">👤</div>';
+ const photo=p.photoData?'<button class="student-photo-trigger" type="button" data-student-photo="'+esc(p.id)+'" data-photo-src="'+esc(p.photoData)+'" aria-label="View '+esc(p.name||"student")+' photo"><img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'"><span class="student-photo-view" aria-hidden="true">◉</span></button>':'<div class="student-avatar student-avatar-empty" aria-hidden="true">👤</div>';
  const name=clickable?'<button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button>':esc(p.name);
  const phone=p.showPhone&&p.phone?'<span><b>Phone:</b> '+esc(p.phone)+'</span>':"";
  return '<article class="card student-card">'+photo+'<div class="student-card-info"><h3>'+name+'</h3><div class="student-card-meta"><span><b>Year:</b> '+esc(p.year||"—")+'</span><span><b>Session:</b> '+esc(p.session||"—")+'</span><span><b>Roll:</b> '+esc(p.roll||"—")+'</span>'+phone+'</div></div></article>';
@@ -500,6 +500,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("[data-rcancel]")){REPLY=null;drawX();return}
  const cdl=e.target.closest("[data-cdel]");if(cdl){delCm(cdl.dataset.cdel);return}
  if(e.target.closest("#cmsend")){sendCm();return}
+ const studentPhoto=e.target.closest("[data-student-photo]");if(studentPhoto){e.preventDefault();lightbox(studentPhoto.dataset.photoSrc);return}
  const imb=e.target.closest(".pimg.big");if(imb){e.preventDefault();lightbox(imb.src);return}
  const dl=e.target.closest("[data-del]");if(dl){const id=dl.dataset.del;if(!confirm("Delete this post? This cannot be undone."))return;
   deleteDoc(doc(db,"notices",id)).then(()=>{$("nd").close();toast("Post deleted.");loadPub()}).catch(x=>toast(err(x)));return}
