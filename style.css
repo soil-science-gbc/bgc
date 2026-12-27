@@ -864,3 +864,6 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 .student-card-meta .student-phone-line{display:block;flex-basis:100%;font-weight:600;margin-top:2px;color:var(--tx)}
 .student-phone-line a{color:var(--tx);text-decoration:none;font-weight:700;letter-spacing:.15px}
 .student-phone-line a:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:3px}
+
+/* WhatsApp alternate-number controls */
+.phone-visibility-option{display:flex;align-items:center;gap:8px;margin:10px 0 6px}.phone-visibility-option input{width:auto;flex:0 0 auto}.phone-visibility-note{display:block;color:var(--mu);font-size:.78rem;margin:4px 0 10px}
