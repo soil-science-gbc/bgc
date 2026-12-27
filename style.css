@@ -1249,3 +1249,46 @@ html,body,#students,#routine,#library,#board{max-width:100%;min-width:0}
 .photo-crop-dialog #photoCropMsg{color:#d5dce0!important;text-align:center!important;font-size:.8rem!important;min-height:1em!important}
 .photo-crop-dialog h2,.photo-crop-dialog>.meta{display:none!important}
 @media(min-width:700px){.photo-crop-dialog .photo-crop-stage{width:min(62dvh,620px)!important}}
+
+
+/* Student info chips: contrast follows the selected card theme. */
+#dir .student-card{--info-chip-bg:#eef2f7;--info-chip-fg:#243247;--info-chip-border:#d3dce7}
+#dir .student-card[data-card-theme="theme-01"],
+#dir .student-card[data-card-theme="theme-02"],
+#dir .student-card[data-card-theme="theme-05"],
+#dir .student-card[data-card-theme="theme-08"],
+#dir .student-card[data-card-theme="theme-09"]{
+ --info-chip-bg:rgba(255,255,255,.13);
+ --info-chip-fg:var(--card-fg);
+ --info-chip-border:color-mix(in srgb,var(--card-border) 72%,transparent);
+}
+#dir .student-card[data-card-theme="theme-03"]{
+ --info-chip-bg:#fff7ee;--info-chip-fg:#55372b;--info-chip-border:#d9a184;
+}
+#dir .student-card[data-card-theme="theme-04"]{
+ --info-chip-bg:#f3effb;--info-chip-fg:#30234b;--info-chip-border:#d8c9f2;
+}
+#dir .student-card[data-card-theme="theme-06"]{
+ --info-chip-bg:#fff6e8;--info-chip-fg:#594027;--info-chip-border:#d6b48f;
+}
+#dir .student-card[data-card-theme="theme-07"]{
+ --info-chip-bg:#eaf3e8;--info-chip-fg:#294b39;--info-chip-border:#b9c8a7;
+}
+#dir .student-card .student-card-meta .student-detail-row{
+ display:inline-flex!important;align-items:center!important;gap:6px!important;
+ width:max-content;max-width:100%;min-width:0;
+ padding:4px 8px!important;margin:0!important;border-radius:7px!important;
+ color:var(--info-chip-fg)!important;background:var(--info-chip-bg)!important;
+ border:1px solid var(--info-chip-border)!important;
+ font-size:.72rem!important;line-height:1.35!important;font-weight:650!important;
+ box-sizing:border-box;
+}
+#dir .student-card .student-card-meta .student-detail-row>span,
+#dir .student-card .student-card-meta .student-detail-row>span:last-child,
+#dir .student-card .student-card-meta .student-detail-row a{
+ color:var(--info-chip-fg)!important;opacity:1!important;
+}
+#dir .student-card .student-card-meta .student-detail-icon{
+ color:var(--card-accent)!important;opacity:1!important;flex:0 0 auto;
+}
+#dir .student-card .student-card-meta{align-items:flex-start!important;gap:5px!important}
