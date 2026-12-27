@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "876986624931-eabecq0f7p7ubi9dse41r2rccg5uqmbb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "bd.gov.barisalcollege.soilscience",
+            "certificate_hash": "c4d9d439af86362f9533d0c76164ee09e18227df"
+          }
+        },
+        {
           "client_id": "876986624931-lf9q5g4634opu2c7getk9jkk5llb7ne1.apps.googleusercontent.com",
           "client_type": 3
         }
