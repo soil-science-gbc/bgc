@@ -49,13 +49,13 @@ function cropPhoto(file){
   };
   const resizeTo=(h,px,py,initial)=>{
    const {left:l,top:t,size:s}=initial,midX=l+s/2,midY=t+s/2;let next=s,nl=l,nt=t,max=300;
-   if(h==="l"||h==="r"){const anchor=h==="l"?l+s:l;max=Math.min(anchor,2*midY,2*(size-midY));next=h==="l"?anchor-px:px-anchor;next=Math.max(100,Math.min(max,next));nl=h==="l"?anchor-next:anchor;nt=midY-next/2}
-   else if(h==="t"||h==="b"){const anchor=h==="t"?t+s:t;max=Math.min(2*midX,2*(size-midX),anchor);next=h==="t"?anchor-py:py-anchor;next=Math.max(100,Math.min(max,next));nl=midX-next/2;nt=h==="t"?anchor-next:anchor}
+   if(h==="l"||h==="r"){const anchor=h==="l"?l+s:l;max=Math.min(h==="l"?anchor:size-anchor,2*midY,2*(size-midY));next=h==="l"?anchor-px:px-anchor;next=Math.max(100,Math.min(max,next));nl=h==="l"?anchor-next:anchor;nt=midY-next/2}
+   else if(h==="t"||h==="b"){const anchor=h==="t"?t+s:t;max=Math.min(2*midX,2*(size-midX),h==="t"?anchor:size-anchor);next=h==="t"?anchor-py:py-anchor;next=Math.max(100,Math.min(max,next));nl=midX-next/2;nt=h==="t"?anchor-next:anchor}
    else{
     const right=h==="tr"||h==="br",bottom=h==="bl"||h==="br",ax=right?l:l+s,ay=bottom?t:t+s;
     const dx=px-(right?l+s:l),dy=py-(bottom?t+s:t);
     const delta=(Math.abs(dx)>Math.abs(dy)?(right?dx:-dx):(bottom?dy:-dy));
-    next=Math.max(100,Math.min(Math.min(ax,size-ax,ay,size-ay),s+delta));
+    const availableX=right?size-ax:ax,availableY=bottom?size-ay:ay;next=Math.max(100,Math.min(availableX,availableY,s+delta));
     nl=right?ax:ax-next;nt=bottom?ay:ay-next;
    }
    crop={left:Math.max(0,Math.min(size-next,nl)),top:Math.max(0,Math.min(size-next,nt)),size:next};
