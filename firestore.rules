@@ -1,37 +1,37 @@
 rules_version = '2';
-// BGC Soil Science — Firestore Security Rules (v2)
-// Deploy: Firebase Console → Firestore Database → Rules → paste this file → Publish.
-// Test first with the Rules Playground or the Firebase emulator. Rules are not part of the website files.
-// Scheduled notices stay pending until an admin panel session publishes them when due.
+// BGC Soil Science Firestore rules. Publish this file in Firebase Console.
 service cloud.firestore {
   match /databases/{database}/documents {
-
     function signedIn() { return request.auth != null; }
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-    function approved() { return verified() && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)); }
-    function opt(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
-    function parentPublished(nid) { return get(/databases/$(database)/documents/notices/$(nid)).data.status in ['published', 'Published', 'PUBLISHED']; }
-
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function approved() {
+      return verified() && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid));
+    }
     function okPerson(d) {
       return d.name is string && d.name.size() >= 2 && d.name.size() <= 80
         && d.roll is string && d.roll.size() >= 1 && d.roll.size() <= 20
         && d.year in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
         && d.session in ['2020-2021','2021-2022','2022-2023','2023-2024','2024-2025','2025-2026','2026-2027'];
     }
-
-    function okPhone(d) {
-      return 'phone' in d && d.phone is string && d.phone.matches('^([+]?88)?01[3-9][0-9]{8}$');
+    function okPhoneNumber(v) {
+      return v is string && v.matches('^([+]?88)?01[3-9][0-9]{8}$');
     }
-
-    function okPoll(d) {
-      return d.keys().hasOnly(['question','options','open','createdAt'])
-        && d.keys().hasAll(['question','options','open','createdAt'])
-        && d.question is string && d.question.size() >= 1 && d.question.size() <= 200
-        && d.options is list && d.options.size() >= 2 && d.options.size() <= 6
-        && d.open is bool;
+    function okOptionalPhone(v) {
+      return v is string && (v == '' || okPhoneNumber(v));
     }
-
+    function okPhoto(d) {
+      return !('photoData' in d) || d.photoData == ''
+        || (d.photoData is string && d.photoData.size() <= 180000
+          && d.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
+    }
+    function okFacebook(d) {
+      return !('facebookUrl' in d) || (d.facebookUrl is string
+        && d.facebookUrl.size() <= 300
+        && d.facebookUrl.matches('^https://(www\\.)?(m\\.)?facebook\\.com/.*$'));
+    }
     function okNotice(d) {
       return d.keys().hasOnly(['category','title','description','noticeDate','attachmentUrl','subject','department','classYear','issuedDate','deadline','teacher','examTime','authorUid','authorName','status','createdAt','createdAtTimestamp','pinned','publishAt'])
         && d.keys().hasAll(['category','title','description','authorUid','authorName','status'])
@@ -41,15 +41,143 @@ service cloud.firestore {
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 150
         && d.description is string && d.description.size() >= 1 && d.description.size() <= 5000
         && d.authorUid is string && d.authorName is string && d.authorName.size() <= 80
-        && opt(d,'noticeDate',20) && opt(d,'issuedDate',20) && opt(d,'deadline',20)
-        && opt(d,'subject',100) && opt(d,'department',60) && opt(d,'classYear',40)
-        && opt(d,'teacher',80) && opt(d,'examTime',40)
+        && (!('noticeDate' in d) || (d.noticeDate is string && d.noticeDate.size() <= 20))
+        && (!('issuedDate' in d) || (d.issuedDate is string && d.issuedDate.size() <= 20))
+        && (!('deadline' in d) || (d.deadline is string && d.deadline.size() <= 20))
+        && (!('subject' in d) || (d.subject is string && d.subject.size() <= 100))
+        && (!('department' in d) || (d.department is string && d.department.size() <= 60))
+        && (!('classYear' in d) || (d.classYear is string && d.classYear.size() <= 40))
+        && (!('teacher' in d) || (d.teacher is string && d.teacher.size() <= 80))
+        && (!('examTime' in d) || (d.examTime is string && d.examTime.size() <= 40))
         && (!('createdAtTimestamp' in d) || d.createdAtTimestamp is timestamp || d.createdAtTimestamp is number)
         && (!('pinned' in d) || d.pinned is bool)
         && (!('publishAt' in d) || d.publishAt is number)
-        && (!('attachmentUrl' in d) || (d.attachmentUrl is string && d.attachmentUrl.size() <= 500 && d.attachmentUrl.matches('https?://.*')));
+        && (!('attachmentUrl' in d) || (d.attachmentUrl is string
+          && d.attachmentUrl.size() <= 500 && d.attachmentUrl.matches('https?://.*')));
+    }
+    function parentPublished(nid) {
+      return get(/databases/$(database)/documents/notices/$(nid)).data.status in ['published','Published','PUBLISHED'];
+    }
+    function okPoll(d) {
+      return d.keys().hasOnly(['question','options','open','createdAt'])
+        && d.keys().hasAll(['question','options','open','createdAt'])
+        && d.question is string && d.question.size() >= 1 && d.question.size() <= 200
+        && d.options is list && d.options.size() >= 2 && d.options.size() <= 6
+        && d.open is bool;
     }
 
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
+        && request.resource.data.keys().hasAll(['name','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
+        && okPerson(request.resource.data)
+        && okPhoneNumber(request.resource.data.phone)
+        && okOptionalPhone(request.resource.data.whatsappPhone)
+        && request.resource.data.whatsappSame is bool
+        && (request.resource.data.whatsappSame == false || request.resource.data.whatsappPhone == request.resource.data.phone)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      // A student may change only their name and WhatsApp preferences.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','whatsappPhone','whatsappSame'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+        && okOptionalPhone(request.resource.data.whatsappPhone)
+        && request.resource.data.whatsappSame is bool
+        && (request.resource.data.whatsappSame == false || request.resource.data.whatsappPhone == request.resource.data.phone);
+      allow delete: if isAdmin();
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if isAdmin() || approved();
+      // Admin approval creates the public profile, including the chosen WhatsApp number.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone'])
+        && request.resource.data.keys().hasAll(['name','roll','year','session'])
+        && okPerson(request.resource.data) && okPhoto(request.resource.data)
+        && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone));
+      allow update: if (
+          isAdmin()
+          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','whatsappPhone'])
+          && request.resource.data.keys().hasAll(['name','roll','year','session'])
+          && okPerson(request.resource.data) && okPhoto(request.resource.data)
+          && (!('whatsappPhone' in request.resource.data) || okOptionalPhone(request.resource.data.whatsappPhone))
+        ) || (
+          verified() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
+          && request.resource.data.keys().hasAll(['name','roll','year','session','showPhone'])
+          && okPerson(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+          && request.resource.data.showPhone is bool
+          && (request.resource.data.showPhone == false
+            ? (!('phone' in request.resource.data) && !('whatsappPhone' in request.resource.data))
+            : ('phone' in request.resource.data
+              && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone
+              && okPhoneNumber(request.resource.data.phone)
+              && 'whatsappPhone' in request.resource.data
+              && request.resource.data.whatsappPhone == getAfter(/databases/$(database)/documents/users/$(uid)).data.whatsappPhone))
+          && okFacebook(request.resource.data) && okPhoto(request.resource.data)
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /notices/{id} {
+      allow read: if resource.data.status in ['published','Published','PUBLISHED']
+        || (signedIn() && resource.data.authorUid == request.auth.uid) || isAdmin();
+      allow create: if approved() && okNotice(request.resource.data)
+        && request.resource.data.status == 'pending'
+        && !('pinned' in request.resource.data) && !('publishAt' in request.resource.data)
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
+      allow update: if (
+          isAdmin() && okNotice(request.resource.data)
+          && request.resource.data.authorUid == resource.data.authorUid
+          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
+            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in request.resource.data
+              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp))
+        ) || (
+          signedIn() && resource.data.authorUid == request.auth.uid
+          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
+          && okNotice(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description'])
+        );
+      allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
+
+      match /views/{uid} {
+        allow read: if isAdmin();
+        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+        allow delete: if isAdmin();
+      }
+      match /reactions/{uid} {
+        allow read: if approved() || isAdmin();
+        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
+          && request.resource.data.keys().hasOnly(['type','at'])
+          && request.resource.data.type == 'like' && request.resource.data.at == request.time;
+        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      }
+      match /comments/{commentId} {
+        allow read: if approved() || isAdmin();
+        allow create: if approved() && parentPublished(id)
+          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
+      }
+    }
 
     match /notifications/{nid} {
       allow read: if signedIn() && resource.data.recipientUid == request.auth.uid;
@@ -71,134 +199,12 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.recipientUid == request.auth.uid;
     }
 
-    match /admins/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
-
-    match /users/{uid} {
-      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
-        && request.resource.data.keys().hasAll(['name','roll','year','session','email','createdAt','phone','whatsappPhone','whatsappSame'])
-        && okPerson(request.resource.data) && okPhone(request.resource.data)
-        && request.resource.data.whatsappPhone is string && (request.resource.data.whatsappPhone == '' || request.resource.data.whatsappPhone.matches('^([+]?88)?01[3-9][0-9]{8}
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.createdAt == request.time;
-      // Students may change only their own display name. Roll, year, session,
-      // email, phone and account creation metadata remain fixed after registration.
-      allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','whatsappPhone','whatsappSame'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80
-        && request.resource.data.whatsappPhone is string
-        && (request.resource.data.whatsappPhone == '' || request.resource.data.whatsappPhone.matches('^([+]?88)?01[3-9][0-9]{8}
-      allow delete: if isAdmin();
-    }
-
-    match /publicProfiles/{uid} {
-      allow read: if isAdmin() || approved();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-        && request.resource.data.keys().hasAll(['name','roll','year','session'])
-        && okPerson(request.resource.data)
-        && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? (!('phone' in request.resource.data) && !('whatsappPhone' in request.resource.data))
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)
-              && 'whatsappPhone' in request.resource.data && request.resource.data.whatsappPhone == getAfter(/databases/$(database)/documents/users/$(uid)).data.whatsappPhone))
-          && (!('facebookUrl' in request.resource.data) || (request.resource.data.facebookUrl is string
-            && request.resource.data.facebookUrl.size() <= 300
-            && request.resource.data.facebookUrl.matches('^https://(www\\.)?facebook\\.com/.*$')))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
     match /settings/{id} {
       allow read: if true;
       allow create, update: if isAdmin() && id == 'announcement'
         && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
+        && request.resource.data.keys().hasAll(['text'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 200;
       allow create, update: if isAdmin() && id == 'adminProfile'
         && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
         && (('photoData' in request.resource.data && request.resource.data.photoData is string
@@ -208,44 +214,40 @@ service cloud.firestore {
             && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
       allow create, update: if isAdmin() && id == 'collegeOff'
         && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
+        && request.resource.data.keys().hasAll(['closedFrom','openOn'])
         && request.resource.data.closedFrom is string && request.resource.data.openOn is string
         && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.openOn > request.resource.data.closedFrom;
       allow create, update: if isAdmin() && id == 'publicStats'
         && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
+        && request.resource.data.keys().hasAll(['approvedStudents'])
         && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
       allow delete: if isAdmin();
     }
 
-    match /examRoutines/{id} {
+    match /routines/{year} {
       allow read: if true;
-      allow create: if isAdmin()
+      allow create, update: if isAdmin()
+        && year in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
+        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
+        && request.resource.data.keys().hasAll(['rows'])
+        && request.resource.data.rows is list && request.resource.data.rows.size() <= 80;
+      allow delete: if isAdmin();
+    }
+
+    match /examRoutines/{rid} {
+      allow read: if true;
+      allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
         && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
         && request.resource.data.startDate is string && request.resource.data.endDate is string
         && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.endDate >= request.resource.data.startDate
         && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
       allow delete: if isAdmin();
     }
 
@@ -263,1281 +265,10 @@ service cloud.firestore {
 
     match /polls/{pid} {
       allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isAdmin();
-      match /votes/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice'])
-          && request.resource.data.choice is int
-          && request.resource.data.choice >= 0
-          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
-          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
-        allow delete: if isAdmin();
-      }
-    }
-  }
-}
-)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? !('phone' in request.resource.data)
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
-    match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'announcement'
-        && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
-      allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
-        && (('photoData' in request.resource.data && request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
-          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string
-            && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
-      allow create, update: if isAdmin() && id == 'collegeOff'
-        && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
-        && request.resource.data.closedFrom is string && request.resource.data.openOn is string
-        && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn > request.resource.data.closedFrom;
-      allow create, update: if isAdmin() && id == 'publicStats'
-        && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
-        && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
-      allow delete: if isAdmin();
-    }
-
-    match /examRoutines/{id} {
-      allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
-        && request.resource.data.startDate is string && request.resource.data.endDate is string
-        && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate >= request.resource.data.startDate
-        && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /adminActivity/{entryId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
-        && request.resource.data.action is string && request.resource.data.action.size() <= 60
-        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
+      allow create: if isAdmin() && okPoll(request.resource.data)
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /polls/{pid} {
-      allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isAdmin();
-      match /votes/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice'])
-          && request.resource.data.choice is int
-          && request.resource.data.choice >= 0
-          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
-          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
-        allow delete: if isAdmin();
-      }
-    }
-  }
-}
-))
-        && request.resource.data.whatsappSame is bool
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.createdAt == request.time;
-      // Students may change only their own display name. Roll, year, session,
-      // email, phone and account creation metadata remain fixed after registration.
-      allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /publicProfiles/{uid} {
-      allow read: if isAdmin() || approved();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-        && request.resource.data.keys().hasAll(['name','roll','year','session'])
-        && okPerson(request.resource.data)
-        && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? !('phone' in request.resource.data)
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
-          && (!('facebookUrl' in request.resource.data) || (request.resource.data.facebookUrl is string
-            && request.resource.data.facebookUrl.size() <= 300
-            && request.resource.data.facebookUrl.matches('^https://(www\\.)?facebook\\.com/.*$')))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
-    match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'announcement'
-        && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
-      allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
-        && (('photoData' in request.resource.data && request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
-          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string
-            && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
-      allow create, update: if isAdmin() && id == 'collegeOff'
-        && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
-        && request.resource.data.closedFrom is string && request.resource.data.openOn is string
-        && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn > request.resource.data.closedFrom;
-      allow create, update: if isAdmin() && id == 'publicStats'
-        && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
-        && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
-      allow delete: if isAdmin();
-    }
-
-    match /examRoutines/{id} {
-      allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
-        && request.resource.data.startDate is string && request.resource.data.endDate is string
-        && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate >= request.resource.data.startDate
-        && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /adminActivity/{entryId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
-        && request.resource.data.action is string && request.resource.data.action.size() <= 60
-        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /polls/{pid} {
-      allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isAdmin();
-      match /votes/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice'])
-          && request.resource.data.choice is int
-          && request.resource.data.choice >= 0
-          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
-          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
-        allow delete: if isAdmin();
-      }
-    }
-  }
-}
-)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? !('phone' in request.resource.data)
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
-    match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'announcement'
-        && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
-      allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
-        && (('photoData' in request.resource.data && request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
-          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string
-            && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
-      allow create, update: if isAdmin() && id == 'collegeOff'
-        && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
-        && request.resource.data.closedFrom is string && request.resource.data.openOn is string
-        && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn > request.resource.data.closedFrom;
-      allow create, update: if isAdmin() && id == 'publicStats'
-        && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
-        && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
-      allow delete: if isAdmin();
-    }
-
-    match /examRoutines/{id} {
-      allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
-        && request.resource.data.startDate is string && request.resource.data.endDate is string
-        && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate >= request.resource.data.startDate
-        && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /adminActivity/{entryId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
-        && request.resource.data.action is string && request.resource.data.action.size() <= 60
-        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /polls/{pid} {
-      allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isAdmin();
-      match /votes/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice'])
-          && request.resource.data.choice is int
-          && request.resource.data.choice >= 0
-          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
-          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
-        allow delete: if isAdmin();
-      }
-    }
-  }
-}
-))
-        && request.resource.data.whatsappSame is bool;
-      allow delete: if isAdmin();
-    }
-
-    match /publicProfiles/{uid} {
-      allow read: if isAdmin() || approved();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-        && request.resource.data.keys().hasAll(['name','roll','year','session'])
-        && okPerson(request.resource.data)
-        && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl','whatsappPhone'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? (!('phone' in request.resource.data) && !('whatsappPhone' in request.resource.data))
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)
-              && 'whatsappPhone' in request.resource.data && request.resource.data.whatsappPhone == get(/databases/$(database)/documents/users/$(uid)).data.whatsappPhone))
-          && (!('facebookUrl' in request.resource.data) || (request.resource.data.facebookUrl is string
-            && request.resource.data.facebookUrl.size() <= 300
-            && request.resource.data.facebookUrl.matches('^https://(www\\.)?facebook\\.com/.*$')))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
-    match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'announcement'
-        && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
-      allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
-        && (('photoData' in request.resource.data && request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
-          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string
-            && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
-      allow create, update: if isAdmin() && id == 'collegeOff'
-        && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
-        && request.resource.data.closedFrom is string && request.resource.data.openOn is string
-        && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn > request.resource.data.closedFrom;
-      allow create, update: if isAdmin() && id == 'publicStats'
-        && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
-        && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
-      allow delete: if isAdmin();
-    }
-
-    match /examRoutines/{id} {
-      allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
-        && request.resource.data.startDate is string && request.resource.data.endDate is string
-        && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate >= request.resource.data.startDate
-        && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /adminActivity/{entryId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
-        && request.resource.data.action is string && request.resource.data.action.size() <= 60
-        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /polls/{pid} {
-      allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isAdmin();
-      match /votes/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice'])
-          && request.resource.data.choice is int
-          && request.resource.data.choice >= 0
-          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
-          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
-        allow delete: if isAdmin();
-      }
-    }
-  }
-}
-)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? !('phone' in request.resource.data)
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
-    match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'announcement'
-        && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
-      allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
-        && (('photoData' in request.resource.data && request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
-          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string
-            && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
-      allow create, update: if isAdmin() && id == 'collegeOff'
-        && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
-        && request.resource.data.closedFrom is string && request.resource.data.openOn is string
-        && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn > request.resource.data.closedFrom;
-      allow create, update: if isAdmin() && id == 'publicStats'
-        && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
-        && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
-      allow delete: if isAdmin();
-    }
-
-    match /examRoutines/{id} {
-      allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
-        && request.resource.data.startDate is string && request.resource.data.endDate is string
-        && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate >= request.resource.data.startDate
-        && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /adminActivity/{entryId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
-        && request.resource.data.action is string && request.resource.data.action.size() <= 60
-        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /polls/{pid} {
-      allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isAdmin();
-      match /votes/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice'])
-          && request.resource.data.choice is int
-          && request.resource.data.choice >= 0
-          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
-          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
-        allow delete: if isAdmin();
-      }
-    }
-  }
-}
-))
-        && request.resource.data.whatsappSame is bool
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.createdAt == request.time;
-      // Students may change only their own display name. Roll, year, session,
-      // email, phone and account creation metadata remain fixed after registration.
-      allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /publicProfiles/{uid} {
-      allow read: if isAdmin() || approved();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-        && request.resource.data.keys().hasAll(['name','roll','year','session'])
-        && okPerson(request.resource.data)
-        && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? !('phone' in request.resource.data)
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
-          && (!('facebookUrl' in request.resource.data) || (request.resource.data.facebookUrl is string
-            && request.resource.data.facebookUrl.size() <= 300
-            && request.resource.data.facebookUrl.matches('^https://(www\\.)?facebook\\.com/.*$')))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
-    match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'announcement'
-        && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
-      allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
-        && (('photoData' in request.resource.data && request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
-          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string
-            && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
-      allow create, update: if isAdmin() && id == 'collegeOff'
-        && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
-        && request.resource.data.closedFrom is string && request.resource.data.openOn is string
-        && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn > request.resource.data.closedFrom;
-      allow create, update: if isAdmin() && id == 'publicStats'
-        && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
-        && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
-      allow delete: if isAdmin();
-    }
-
-    match /examRoutines/{id} {
-      allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
-        && request.resource.data.startDate is string && request.resource.data.endDate is string
-        && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate >= request.resource.data.startDate
-        && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /adminActivity/{entryId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
-        && request.resource.data.action is string && request.resource.data.action.size() <= 60
-        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /polls/{pid} {
-      allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isAdmin();
-      match /votes/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice'])
-          && request.resource.data.choice is int
-          && request.resource.data.choice >= 0
-          && request.resource.data.choice < get(/databases/$(database)/documents/polls/$(pid)).data.options.size()
-          && get(/databases/$(database)/documents/polls/$(pid)).data.open == true;
-        allow delete: if isAdmin();
-      }
-    }
-  }
-}
-)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-          || (request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
-      allow update: if
-        (isAdmin()
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))))
-        || (verified() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name','roll','year','session','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.keys().hasAll(['name','roll','year','session'])
-          && okPerson(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photoData','showPhone','phone','facebookUrl'])
-          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-          && request.resource.data.showPhone is bool
-          && (request.resource.data.showPhone == false
-            ? !('phone' in request.resource.data)
-            : ('phone' in request.resource.data && request.resource.data.phone == get(/databases/$(database)/documents/users/$(uid)).data.phone && okPhone(request.resource.data)))
-          && (!('photoData' in request.resource.data) || request.resource.data.photoData == ''
-            || (request.resource.data.photoData is string
-              && request.resource.data.photoData.size() <= 180000
-              && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))));
-      allow delete: if isAdmin();
-    }
-
-
-    match /notices/{id} {
-      allow read: if resource.data.status in ['published', 'Published', 'PUBLISHED']
-        || (signedIn() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
-      // Only approved students can submit, and a submission always starts as pending.
-      allow create: if approved() && okNotice(request.resource.data)
-        && request.resource.data.status == 'pending'
-        && !('pinned' in request.resource.data)
-        && !('publishAt' in request.resource.data)
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name;
-      allow update: if (isAdmin() && okNotice(request.resource.data)
-          && request.resource.data.authorUid == resource.data.authorUid
-          && (('createdAt' in resource.data && request.resource.data.createdAt == resource.data.createdAt)
-            || (!('createdAt' in resource.data) && 'createdAtTimestamp' in resource.data
-              && request.resource.data.createdAtTimestamp == resource.data.createdAtTimestamp)))
-        || (signedIn() && resource.data.authorUid == request.auth.uid
-          && resource.data.status == 'pending' && request.resource.data.status == 'pending'
-          && okNotice(request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description']));
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
-
-      // Views, reactions and comments are allowed only on published notices.
-      match /views/{uid} {
-        allow read: if isAdmin();
-        allow create: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['at'])
-          && request.resource.data.at == request.time;
-        allow delete: if isAdmin();
-      }
-
-      match /reactions/{uid} {
-        allow read: if approved() || isAdmin();
-        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['type','at'])
-          && request.resource.data.type in ['like','love','thanks']
-          && request.resource.data.at == request.time;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      }
-
-      match /comments/{cid} {
-        allow read: if approved() || isAdmin();
-        allow create: if approved() && parentPublished(id)
-          && request.resource.data.keys().hasOnly(['text','authorUid','authorName','parentId','createdAt'])
-          && request.resource.data.authorUid == request.auth.uid
-          && request.resource.data.authorName == get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.name
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
-          && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 40
-          && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
-      }
-    }
-
-    match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'announcement'
-        && request.resource.data.keys().hasOnly(['text','updatedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 200;
-      allow create, update: if isAdmin() && id == 'adminProfile'
-        && request.resource.data.keys().hasOnly(['photoData','photoURL','updatedAt'])
-        && (('photoData' in request.resource.data && request.resource.data.photoData is string
-            && request.resource.data.photoData.size() <= 180000
-            && request.resource.data.photoData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
-          || ('photoURL' in request.resource.data && request.resource.data.photoURL is string
-            && request.resource.data.photoURL.matches('https://firebasestorage\\.googleapis\\.com/.*')));
-      allow create, update: if isAdmin() && id == 'collegeOff'
-        && request.resource.data.keys().hasOnly(['closedFrom','openOn','updatedAt'])
-        && request.resource.data.closedFrom is string && request.resource.data.openOn is string
-        && request.resource.data.closedFrom.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.openOn > request.resource.data.closedFrom;
-      allow create, update: if isAdmin() && id == 'publicStats'
-        && request.resource.data.keys().hasOnly(['approvedStudents','updatedAt'])
-        && request.resource.data.approvedStudents is int && request.resource.data.approvedStudents >= 0;
-      allow delete: if isAdmin();
-    }
-
-    match /examRoutines/{id} {
-      allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.keys().hasAll(['title','startDate','endDate','details'])
-        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
-        && request.resource.data.startDate is string && request.resource.data.endDate is string
-        && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.endDate >= request.resource.data.startDate
-        && request.resource.data.details is string && request.resource.data.details.size() <= 5000;
-      allow update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['title','startDate','endDate','details','createdAt'])
-        && request.resource.data.title is string && request.resource.data.startDate is string
-        && request.resource.data.endDate is string && request.resource.data.details is string
-        && request.resource.data.endDate >= request.resource.data.startDate;
-      allow delete: if isAdmin();
-    }
-
-    match /routines/{y} {
-      allow read: if true;
-      // Create/update validates the incoming document. Delete has no request.resource.
-      allow create, update: if isAdmin()
-        && y in ['1st Year','2nd Year','3rd Year','4th Year','Masters']
-        && request.resource.data.keys().hasOnly(['rows','updatedAt'])
-        && request.resource.data.keys().hasAll(['rows'])
-        && request.resource.data.rows is list
-        && request.resource.data.rows.size() <= 80;
-      allow delete: if isAdmin();
-    }
-
-    match /adminActivity/{entryId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','detail','createdAt'])
-        && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 120
-        && request.resource.data.action is string && request.resource.data.action.size() <= 60
-        && request.resource.data.detail is string && request.resource.data.detail.size() <= 180
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /polls/{pid} {
-      allow read: if approved() || isAdmin();
-      allow create: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin() && okPoll(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow update: if isAdmin() && okPoll(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
       match /votes/{uid} {
         allow read: if approved() || isAdmin();
