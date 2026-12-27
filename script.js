@@ -260,40 +260,34 @@ async function refreshStudentCount(){
  }catch(e){HOME_STUDENT_COUNT=null}
  renderDashboard();
 }
-let DIR_LOAD=0;
-function studentDirectoryCard(p,clickable){
- const gender=p.gender==="female"?"female":p.gender==="male"?"male":"";
- const photo=p.photoData?'<button class="student-photo-trigger" type="button" data-student-photo="'+esc(p.id)+'" data-photo-src="'+esc(p.photoData)+'" aria-label="View '+esc(p.name||"student")+' photo"><img class="student-avatar" src="'+esc(p.photoData)+'" alt="'+esc(p.name||"Student")+'"><span class="student-photo-view" aria-hidden="true">◉</span></button>':'<div class="student-avatar student-avatar-empty avatar-'+gender+'" role="img" aria-label="No profile photo"><span class="student-avatar-silhouette" aria-hidden="true"></span></div>';
- const name=clickable?'<button class="au" data-u="'+esc(p.id)+'">'+esc(p.name)+'</button>':esc(p.name);
- const phoneVisible=!!(p.showPhone&&p.phone);
- const waDigits=phoneVisible?String(p.whatsappPhone||p.phone||"").replace(/\D/g,""):"";
- const waNumber=waDigits?(waDigits.startsWith("0")?"88"+waDigits:waDigits):"";
- const facebook=p.facebookUrl?'<a class="student-contact-btn student-facebook-btn" href="'+esc(p.facebookUrl)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">f</span> Facebook</a>':"";
- const whatsapp=phoneVisible&&waNumber?'<a class="student-contact-btn student-whatsapp-btn" href="https://wa.me/'+esc(waNumber)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉</span> WhatsApp</a>':"";
- const phone=phoneVisible?'<div class="student-detail-row"><span class="student-detail-icon">♧</span><span>Phone: <a href="tel:'+esc(String(p.phone).replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a></span></div>':"";
- const cardTheme=/^theme-0[1-9]$/.test(p.cardTheme||"")?p.cardTheme:"theme-01";
- const genderMark=gender==="male"?"♂":gender==="female"?"♀":"";
- return '<article class="card student-card gender-'+gender+'" data-card-theme="'+cardTheme+'">'+photo+'<div class="student-card-info"><h3>'+name+(p.nickname?' <span class="student-card-nickname">('+esc(p.nickname)+')</span>':'')+' <span class="student-gender-signature" aria-label="'+gender+'">'+genderMark+'</span></h3><div class="student-card-subtitle">'+esc(p.year||"—")+' <span>•</span> Soil Science</div><div class="student-card-meta student-card-meta-compact"><span class="student-roll-value">'+esc(p.roll||"—")+'</span><span class="student-meta-separator">•</span><span class="student-session-value">'+esc(p.session||"—")+'</span></div>'+phone+'<div class="student-contact-actions">'+facebook+whatsapp+'</div></div></article>';
+let DIR_LOAD=0,DIR_ROWS=[];
+function renderDirectory(){
+ const el=$("dir");if(!el)return;
+ const q=$("studentSearch").value.trim().toLowerCase(),year=$("studentYearFilter").value,session=$("studentSessionFilter").value;
+ const rows=DIR_ROWS.filter(p=>(!q||[p.name,p.nickname,p.roll,p.session].join(" ").toLowerCase().includes(q))&&(!year||p.year===year)&&(!session||p.session===session));
+ $("studentResultCount").textContent=rows.length+" / "+DIR_ROWS.length+" শিক্ষার্থী";
+ el.innerHTML=rows.length?'<div class="grid">'+rows.map(p=>studentDirectoryCard(p,!!(navigator.onLine&&(adm||(me&&me.emailVerified&&prof))))).join("")+'</div>':'<div class="empty-state"><span class="empty-state-icon">🔎</span><b>কোনো শিক্ষার্থী পাওয়া যায়নি</b><small>নাম, রোল বা ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।</small><button class="btn" type="button" id="clearStudentFilters">ফিল্টার মুছুন</button></div>';
 }
+function fillStudentSessions(){const s=$("studentSessionFilter"),old=s.value,vals=[...new Set(DIR_ROWS.map(p=>p.session).filter(Boolean))].sort();s.innerHTML='<option value="">সব সেশন</option>'+vals.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");s.value=vals.includes(old)?old:""}
+$("studentSearch").addEventListener("input",renderDirectory);$("studentYearFilter").addEventListener("change",renderDirectory);$("studentSessionFilter").addEventListener("change",renderDirectory);
+$("dir").addEventListener("click",e=>{if(e.target.closest("#clearStudentFilters")){$("studentSearch").value="";$("studentYearFilter").value="";$("studentSessionFilter").value="";renderDirectory()}});
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
- if(!AUTH_READY){el.innerHTML='<div class="empty">Loading student directory…</div>';return}
+ if(!AUTH_READY){el.innerHTML='<div class="directory-skeleton"><i></i><i></i><i></i></div>';return}
  if(!navigator.onLine){
-  const saved=cacheGet("directory");
-  el.innerHTML=saved&&saved.length?'<div class="grid">'+saved.map(p=>studentDirectoryCard(p,false)).join("")+'</div>':'<div class="empty">Connect once while online to save the student directory for offline viewing.</div>';
-  return
+  const saved=cacheGet("directory");DIR_ROWS=saved&&saved.length?saved:[];
+  fillStudentSessions();el.innerHTML=DIR_ROWS.length?'<div class="offline-note">অফলাইনে সংরক্ষিত শিক্ষার্থী তালিকা দেখানো হচ্ছে।</div>':'<div class="empty-state"><span class="empty-state-icon">📶</span><b>অফলাইনে তালিকা পাওয়া যাচ্ছে না</b><small>একবার ইন্টারনেটে যুক্ত হয়ে Student Dictionary খুলুন, তাহলে তালিকা সংরক্ষিত থাকবে।</small></div>';
+  if(DIR_ROWS.length)renderDirectory();return;
  }
- if(!(adm||(me&&me.emailVerified&&prof))){
-  el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?"The student list is visible after admin approval.":"Log in with a verified email to see all students.")+"</div>";
-  return
- }
- el.innerHTML='<div class="empty">Loading students…</div>';
+ if(!(adm||(me&&me.emailVerified&&prof))){el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?"The student list is visible after admin approval.":"Log in with a verified email to see all students.")+"</div>";return}
+ el.innerHTML='<div class="directory-skeleton"><i></i><i></i><i></i></div>';
  try{
   const snap=await getDocs(collection(db,"publicProfiles"));
   if(ticket!==DIR_LOAD||PG!=="st")return;
   const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
   cacheSet("directory",a.map(({phone,showPhone,...p})=>({...p,showPhone:false})));
-  el.innerHTML=a.length?'<div class="grid">'+a.map(p=>studentDirectoryCard(p,true)).join("")+"</div>":'<div class="empty">No approved students are available in the public directory.</div>'
+  DIR_ROWS=a;fillStudentSessions();
+  if(a.length)renderDirectory();else el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>এখনো কোনো শিক্ষার্থী নেই</b><small>Admin approval সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।</small></div>';
  }catch(e){if(ticket===DIR_LOAD&&PG==="st")el.innerHTML='<div class="empty">Could not load students: '+esc(err(e))+"</div>"}
 }
 async function openProfile(uid){
