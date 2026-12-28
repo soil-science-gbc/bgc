@@ -872,9 +872,12 @@ route();
 // ================= comments, reactions, views, today, lightbox =================
 const RXT=[["like","thumb","Like"]];
 let notificationUnsub=null, notificationRows=[];
+async function dispatchPushNotification(notificationId){
+ try{if(!me)return;const idToken=await me.getIdToken();await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,notificationId})})}catch(e){console.warn("Push dispatch failed",e)}
+}
 async function writeNoticeNotification(p,type,detail){
  if(!me||!prof||!p||!p.authorUid||p.authorUid===me.uid)return;
- try{await addDoc(collection(db,"notifications"),{recipientUid:p.authorUid,actorUid:me.uid,actorName:prof.name||me.email||"Student",noticeId:p.id,noticeTitle:String(p.title||"Notice").slice(0,150),type,text:type==="like"?"liked your notice":String(detail.text||"commented on your notice").slice(0,500),createdAt:serverTimestamp(),read:false})}catch(e){console.warn("Notification could not be saved",e)}
+ try{const saved=await addDoc(collection(db,"notifications"),{recipientUid:p.authorUid,actorUid:me.uid,actorName:prof.name||me.email||"Student",noticeId:p.id,noticeTitle:String(p.title||"Notice").slice(0,150),type,text:type==="like"?"liked your notice":String(detail.text||"commented on your notice").slice(0,500),createdAt:serverTimestamp(),read:false});dispatchPushNotification(saved.id)}catch(e){console.warn("Notification could not be saved",e)}
 }
 let notificationSelectMode=false,selectedNotificationIds=new Set(),notificationHoldTimer=null,suppressNotificationClickUntil=0;
 function notificationsEnabled(){return localStorage.getItem("gbc-inapp-notifications")!=="0"}
