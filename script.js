@@ -367,32 +367,29 @@ async function loadDir(){
   else el.innerHTML='<div class="empty">'+(LG==="bn"?"শিক্ষার্থী তালিকা লোড করা যায়নি: ":"Could not load students: ")+esc(err(e))+"</div>";
  }
 }
+function renderStudentProfile(uid,a,posts){
+ const photo=a.photoData||a.photoURL||a.photoUrl||"",phone=a.showPhone&&a.phone?String(a.phone):"",wa=a.showPhone?(a.whatsappPhone||a.phone||""):"";
+ const fb=a.facebookUrl&&/^https?:\/\//i.test(a.facebookUrl)?'<a class="btn student-facebook-btn" href="'+esc(a.facebookUrl)+'" target="_blank" rel="noopener noreferrer">Facebook Profile</a>':"";
+ const waDigits=wa.replace(/[^0-9]/g,"").replace(/^0/,"880"),waBtn=waDigits?'<a class="btn student-whatsapp-btn" href="https://wa.me/'+esc(waDigits)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':"";
+ const phoneBtn=phone?'<a class="btn" href="tel:'+esc(phone.replace(/[^0-9+]/g,""))+'">Call '+esc(phone)+'</a>':"";
+ const photoHtml=photo?'<button type="button" class="profile-photo-open" data-student-photo data-photo-src="'+esc(photo)+'"><img class="profile-large-avatar" src="'+esc(photo)+'" alt="'+esc(a.name||"Student")+'"><span>View photo</span></button>':"";
+ $("pbody").innerHTML=photoHtml+'<h2>'+esc(a.name||"Student")+'</h2><div class="meta">Roll '+esc(a.roll||"—")+' · Soil Science · '+esc(a.year||"")+' · Session '+esc(a.session||"")+'</div><div class="student-profile-actions">'+fb+waBtn+phoneBtn+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(posts.length?posts.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+'</span> '+esc(x.title)+' · '+esc(fd(x))+'</div>').join(""):'<p class="meta">No saved published posts.</p>');
+ $("prof").showModal();
+}
 async function openProfile(uid){
- if(!(me&&me.emailVerified&&(prof||adm))){toast("Student profiles are visible to approved students only.");if(!me) $("login").showModal();return}
+ if(!(me&&me.emailVerified&&(prof||adm))){toast("Student profiles are visible to approved students only.");if(!me)$("login").showModal();return}
+ const cachedRows=cacheGet("directory")||[],cached=(await readDirectoryPhotos(cachedRows.map(x=>({...x})))).find(x=>x.id===uid);
+ if(cached){const savedPosts=revivePosts(cacheGet("published")||[]).filter(x=>x.authorUid===uid).sort(byNew);renderStudentProfile(uid,cached,savedPosts)}
  try{
-  const p=await getDoc(doc(db,"publicProfiles",uid));if(!p.exists()){toast("Profile not found.");return}
-  const a=p.data(),s=await getDocs(query(collection(db,"notices"),where("authorUid","==",uid),where("status","==","published")));
-  const posts=s.docs.map(d=>d.data()).sort(byNew),photo=a.photoData||a.photoURL||a.photoUrl||"";
-  const phone=a.showPhone&&a.phone?String(a.phone):"",wa=a.showPhone?(a.whatsappPhone||a.phone||""):"";
-  const fb=a.facebookUrl&&/^https?:\/\//i.test(a.facebookUrl)?'<a class="btn student-facebook-btn" href="'+esc(a.facebookUrl)+'" target="_blank" rel="noopener noreferrer">Facebook Profile</a>':"";
-  const waDigits=wa.replace(/[^0-9]/g,"").replace(/^0/,"880");
-  const waBtn=waDigits?'<a class="btn student-whatsapp-btn" href="https://wa.me/'+esc(waDigits)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':"";
-  const phoneBtn=phone?'<a class="btn" href="tel:'+esc(phone.replace(/[^0-9+]/g,""))+'">Call '+esc(phone)+'</a>':"";
-  const photoHtml=photo?'<button type="button" class="profile-photo-open" data-student-photo data-photo-src="'+esc(photo)+'"><img class="profile-large-avatar" src="'+esc(photo)+'" alt="'+esc(a.name||"Student")+'"><span>View photo</span></button>':"";
-  $("pbody").innerHTML=photoHtml+'<h2>'+esc(a.name||"Student")+'</h2><div class="meta">Roll '+esc(a.roll||"—")+' · Soil Science · '+esc(a.year||"")+' · Session '+esc(a.session||"")+'</div><div class="student-profile-actions">'+fb+waBtn+phoneBtn+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(posts.length?posts.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+'</span> '+esc(x.title)+' · '+esc(fd(x))+'</div>').join(""):'<p class="meta">No published posts yet.</p>');
-  $("prof").showModal();
+  const p=await offlineRequest(getDoc(doc(db,"publicProfiles",uid)));if(!p.exists()){if(!cached)toast("Profile not found.");return}
+  const a=p.data(),snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("authorUid","==",uid),where("status","==","published"))));
+  const posts=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort(byNew);
+  renderStudentProfile(uid,a,posts);
  }catch(e){
-  {
-   const cachedRows=cacheGet("directory")||[],cached=(await readDirectoryPhotos(cachedRows.map(x=>({...x})))).find(x=>x.id===uid);
-   if(cached){
-    const savedPosts=revivePosts(cacheGet("published")||[]).filter(x=>x.authorUid===uid).sort(byNew);
-    $("pbody").innerHTML='<h2>'+esc(cached.name||"Student")+'</h2><div class="meta">Roll '+esc(cached.roll||"—")+' · Soil Science · '+esc(cached.year||"")+' · Session '+esc(cached.session||"")+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(savedPosts.length?savedPosts.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+'</span> '+esc(x.title)+' · '+esc(fd(x))+'</div>').join(""):'<p class="meta">No saved published posts.</p>');
-    $("prof").showModal();return;
-   }
-  }
-  toast(err(e))
+  if(!cached)toast(isNetworkFailure(e)?"Showing saved information is not available for this student yet.":err(e));
  }
 }
+
 // Native Android push registration (FCM via Capacitor).
 let nativePushPlugin=null,nativePushListeners=[];
 async function setupNativePush(u){
