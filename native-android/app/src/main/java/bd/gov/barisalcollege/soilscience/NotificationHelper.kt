@@ -19,6 +19,7 @@ object NotificationHelper {
     private val executor = Executors.newSingleThreadExecutor()
     private const val GREEN = 0xFF2E7D32.toInt()
 
+    @JvmStatic
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(CHANNEL_ID, "Soil Science Updates", NotificationManager.IMPORTANCE_HIGH).apply {
