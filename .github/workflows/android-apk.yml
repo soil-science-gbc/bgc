@@ -139,6 +139,141 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
+          # Install the repository-owned native notification implementation into the generated Capacitor project.
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          root = Path("android/app/src/main")
+          template = Path("native-android/app/src/main")
+          package_dir = root / "java/bd/gov/barisalcollege/soilscience"
+          package_dir.mkdir(parents=True, exist_ok=True)
+          for name in ("NotificationHelper.kt", "NotificationReplyReceiver.kt", "MyFirebaseMessagingService.kt"):
+              source = template / "java/bd/gov/barisalcollege/soilscience" / name
+              if not source.is_file():
+                  raise SystemExit("Missing native notification source: " + str(source))
+              (package_dir / name).write_text(source.read_text())
+
+          drawable = root / "res/drawable"
+          drawable.mkdir(parents=True, exist_ok=True)
+          (drawable / "ic_stat_soil_leaf.xml").write_text((template / "res/drawable/ic_stat_soil_leaf.xml").read_text())
+
+          manifest = root / "AndroidManifest.xml"
+          text = manifest.read_text()
+          if 'android.permission.POST_NOTIFICATIONS' not in text:
+              text = text.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n    <application', 1)
+          text = re.sub(r'android:label="[^"]+"', 'android:label="Soil Science"', text, count=1)
+          if "MyFirebaseMessagingService" not in text:
+              entries = """
+                  <service
+                      android:name=".MyFirebaseMessagingService"
+                      android:exported="false">
+                      <intent-filter>
+                          <action android:name="com.google.firebase.MESSAGING_EVENT" />
+                      </intent-filter>
+                  </service>
+                  <receiver
+                      android:name=".NotificationReplyReceiver"
+                      android:enabled="true"
+                      android:exported="false" />
+                  <meta-data
+                      android:name="com.google.firebase.messaging.default_notification_icon"
+                      android:resource="@drawable/ic_stat_soil_leaf" />
+                  <meta-data
+                      android:name="com.google.firebase.messaging.default_notification_color"
+                      android:resource="@color/notification_accent" />
+              """
+              text = text.replace('</application>', entries + '\n    </application>', 1)
+          manifest.write_text(text)
+
+          colors = root / "res/values/notification_colors.xml"
+          colors.parent.mkdir(parents=True, exist_ok=True)
+          colors.write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <resources><color name="notification_accent">#2E7D32</color></resources>
+          ''')
+
+          gradle = Path("android/app/build.gradle")
+          gs = gradle.read_text()
+          if "androidx.core:core-ktx" not in gs or "firebase-firestore" not in gs:
+              dep = """
+              dependencies {
+                  implementation "androidx.core:core-ktx:1.15.0"
+                  implementation "com.google.firebase:firebase-messaging:24.1.0"
+                  implementation "com.google.firebase:firebase-auth:23.2.0"
+                  implementation "com.google.firebase:firebase-firestore:25.1.4"
+              }
+              """
+              gs += "\n" + dep + "\n"
+              gradle.write_text(gs)
+
+          # Initialize the high-importance channel and route native notice deep links into the WebView.
+          activities = list(root.rglob("MainActivity.java")) + list(root.rglob("MainActivity.kt"))
+          if len(activities) != 1:
+              raise SystemExit("Expected exactly one generated MainActivity")
+          activity = activities[0]
+          code = activity.read_text()
+          marker = "super.onCreate(savedInstanceState);"
+          if activity.suffix == ".java":
+              if marker not in code:
+                  raise SystemExit("Could not locate MainActivity.onCreate")
+              if "NotificationHelper.createChannel(this)" not in code:
+                  code = code.replace(marker, marker + "\n        NotificationHelper.createChannel(this);\n        dispatchSoilNoticeIntent(getIntent());", 1)
+              if "dispatchSoilNoticeIntent" not in code[code.find("public class"):]:
+                  raise SystemExit("Could not install notification deep-link dispatcher")
+              if "void onNewIntent(" not in code:
+                  pos = code.rfind("}")
+                  method = """
+              @Override
+              protected void onNewIntent(android.content.Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  dispatchSoilNoticeIntent(intent);
+              }
+
+              private void dispatchSoilNoticeIntent(android.content.Intent intent) {
+                  if (intent == null || intent.getStringExtra("notice_id") == null) return;
+                  final String noticeId = intent.getStringExtra("notice_id");
+                  final String commentId = intent.getStringExtra("comment_id");
+                  new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                      if (getBridge() == null || getBridge().getWebView() == null) return;
+                      String js = "window.location.hash='notice='+encodeURIComponent(" + org.json.JSONObject.quote(noticeId) + ");";
+                      if (commentId != null) js += "setTimeout(()=>document.getElementById('cm')?.scrollIntoView({behavior:'smooth',block:'start'}),1800);";
+                      getBridge().getWebView().evaluateJavascript(js, null);
+                  }, 1600);
+              }
+              """
+                  code = code[:pos] + method + code[pos:]
+          else:
+              marker = "super.onCreate(savedInstanceState)"
+              if marker not in code:
+                  raise SystemExit("Could not locate MainActivity.onCreate")
+              if "NotificationHelper.createChannel(this)" not in code:
+                  code = code.replace(marker, marker + "\n        NotificationHelper.createChannel(this)\n        dispatchSoilNoticeIntent(intent)", 1)
+              if "dispatchSoilNoticeIntent" not in code:
+                  raise SystemExit("Could not install notification deep-link dispatcher")
+              if "onNewIntent(" not in code:
+                  pos = code.rfind("}")
+                  method = """
+              override fun onNewIntent(intent: android.content.Intent) {
+                  super.onNewIntent(intent)
+                  setIntent(intent)
+                  dispatchSoilNoticeIntent(intent)
+              }
+              private fun dispatchSoilNoticeIntent(intent: android.content.Intent?) {
+                  val noticeId = intent?.getStringExtra("notice_id") ?: return
+                  val commentId = intent.getStringExtra("comment_id")
+                  android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                      val js = "window.location.hash='notice='+encodeURIComponent(" + org.json.JSONObject.quote(noticeId) + ");" +
+                          if (commentId != null) "setTimeout(()=>document.getElementById('cm')?.scrollIntoView({behavior:'smooth',block:'start'}),1800);" else ""
+                      bridge?.webView?.evaluateJavascript(js, null)
+                  }, 1600)
+              }
+              """
+                  code = code[:pos] + method + code[pos:]
+          activity.write_text(code)
+          print("Native NotificationCompat/FCM sources, manifest, channel resources and deep links installed.")
+          PY
           # Disable Android WebView's native right-edge scroll indicators.
           # Capacitor's generated MainActivity may not define onCreate at all,
           # so add a safe override when absent and patch an existing one otherwise.
