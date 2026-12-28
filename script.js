@@ -972,9 +972,8 @@ function paintRoutine(el,R){
 async function loadRoutine(){
  const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").value||"1st Year";
  let R=cacheGet("routine-"+y)||[];
- // Show saved routine first so offline or slow connections never leave a blank loading panel.
- if(R.length)paintRoutine(el,R);else el.innerHTML='<div class="routine-skeleton"><i></i><i></i></div>';
- if(!navigator.onLine){if(ticket===ROUTINE_LOAD&&PG==="rou"&&$("ry").value===y)paintRoutine(el,R);return}
+ // Paint the saved routine immediately; connectivity is determined by the request result.
+ paintRoutine(el,R);
  try{
   const d=await offlineRequest(getDoc(doc(db,"routines",y)));R=d.exists()?(d.data().rows||[]):[];
   cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}
