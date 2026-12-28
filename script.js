@@ -1,5 +1,4 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
-import {getMessaging,isSupported,getToken,deleteToken} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithCredential,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
@@ -327,17 +326,18 @@ async function removeNativePushListeners(){for(const l of nativePushListeners){t
 
 // Browser Web Push (Firebase Cloud Messaging). Permission is requested only from the settings button.
 const WEB_PUSH_VAPID="BHPSCpW0wu17dd7nna-jF9QJUXQEEu2W4NajVkzkda6EYQDHAtsthwqXkTwXBI1hDa_KLGi8q58BIb625yD65Os";
-let webPushBusy=false;
+let webPushBusy=false,webMessagingModule=null;
 async function setupWebPush(u,askPermission=false){
  if(!u||window.Capacitor?.isNativePlatform?.()||!("Notification" in window)||!("serviceWorker" in navigator)||!window.isSecureContext||webPushBusy)return false;
  webPushBusy=true;
  try{
-  if(!await isSupported())return false;
+  if(!webMessagingModule)webMessagingModule=await import("https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js");
+  if(!await webMessagingModule.isSupported())return false;
   let permission=Notification.permission;
   if(permission!=="granted"&&askPermission)permission=await Notification.requestPermission();
   if(permission!=="granted")return false;
   const registration=await navigator.serviceWorker.register("firebase-messaging-sw.js",{scope:"/firebase-messaging-sw.js"});
-  const token=await getToken(getMessaging(app),{vapidKey:WEB_PUSH_VAPID,serviceWorkerRegistration:registration});
+  const token=await webMessagingModule.getToken(webMessagingModule.getMessaging(app),{vapidKey:WEB_PUSH_VAPID,serviceWorkerRegistration:registration});
   if(!token)return false;
   const ref=doc(db,"pushTokens",u.uid),old=await getDoc(ref),tokens=old.exists()&&Array.isArray(old.data().tokens)?old.data().tokens:[];
   if(!tokens.includes(token))tokens.push(token);
@@ -352,9 +352,10 @@ async function disableWebPush(u){
  try{
   const registration=await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js");
   if(!registration)return;
-  const messaging=getMessaging(app),token=await getToken(messaging,{vapidKey:WEB_PUSH_VAPID,serviceWorkerRegistration:registration}).catch(()=>null);
+  if(!webMessagingModule)webMessagingModule=await import("https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js");
+  const messaging=webMessagingModule.getMessaging(app),token=await webMessagingModule.getToken(messaging,{vapidKey:WEB_PUSH_VAPID,serviceWorkerRegistration:registration}).catch(()=>null);
   if(token){const ref=doc(db,"pushTokens",u.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"mixed",updatedAt:serverTimestamp()},{merge:true})}
-  await deleteToken(messaging);
+  await webMessagingModule.deleteToken(messaging);
  }catch(e){console.warn("Web Push disable failed",e)}
 }
 
