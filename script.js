@@ -789,7 +789,19 @@ function summary(){const c=k=>ALL.filter(p=>String(p.status||"pending").trim().t
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="system"||s=="auto")setTheme("system")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn();warmOfflineData();if(PG==="st")loadDir();if(PG==="rou")loadRoutine()});if(!navigator.onLine)B.classList.add("offline");
-requestAnimationFrame(()=>requestAnimationFrame(()=>{try{SplashScreen.hide().catch(()=>{})}catch(e){}}));
+// Keep the native launch screen visible until the WebView has completed its first full load.
+let nativeSplashDismissed=false;
+const dismissNativeSplash=()=>{
+ if(nativeSplashDismissed)return;
+ nativeSplashDismissed=true;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+  try{SplashScreen.hide({fadeOutDuration:180}).catch(()=>{})}catch(e){}
+ },450)));
+};
+if(document.readyState==="complete")dismissNativeSplash();
+else window.addEventListener("load",dismissNativeSplash,{once:true});
+// Safety fallback: never leave the native splash stuck indefinitely.
+setTimeout(dismissNativeSplash,10000);
 
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
  ls.addEventListener("pointermove",e=>{const c=e.target.closest(".card");if(!c||c.classList.contains("sk"))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(700px) rotateY("+x*6+"deg) rotateX("+(-y*6)+"deg) translateY(-3px)"});
