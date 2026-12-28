@@ -161,11 +161,16 @@ jobs:
 
           manifest = root / "AndroidManifest.xml"
           text = manifest.read_text()
+          if 'xmlns:tools=' not in text:
+              text = text.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           if 'android.permission.POST_NOTIFICATIONS' not in text:
               text = text.replace('<application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n    <application', 1)
           text = re.sub(r'android:label="[^"]+"', 'android:label="Soil Science"', text, count=1)
           if "MyFirebaseMessagingService" not in text:
               entries = """
+                  <service
+                      android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
+                      tools:node="remove" />
                   <service
                       android:name=".MyFirebaseMessagingService"
                       android:exported="false">
