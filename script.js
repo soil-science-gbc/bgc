@@ -1102,9 +1102,17 @@ $("notificationsReadAll").onclick=async()=>{const unread=notificationRows.filter
 $("notificationSelectAll").onclick=()=>{if(selectedNotificationIds.size===notificationRows.length)selectedNotificationIds.clear();else notificationRows.forEach(n=>selectedNotificationIds.add(n.id));drawNotifications()};
 $("notificationCancelSelect").onclick=()=>resetNotificationSelection();
 $("notificationDeleteSelected").onclick=async()=>{const ids=Array.from(selectedNotificationIds);if(!ids.length)return;if(!confirm(LG==="bn"?ids.length+"টি নোটিফিকেশন ডিলিট করবেন?":"Delete "+ids.length+" selected notifications?"))return;const btn=$("notificationDeleteSelected");btn.disabled=true;try{await Promise.all(ids.map(id=>deleteDoc(doc(db,"notifications",id))));notificationRows=notificationRows.filter(n=>!selectedNotificationIds.has(n.id));selectedNotificationIds.clear();notificationSelectMode=false;drawNotifications();toast(LG==="bn"?"নির্বাচিত নোটিফিকেশন ডিলিট হয়েছে":"Selected notifications deleted")}catch(e){toast(err(e));drawNotifications()}};
-function openNotificationFromPush(id){
- const open=()=>{$("notificationsDialog")?.showModal();if(id)setTimeout(()=>{const el=document.querySelector('[data-notification-id="'+CSS.escape(id)+'"]');el?.click()},700)};
- if(AUTH_READY)open();else setTimeout(open,1600);
+async function openNotificationFromPush(id){
+ if(!AUTH_READY){setTimeout(()=>openNotificationFromPush(id),1200);return}
+ if(!me)return;
+ $("notificationsDialog")?.showModal();
+ if(!id)return;
+ try{
+  const snap=await getDoc(doc(db,"notifications",id));
+  if(!snap.exists()||snap.data().recipientUid!==me.uid)return;
+  if(!notificationRows.some(n=>n.id===id)){notificationRows.unshift(Object.assign({id},snap.data()));drawNotifications()}
+  setTimeout(()=>{const el=document.querySelector('[data-notification-id="'+CSS.escape(id)+'"]');if(el)el.click()},180);
+ }catch(e){console.warn("Could not open pushed notification",e)}
 }
 function watchNotifications(){
  if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me)return;
