@@ -68,6 +68,8 @@ service cloud.firestore {
 
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
+      // Admin UIDs are used only as notification recipients; account records remain read-only.
+      allow list: if signedIn();
       allow write: if false;
     }
 
@@ -187,33 +189,99 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
       }
+      match /saves/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create, update: if approved() && request.auth.uid == uid && parentPublished(id)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      }
     }
 
     match /notifications/{nid} {
+      function validNotification(d) {
+        return d.keys().hasOnly(['recipientUid','actorUid','actorName','noticeId','noticeTitle','type','text','createdAt','read','targetType','targetId'])
+          && d.keys().hasAll(['recipientUid','actorUid','actorName','noticeId','noticeTitle','type','text','createdAt','read','targetType','targetId'])
+          && d.recipientUid is string && d.actorUid is string
+          && d.actorName is string && d.actorName.size() <= 100
+          && d.noticeId is string && d.noticeId.size() <= 150
+          && d.noticeTitle is string && d.noticeTitle.size() <= 150
+          && d.type is string && d.text is string && d.text.size() <= 500
+          && d.targetType is string && d.targetType.size() <= 30
+          && d.targetId is string && d.targetId.size() <= 150
+          && d.read is bool && d.createdAt == request.time;
+      }
+      function noticeBelongsToRecipient() {
+        return request.resource.data.noticeId != ''
+          && exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId))
+          && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.authorUid == request.resource.data.recipientUid;
+      }
       allow read: if signedIn() && resource.data.recipientUid == request.auth.uid;
-      allow create: if approved()
-        && request.resource.data.keys().hasOnly(['recipientUid','actorUid','actorName','noticeId','noticeTitle','type','text','createdAt','read'])
-        && request.resource.data.recipientUid is string && request.resource.data.recipientUid != request.auth.uid
+      allow create: if signedIn()
+        && validNotification(request.resource.data)
         && request.resource.data.actorUid == request.auth.uid
-        && request.resource.data.actorName is string && request.resource.data.actorName.size() <= 80
-        && request.resource.data.noticeId is string
-        && exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId))
-        && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.authorUid == request.resource.data.recipientUid
-        && parentPublished(request.resource.data.noticeId)
-        && request.resource.data.type in ['like','comment']
-        && request.resource.data.text is string && request.resource.data.text.size() <= 500
-        && request.resource.data.noticeTitle is string && request.resource.data.noticeTitle.size() <= 150
-        && request.resource.data.createdAt == request.time && request.resource.data.read == false;
-      allow update: if signedIn() && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.read == false
+        && request.resource.data.recipientUid != request.auth.uid
+        && (
+          (approved()
+            && request.resource.data.type in ['like','comment','save']
+            && noticeBelongsToRecipient()
+            && parentPublished(request.resource.data.noticeId)
+            && (request.resource.data.type != 'save'
+              || exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)/saves/$(request.auth.uid))))
+          ||
+          (request.resource.data.type == 'student_registered'
+            && exists(/databases/$(database)/documents/admins/$(request.resource.data.recipientUid))
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && request.resource.data.targetType == 'student'
+            && request.resource.data.targetId == request.auth.uid)
+          ||
+          (approved()
+            && request.resource.data.type == 'post_pending'
+            && exists(/databases/$(database)/documents/admins/$(request.resource.data.recipientUid))
+            && noticeBelongsToRecipient() == false
+            && exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId))
+            && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.authorUid == request.auth.uid
+            && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.status == 'pending'
+            && request.resource.data.targetType == 'post'
+            && request.resource.data.targetId == request.resource.data.noticeId)
+          ||
+          (isAdmin()
+            && request.resource.data.type in ['post_approved','post_rejected']
+            && noticeBelongsToRecipient()
+            && ((request.resource.data.type == 'post_approved'
+                 && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.status in ['published','Published','PUBLISHED'])
+              || (request.resource.data.type == 'post_rejected'
+                 && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)).data.status == 'rejected')))
+          ||
+          (isAdmin()
+            && request.resource.data.type == 'account_approved'
+            && exists(/databases/$(database)/documents/users/$(request.resource.data.recipientUid))
+            && exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.recipientUid))
+            && request.resource.data.targetType == 'student')
+          ||
+          (isAdmin()
+            && request.resource.data.type == 'account_rejected'
+            && exists(/databases/$(database)/documents/users/$(request.resource.data.recipientUid))
+            && request.resource.data.targetType == 'student')
+          ||
+          (isAdmin()
+            && request.resource.data.type == 'notice_published'
+            && exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.recipientUid))
+            && request.resource.data.noticeId != ''
+            && parentPublished(request.resource.data.noticeId)
+            && request.resource.data.targetType == 'notice')
+        );
+      allow update: if signedIn()
+        && resource.data.recipientUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read is bool;
-      allow delete: if signedIn() && resource.data.recipientUid == request.auth.uid;
       allow delete: if signedIn() && resource.data.recipientUid == request.auth.uid;
     }
 
     match /pushTokens/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
-      allow create, update: if approved() && request.auth.uid == uid
+      allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['tokens','platform','updatedAt'])
         && request.resource.data.keys().hasAll(['tokens','platform','updatedAt'])
         && request.resource.data.tokens is list
@@ -226,9 +294,10 @@ service cloud.firestore {
     match /userSettings/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['language','updatedAt'])
+        && request.resource.data.keys().hasOnly(['language','notificationsEnabled','updatedAt'])
         && request.resource.data.keys().hasAll(['language','updatedAt'])
         && request.resource.data.language in ['bn','en']
+        && (!('notificationsEnabled' in request.resource.data) || request.resource.data.notificationsEnabled is bool)
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
