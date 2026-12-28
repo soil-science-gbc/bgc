@@ -327,10 +327,10 @@ jobs:
                       value = re.sub(r"[^0-9a-f]", "", info.get("certificate_hash", "").lower())
                       if value:
                           values.append(value)
-          print("\\n".join(values))
+          print("\n".join(values))
           PY
           )
-          if [ -z "$ACTUAL_SHA1" ] || ! printf '%s\\n' "$MATCHING_SHA1S" | grep -Fxq "$ACTUAL_SHA1"; then
+          if [ -z "$ACTUAL_SHA1" ] || ! printf '%s\n' "$MATCHING_SHA1S" | grep -Fxq "$ACTUAL_SHA1"; then
             echo "::error::Release keystore SHA-1 is not present in any matching Android OAuth entry in google-services.json."
             echo "Release SHA-1: $ACTUAL_SHA1"
             echo "Available Firebase Android SHA-1 entries:"
