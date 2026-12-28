@@ -350,23 +350,20 @@ async function openProfile(uid){
 // Native Android push registration (FCM via Capacitor).
 let nativePushPlugin=null,nativePushListeners=[];
 async function setupNativePush(u){
- if(!u||!window.Capacitor?.isNativePlatform?.())return;
+ if(!window.Capacitor?.isNativePlatform?.()||!notificationsEnabled())return;
  try{
   if(!nativePushPlugin){const mod=await import("@capacitor/push-notifications");nativePushPlugin=mod.PushNotifications}
   const Push=nativePushPlugin;
-  if(window.Capacitor.getPlatform?.()==="android"){
-   try{await Push.createChannel({id:"gbc_notifications",name:"GBC Notifications",description:"College notices and student activity",importance:5,vibration:true})}catch(e){}
-  }
-  let permission=await Push.checkPermissions();
-  if(permission.receive!=="granted")permission=await Push.requestPermissions();
-  if(permission.receive!=="granted")return;
+  if(window.Capacitor.getPlatform?.()==="android"){try{await Push.createChannel({id:"gbc_notifications",name:"GBC Notifications",description:"College notices and student activity",importance:5,vibration:true})}catch(e){}}
+  let permission=await Push.checkPermissions();if(permission.receive!=="granted")permission=await Push.requestPermissions();if(permission.receive!=="granted")return;
   if(!nativePushListeners.length){
    nativePushListeners.push(await Push.addListener("registration",async token=>{
-    if(!me||!token?.value)return;
-    try{const ref=doc(db,"pushTokens",me.uid),old=await getDoc(ref),tokens=old.exists()&&Array.isArray(old.data().tokens)?old.data().tokens:[];if(!tokens.includes(token.value))tokens.push(token.value);await setDoc(ref,{tokens:tokens.slice(-8),platform:"mixed",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Push token save failed",e)}
+    if(!token?.value)return;try{localStorage.setItem("gbc-native-push-token",token.value)}catch(e){}
+    if(!me)return;
+    try{const ref=doc(db,"pushTokens",me.uid),old=await getDoc(ref),tokens=old.exists()&&Array.isArray(old.data().tokens)?old.data().tokens:[];if(!tokens.includes(token.value))tokens.push(token.value);await setDoc(ref,{tokens:tokens.slice(-8),platform:"android",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Push token save failed",e)}
    }));
    nativePushListeners.push(await Push.addListener("registrationError",e=>console.warn("FCM registration failed",e)));
-   nativePushListeners.push(await Push.addListener("pushNotificationActionPerformed",()=>{location.hash="#/notifications"}));
+   nativePushListeners.push(await Push.addListener("pushNotificationActionPerformed",event=>openNotificationFromPush(event?.notification?.data?.notificationId)));
   }
   await Push.register();
  }catch(e){console.warn("Native push setup failed",e)}
@@ -428,20 +425,26 @@ onAuthStateChanged(auth,async u=>{
  if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
  me=u;
  if(u){
-  setupNativePush(u);
-  if("Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("gbc-web-push-enabled")==="1")setupWebPush(u,false);
-  try{const pref=await getDoc(doc(db,"userSettings",u.uid));if(pref.exists()&&["bn","en"].includes(pref.data().language)){LG=pref.data().language;try{localStorage.setItem("bgc-lang",LG)}catch(e){}applyLang()}else await setDoc(doc(db,"userSettings",u.uid),{language:LG,updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Language preference sync failed",e)}
-  // Admin membership is readable for the signed-in account even before email verification.
+  try{
+   const pref=await getDoc(doc(db,"userSettings",u.uid)),data=pref.exists()?pref.data():{};
+   LG=["bn","en"].includes(data.language)?data.language:"en";
+   const enabled=data.notificationsEnabled!==false;
+   try{localStorage.setItem("bgc-lang",LG);localStorage.setItem("gbc-notifications-enabled",enabled?"1":"0");localStorage.setItem("gbc-inapp-notifications",enabled?"1":"0")}catch(e){}
+   await setDoc(doc(db,"userSettings",u.uid),{language:LG,notificationsEnabled:enabled,updatedAt:serverTimestamp()},{merge:true});
+   applyLang();
+  }catch(e){console.warn("User preference sync failed",e)}
+  if("Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("gbc-web-push-enabled")==="1"&&notificationsEnabled())setupWebPush(u,false);
   try{adm=(await getDoc(doc(db,"admins",u.uid))).exists();cacheSet("admin-role-"+u.uid,adm)}catch(e){adm=cacheGet("admin-role-"+u.uid)===true}
   if(u.emailVerified){
    try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null;if(prof)cacheSet("user-profile-"+u.uid,prof)}catch(e){prof=cacheGet("user-profile-"+u.uid)||null}
   }
  }
+ setTimeout(()=>setupNativePush(u),650);
  AUTH_READY=true;
  watchNotifications();
  B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
  route();
- if(prof&&!["male","female"].includes(prof.gender)){const profileBtn=document.querySelector('[data-open="prd"]');if(profileBtn)profileBtn.click();}
+ if(prof&& !["male","female"].includes(prof.gender)){const profileBtn=document.querySelector('[data-open="prd"]');if(profileBtn)profileBtn.click();}
  $("adminPhotoTools").hidden=!adm;
  refreshAdminPendingBadge();
  loadPolls();loadAnn();loadToday();refreshStudentCount();
@@ -773,7 +776,7 @@ function applyLang(){document.documentElement.lang=LG;updateDirectoryLanguage();
  document.querySelectorAll("[data-t]").forEach(e=>{const t=L(e.dataset.t);e.innerHTML=(e.dataset.ic?ico(e.dataset.ic):"")+esc(t)});
  document.querySelectorAll("[data-tp]").forEach(e=>{e.placeholder=L(e.dataset.tp)});
  $("lgEN").classList.toggle("on",LG=="en");$("lgBN").classList.toggle("on",LG=="bn");render();renderUpcoming();renderDashboard();walk(document.body);document.querySelectorAll("nav [data-t]").forEach(e=>{e.title=e.textContent})}
-const setLang=l=>{LG=l;try{localStorage.setItem("bgc-lang",l)}catch(e){}applyLang();if(typeof drawNotifications==="function")drawNotifications();if(me) setDoc(doc(db,"userSettings",me.uid),{language:l,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn("Language preference sync failed",e))};
+const setLang=l=>{LG=l;try{localStorage.setItem("bgc-lang",l)}catch(e){}applyLang();if(typeof drawNotifications==="function")drawNotifications();if(me)setDoc(doc(db,"userSettings",me.uid),{language:l,notificationsEnabled:notificationsEnabled(),updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn("Language preference sync failed",e))};
 $("lgEN").onclick=()=>setLang("en");$("lgBN").onclick=()=>setLang("bn");
 function updateSettingsLabels(){const bn=LG==="bn";$("settingsTitle").textContent=bn?"সেটিংস":"Settings";$("themeLabel").textContent=bn?"থিম":"Appearance";$("themeHint").textContent=bn?"লাইট, ডার্ক অথবা ডিভাইসের থিম অনুসরণ করুন।":"Choose light, dark or follow your device.";$("lightText").textContent=bn?"লাইট":"Light";$("darkText").textContent=bn?"ডার্ক":"Dark";$("systemText").textContent=bn?"সিস্টেম":"System";$("languageLabel").textContent=bn?"ভাষা":"Language";$("textSizeLabel").textContent=bn?"লেখার আকার":"Text size";$("settingsFoot").textContent=bn?"আপনার পছন্দ এই ডিভাইসে সংরক্ষিত থাকবে।":"Your choices are saved on this device.";if($("apkLabel"))$("apkLabel").textContent=bn?"অ্যান্ড্রয়েড অ্যাপ":"Android App";if($("apkHint"))$("apkHint").textContent=bn?"নেটিভ Android অ্যাপ ডাউনলোড করুন।":"Download the native Android application.";if($("apkText"))$("apkText").textContent=bn?"Android অ্যাপ ডাউনলোড":"Download Android App";if($("settingsTabLabel"))$("settingsTabLabel").textContent=bn?"আরও":"More";$("settingsEN").classList.toggle("active",!bn);$("settingsBN").classList.toggle("active",bn)}
 $("settingsOpen").onclick=()=>{$("settings").showModal();updateSettingsLabels();updateNoticeAlertUI()};
