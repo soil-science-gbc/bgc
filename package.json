@@ -10,7 +10,8 @@
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
     "@capacitor-firebase/authentication": "7.3.0",
-    "@capacitor/splash-screen": "^7.0.2"
+    "@capacitor/splash-screen": "^7.0.2",
+    "@capacitor/push-notifications": "^7.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
@@ -18,4 +19,4 @@
     "esbuild": "^0.25.0",
     "firebase": "^13.0.0"
   }
-}
+}\n
