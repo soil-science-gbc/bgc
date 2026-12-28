@@ -170,8 +170,12 @@ jobs:
           print("Splash validation passed: www/splash.png and Android drawable-nodpi/splash.png are present; Android 12+ icon is transparent.")
           PY
       - name: Configure Firebase Android app for native Google sign-in
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           set -euo pipefail
+          : "${GOOGLE_SERVICES_JSON_BASE64:?Missing GOOGLE_SERVICES_JSON_BASE64 secret}"
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > google-services.json
           test -s google-services.json
           mkdir -p android/app
           cp google-services.json android/app/google-services.json
@@ -312,11 +316,25 @@ jobs:
         run: |
           set -euo pipefail
           ACTUAL_SHA1=$(keytool -list -v -keystore android/app/gbc-release.jks -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" | awk -F': ' '/SHA1:/{print $2; exit}' | tr -d ': ' | tr '[:upper:]' '[:lower:]')
-          JSON_SHA1=$(python -c 'import json; d=json.load(open("google-services.json")); print(next((o["android_info"]["certificate_hash"] for c in d["client"] for o in c.get("oauth_client",[]) if o.get("client_type")==1 and o.get("android_info",{}).get("package_name")=="bd.gov.barisalcollege.soilscience"), ""))')
-          if [ -z "$ACTUAL_SHA1" ] || [ "$ACTUAL_SHA1" != "$JSON_SHA1" ]; then
-            echo "::error::Release keystore SHA-1 does not match the Android OAuth client in google-services.json."
+          MATCHING_SHA1S=$(python - <<'PY'
+          import json, re
+          data = json.load(open("google-services.json", encoding="utf-8"))
+          values = []
+          for client in data.get("client", []):
+              for oauth in client.get("oauth_client", []):
+                  info = oauth.get("android_info", {})
+                  if oauth.get("client_type") == 1 and info.get("package_name") == "bd.gov.barisalcollege.soilscience":
+                      value = re.sub(r"[^0-9a-f]", "", info.get("certificate_hash", "").lower())
+                      if value:
+                          values.append(value)
+          print("\\n".join(values))
+          PY
+          )
+          if [ -z "$ACTUAL_SHA1" ] || ! printf '%s\\n' "$MATCHING_SHA1S" | grep -Fxq "$ACTUAL_SHA1"; then
+            echo "::error::Release keystore SHA-1 is not present in any matching Android OAuth entry in google-services.json."
             echo "Release SHA-1: $ACTUAL_SHA1"
-            echo "Firebase JSON SHA-1: $JSON_SHA1"
+            echo "Available Firebase Android SHA-1 entries:"
+            printf '%s\\n' "$MATCHING_SHA1S"
             exit 1
           fi
           echo "Google OAuth SHA-1 matches the actual signed APK certificate."
