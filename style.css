@@ -1553,3 +1553,32 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 #dir .student-avatar-placeholder .avatar-body{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:38px;height:29px;border-radius:48% 48% 0 0;background:linear-gradient(110deg,#244d78,#4777a6)}
 #dir .student-avatar-placeholder.female .avatar-body{background:linear-gradient(110deg,#744c83,#b17cae)}
 @media(max-width:520px){#dir .student-avatar-wrap{width:48px;height:48px;flex-basis:48px}#dir .student-card{gap:9px;padding:10px!important}#dir .student-card-meta{font-size:.75rem;padding:6px 8px}}
+
+
+/* Student cards: theme-aware high-contrast text and clean tap-to-enlarge photos. */
+#dir .student-card{color:var(--card-fg)!important}
+#dir .student-card-info h3,#dir .student-card-info h3 .au{color:var(--card-title,var(--card-fg))!important;text-shadow:none!important}
+#dir .student-card-nickname{color:var(--card-muted)!important}
+#dir .student-card-meta{
+ background:var(--card-inverse-bg)!important;
+ color:var(--card-inverse-fg)!important;
+ border:1px solid var(--card-inverse-border)!important;
+ box-shadow:0 2px 8px rgba(0,0,0,.10);
+}
+#dir .student-card-meta i{color:var(--card-inverse-fg)!important;opacity:.7}
+#dir .student-contact-btn{
+ color:var(--card-inverse-fg)!important;
+ background:var(--card-inverse-bg)!important;
+ border-color:var(--card-inverse-border)!important;
+}
+#dir .student-card[data-card-theme="theme-01"]{--card-inverse-bg:#f3f7ff;--card-inverse-fg:#123d79;--card-inverse-border:#b9cbea}
+#dir .student-card[data-card-theme="theme-02"]{--card-inverse-bg:#e8fffa;--card-inverse-fg:#075b58;--card-inverse-border:#8bd7ca}
+#dir .student-card[data-card-theme="theme-03"]{--card-inverse-bg:#fff3e8;--card-inverse-fg:#633b2e;--card-inverse-border:#d9a184}
+#dir .student-card[data-card-theme="theme-04"]{--card-inverse-bg:#eee8ff;--card-inverse-fg:#39246f;--card-inverse-border:#c9b8ed}
+#dir .student-card[data-card-theme="theme-05"]{--card-inverse-bg:#eff5df;--card-inverse-fg:#073e33;--card-inverse-border:#a8bd8e}
+#dir .student-card[data-card-theme="theme-06"]{--card-inverse-bg:#fffaf0;--card-inverse-fg:#684323;--card-inverse-border:#d7b58b}
+#dir .student-card[data-card-theme="theme-07"]{--card-inverse-bg:#e8f2e3;--card-inverse-fg:#174d3b;--card-inverse-border:#a9c49e}
+#dir .student-card[data-card-theme="theme-08"]{--card-inverse-bg:#f1e9dd;--card-inverse-fg:#39231e;--card-inverse-border:#b6a18e}
+#dir .student-card[data-card-theme="theme-09"]{--card-inverse-bg:#e7f6f5;--card-inverse-fg:#071c34;--card-inverse-border:#8bc9c4}
+#dir .student-photo-trigger{cursor:zoom-in!important}
+#dir .student-photo-view{display:none!important}
