@@ -39,7 +39,7 @@ jobs:
           html = p.read_text()
           version = os.environ.get("GITHUB_RUN_NUMBER", "0")
           replacement = 'src="script.bundle.js?v=' + version + '"'
-          target = 'src="script.js?v=65"'
+          target = 'src="script.js?v=66"'
           count = html.count(target)
           if count != 1:
               raise SystemExit(f"Expected exactly one app script tag, found {count}")
