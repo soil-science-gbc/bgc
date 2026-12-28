@@ -453,15 +453,15 @@ async function disableWebPush(u){
 async function warmOfflineData(){
  const years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
  const tasks=[
-  (async()=>{const snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES))));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>String(p.status||"").toLowerCase()==="published"&&publishTimeVisible(p.publishAt));cacheSet("published",storePosts(rows));})(),
-  (async()=>{const d=await offlineRequest(getDoc(doc(db,"settings","announcement")));cacheSet("announcement",d.exists()?String(d.data().text||"").trim():"");})(),
-  (async()=>{const d=await offlineRequest(getDoc(doc(db,"settings","collegeOff")));cacheSet("college-off",d.exists()?d.data():{});})(),
-  (async()=>{const snap=await offlineRequest(getDocs(collection(db,"examRoutines")));cacheSet("exam-routines",snap.docs.map(d=>Object.assign({id:d.id},d.data())));})(),
-  ...years.map(async y=>{const d=await offlineRequest(getDoc(doc(db,"routines",y)));cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[]);})
+  (async()=>{const snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES))));const incoming=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>String(p.status||"").toLowerCase()==="published"&&publishTimeVisible(p.publishAt)),prior=cacheGet("published")||[],rows=snap.metadata?.fromCache?[...new Map([...revivePosts(prior),...incoming].map(p=>[p.id,p])).values()]:incoming;cacheSet("published",storePosts(rows));})(),
+  (async()=>{const d=await offlineRequest(getDoc(doc(db,"settings","announcement")));if(!d.metadata?.fromCache||cacheGet("announcement")===null)cacheSet("announcement",d.exists()?String(d.data().text||"").trim():"");})(),
+  (async()=>{const d=await offlineRequest(getDoc(doc(db,"settings","collegeOff")));if(!d.metadata?.fromCache||cacheGet("college-off")===null)cacheSet("college-off",d.exists()?d.data():{});})(),
+  (async()=>{const snap=await offlineRequest(getDocs(collection(db,"examRoutines")));const incoming=snap.docs.map(d=>Object.assign({id:d.id},d.data())),prior=cacheGet("exam-routines")||[],rows=snap.metadata?.fromCache?[...new Map([...prior,...incoming].map(p=>[p.id,p])).values()]:incoming;cacheSet("exam-routines",rows);})(),
+  ...years.map(async y=>{const d=await offlineRequest(getDoc(doc(db,"routines",y)));if(!d.metadata?.fromCache||cacheGet("routine-"+y)===null)cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[]);})
  ];
  if(me&&me.emailVerified&&prof){
-  tasks.push((async()=>{const snap=await offlineRequest(getDocs(collection(db,"publicProfiles")));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));const safe=rows.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false}));cacheSet("directory",safe);await saveDirectoryPhotos(rows);})());
-  tasks.push((async()=>{cacheSet("user-profile-"+me.uid,prof)})());
+  tasks.push((async()=>{const snap=await offlineRequest(getDocs(collection(db,"publicProfiles")));const incoming=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""))),prior=cacheGet("directory")||[],rows=snap.metadata?.fromCache?[...new Map([...prior,...incoming].map(p=>[p.id,p])).values()]:incoming,safe=rows.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false}));cacheSet("directory",safe);if(!snap.metadata?.fromCache)await saveDirectoryPhotos(rows);})());
+  tasks.push(Promise.resolve().then(()=>cacheSet("user-profile-"+me.uid,prof)));
  }
  await Promise.allSettled(tasks);
 }
