@@ -458,6 +458,8 @@ async function warmOfflineData(){
  const tasks=[
   (async()=>{const snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES))));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>String(p.status||"").toLowerCase()==="published"&&publishTimeVisible(p.publishAt));cacheSet("published",storePosts(rows));})(),
   (async()=>{const d=await offlineRequest(getDoc(doc(db,"settings","announcement")));cacheSet("announcement",d.exists()?String(d.data().text||"").trim():"");})(),
+  (async()=>{const d=await offlineRequest(getDoc(doc(db,"settings","collegeOff")));cacheSet("college-off",d.exists()?d.data():{});})(),
+  (async()=>{const snap=await offlineRequest(getDocs(collection(db,"examRoutines")));cacheSet("exam-routines",snap.docs.map(d=>Object.assign({id:d.id},d.data())));})(),
   ...years.map(async y=>{const d=await offlineRequest(getDoc(doc(db,"routines",y)));cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[]);})
  ];
  if(me&&me.emailVerified&&prof){
@@ -1255,40 +1257,42 @@ function homeAddIsoDays(s,n){const d=new Date(s+"T12:00:00");d.setDate(d.getDate
 function homeNiceDate(s){if(!s)return"";return new Date(s+"T12:00:00").toLocaleDateString(LG==="bn"?"bn-BD":"en-GB",{day:"numeric",month:"short",year:"numeric"})}
 let HOME_LOAD=0;
 async function loadToday(){
-  const w=$("todayw"),el=$("today"),examEl=$("examRoutineHome");if(!w||!el)return;
-  const ticket=++HOME_LOAD,now=new Date(),today=homeIsoDay(now),day=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][now.getDay()];
-  el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div><div class="meta">'+(LG==="bn"?"আজকের রুটিন লোড হচ্ছে…":"Loading today’s routine…")+'</div>';w.hidden=false;
-  const years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
-  try{
-   const results=await Promise.all([getDoc(doc(db,"settings","collegeOff")),...years.map(y=>getDoc(doc(db,"routines",y)))]);
-   if(ticket!==HOME_LOAD)return;
-   const off=results[0].exists()?results[0].data():null,all=[];
-   years.forEach((y,i)=>{const d=results[i+1];if(d.exists())all.push({year:y,rows:Array.isArray(d.data().rows)?d.data().rows:[]})});
-   const manualClosed=!!(off&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.closedFrom||"")&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn);
-   const weeklyClosed=now.getDay()===5||now.getDay()===6,closed=manualClosed||weeklyClosed;
-   HOME_OFF_STATUS=closed?{title:LG==="bn"?"কলেজ বন্ধ":"College Closed",detail:manualClosed?(LG==="bn"?homeNiceDate(off.closedFrom)+" থেকে "+homeNiceDate(off.openOn)+" পর্যন্ত কলেজ বন্ধ থাকবে।":"The college will remain closed from "+homeNiceDate(off.closedFrom)+" to "+homeNiceDate(off.openOn)+"."):(LG==="bn"?(now.getDay()===5?"শুক্রবার — সাপ্তাহিক ছুটি।":"শনিবার — সাপ্তাহিক ছুটি."):(now.getDay()===5?"Friday — Weekly holiday.":"Saturday — Weekly holiday."))}:null;
-   const offDetail=manualClosed?(LG==="bn"?homeNiceDate(off.closedFrom)+" থেকে "+homeNiceDate(off.openOn)+" পর্যন্ত কলেজ বন্ধ থাকবে।":"The college will remain closed from "+homeNiceDate(off.closedFrom)+" to "+homeNiceDate(off.openOn)+"."):(LG==="bn"?(now.getDay()===5?"শুক্রবার — সাপ্তাহিক ছুটি।":"শনিবার — সাপ্তাহিক ছুটি।"):(now.getDay()===5?"Friday — Weekly holiday.":"Saturday — Weekly holiday."));
-   const offText=closed?'<div class="college-off-banner"><b>'+(LG==="bn"?"কলেজ বন্ধ":"College Closed")+'</b><span>'+offDetail+'</span></div>':"";
-   const body=closed?[]:all.map(g=>({year:g.year,rows:g.rows.filter(r=>r&&r.day===day).sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")))})).filter(g=>g.rows.length);
-   HOME_CLASSES=body;renderDashboard();
-   el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time||"")+'</span><span><b>'+esc(r.subject||"")+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
-  }catch(e){
-   if(ticket!==HOME_LOAD)return;
-   HOME_CLASSES=[];HOME_OFF_STATUS=(now.getDay()===5||now.getDay()===6)?{title:LG==="bn"?"কলেজ বন্ধ":"College Closed",detail:LG==="bn"?(now.getDay()===5?"শুক্রবার — সাপ্তাহিক ছুটি।":"শনিবার — সাপ্তাহিক ছুটি।"):(now.getDay()===5?"Friday — Weekly holiday.":"Saturday — Weekly holiday.")}:null;renderDashboard();
-   el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">'+(LG==="bn"?"রুটিন লোড করা যায়নি।":"Routine could not be loaded.")+'</div>';
-  }
-  // Exam loading is independent: a failed exam query must not hide a valid class routine.
-  try{
-   const snap=await getDocs(collection(db,"examRoutines"));if(ticket!==HOME_LOAD)return;
-   const exams=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.endDate&&today<=homeAddIsoDays(x.endDate,7)).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)));
-   HOME_EXAMS=exams;renderDashboard();
-   if(examEl){examEl.hidden=!exams.length;examEl.innerHTML=exams.length?'<div class="row"><b>'+(LG==="bn"?"পরীক্ষার রুটিন":"Exam Routine")+'</b></div>'+exams.map(x=>'<div class="exam-home-item"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p></div>').join(""):""}
-  }catch(e){
-   if(ticket!==HOME_LOAD)return;
-   HOME_EXAMS=[];renderDashboard();
-   if(examEl){examEl.hidden=false;examEl.innerHTML='<div class="meta">'+(LG==="bn"?"পরীক্ষার রুটিন লোড করা যায়নি।":"Exam routines could not be loaded.")+'</div>'}
-  }
+ const w=$("todayw"),el=$("today"),examEl=$("examRoutineHome");if(!w||!el)return;
+ const ticket=++HOME_LOAD,now=new Date(),today=homeIsoDay(now),day=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][now.getDay()],years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
+ const cachedOff=cacheGet("college-off")||{},cachedGroups=years.map(y=>({year:y,rows:cacheGet("routine-"+y)||[]}));
+ const paintClasses=(off,groups)=>{
+  const manual=!!(off&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.closedFrom||"")&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(off.openOn||"")&&today>=off.closedFrom&&today<off.openOn),closed=manual||now.getDay()===5||now.getDay()===6;
+  const detail=manual?(LG==="bn"?homeNiceDate(off.closedFrom)+" থেকে "+homeNiceDate(off.openOn)+" পর্যন্ত কলেজ বন্ধ থাকবে।":"The college will remain closed from "+homeNiceDate(off.closedFrom)+" to "+homeNiceDate(off.openOn)+"."):(LG==="bn"?"সাপ্তাহিক ছুটি।":"Weekly holiday.");
+  HOME_OFF_STATUS=closed?{title:LG==="bn"?"কলেজ বন্ধ":"College Closed",detail}:null;
+  HOME_CLASSES=closed?[]:groups.map(g=>({year:g.year,rows:g.rows.filter(r=>r&&r.day===day).sort((x,y)=>String(x.time||"").localeCompare(String(y.time||"")))})).filter(g=>g.rows.length);
+  renderDashboard();
+  el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today\'s classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+(closed?'<div class="college-off-banner"><b>'+esc(HOME_OFF_STATUS.title)+'</b><span>'+esc(detail)+'</span></div>':(HOME_CLASSES.length?HOME_CLASSES.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time||"")+'</span><span><b>'+esc(r.subject||"")+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
+ };
+ const savedExams=cacheGet("exam-routines")||[];
+ if(cachedGroups.some(g=>g.rows.length)){paintClasses(cachedOff,cachedGroups);w.hidden=false}
+ else{el.innerHTML='<div class="meta">'+(LG==="bn"?"রুটিন লোড হচ্ছে…":"Loading class routine…")+'</div>';w.hidden=false}
+ try{
+  const results=await offlineRequest(Promise.all([getDoc(doc(db,"settings","collegeOff")),...years.map(y=>getDoc(doc(db,"routines",y)))]));
+  if(ticket!==HOME_LOAD)return;
+  const off=results[0].exists()?results[0].data():{},groups=[];
+  cacheSet("college-off",off);
+  years.forEach((y,i)=>{const d=results[i+1];if(d.exists())groups.push({year:y,rows:Array.isArray(d.data().rows)?d.data().rows:[]});cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[])});
+  paintClasses(off,groups);
+ }catch(e){
+  if(ticket!==HOME_LOAD)return;
+  paintClasses(cachedOff,cachedGroups);
  }
+ try{
+  const snap=await offlineRequest(getDocs(collection(db,"examRoutines")));if(ticket!==HOME_LOAD)return;
+  const exams=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.endDate&&today<=homeAddIsoDays(x.endDate,7)).sort((x,y)=>String(x.startDate).localeCompare(String(y.startDate)));
+  HOME_EXAMS=exams;cacheSet("exam-routines",exams);renderDashboard();
+  if(examEl){examEl.hidden=!exams.length;examEl.innerHTML=exams.length?'<div class="row"><b>'+(LG==="bn"?"পরীক্ষার রুটিন":"Exam Routine")+'</b></div>'+exams.map(x=>'<div class="exam-home-item"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p></div>').join(""):""}
+ }catch(e){
+  if(ticket!==HOME_LOAD)return;
+  HOME_EXAMS=savedExams;renderDashboard();
+  if(examEl){examEl.hidden=!savedExams.length;examEl.innerHTML=savedExams.length?'<div class="row"><b>'+(LG==="bn"?"পরীক্ষার রুটিন":"Exam Routine")+'</b></div>'+savedExams.map(x=>'<div class="exam-home-item"><h3>'+esc(x.title)+'</h3><div class="meta">'+homeNiceDate(x.startDate)+' – '+homeNiceDate(x.endDate)+'</div><p>'+esc(x.details||"")+'</p></div>').join(""):""}
+ }
+}
 
 
 async function loadAdminPhoto(){const im=$("admImg"),saved=cacheGet("admin-photo");if(saved)im.src=saved;try{const d=await getDoc(doc(db,"settings","adminProfile"));if(d.exists()&&(d.data().photoData||d.data().photoURL)){im.src=d.data().photoData||d.data().photoURL;cacheSet("admin-photo",im.src)}}catch(e){}}
