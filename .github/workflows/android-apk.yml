@@ -215,11 +215,21 @@ jobs:
           code = activity.read_text()
           marker = "super.onCreate(savedInstanceState);"
           if activity.suffix == ".java":
-              if marker not in code:
-                  raise SystemExit("Could not locate MainActivity.onCreate")
-              if "NotificationHelper.createChannel(this)" not in code:
-                  code = code.replace(marker, marker + "\n        NotificationHelper.createChannel(this);\n        dispatchSoilNoticeIntent(getIntent());", 1)
-              if "dispatchSoilNoticeIntent" not in code[code.find("public class"):]:
+              if marker in code:
+                  if "NotificationHelper.createChannel(this)" not in code:
+                      code = code.replace(marker, marker + "\n        NotificationHelper.createChannel(this);\n        dispatchSoilNoticeIntent(getIntent());", 1)
+              else:
+                  pos = code.rfind("}")
+                  if pos < 0: raise SystemExit("MainActivity.java has no class closing brace")
+                  code = code[:pos] + """
+              @Override
+              public void onCreate(android.os.Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  NotificationHelper.createChannel(this);
+                  dispatchSoilNoticeIntent(getIntent());
+              }
+          """ + code[pos:]
+              if "dispatchSoilNoticeIntent" not in code:
                   raise SystemExit("Could not install notification deep-link dispatcher")
               if "void onNewIntent(" not in code:
                   pos = code.rfind("}")
@@ -246,10 +256,19 @@ jobs:
                   code = code[:pos] + method + code[pos:]
           else:
               marker = "super.onCreate(savedInstanceState)"
-              if marker not in code:
-                  raise SystemExit("Could not locate MainActivity.onCreate")
-              if "NotificationHelper.createChannel(this)" not in code:
-                  code = code.replace(marker, marker + "\n        NotificationHelper.createChannel(this)\n        dispatchSoilNoticeIntent(intent)", 1)
+              if marker in code:
+                  if "NotificationHelper.createChannel(this)" not in code:
+                      code = code.replace(marker, marker + "\n        NotificationHelper.createChannel(this)\n        dispatchSoilNoticeIntent(intent)", 1)
+              else:
+                  pos = code.rfind("}")
+                  if pos < 0: raise SystemExit("MainActivity.kt has no class closing brace")
+                  code = code[:pos] + """
+              override fun onCreate(savedInstanceState: android.os.Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  NotificationHelper.createChannel(this)
+                  dispatchSoilNoticeIntent(intent)
+              }
+          """ + code[pos:]
               if "dispatchSoilNoticeIntent" not in code:
                   raise SystemExit("Could not install notification deep-link dispatcher")
               if "onNewIntent(" not in code:
