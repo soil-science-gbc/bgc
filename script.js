@@ -263,17 +263,14 @@ async function refreshStudentCount(){
 let DIR_LOAD=0,DIR_ROWS=[];
 function studentDirectoryCard(p,canOpen){
  const photo=p.photoData||p.photoURL||p.photoUrl||"",theme=/^theme-0[1-9]$/.test(p.cardTheme||"")?p.cardTheme:"theme-01";
- const name=esc(p.name||p.nickname||"Student"),year=esc(p.year||""),roll=esc(p.roll||"—"),session=esc(p.session||"");
- const phone=p.showPhone&&p.phone?String(p.phone):"",wa=p.showPhone?(p.whatsappPhone||p.phone||""):"";
+ const name=esc(p.name||p.nickname||"Student"),phone=p.showPhone&&p.phone?String(p.phone):"",wa=p.showPhone?(p.whatsappPhone||p.phone||""):"";
  const waDigits=wa.replace(/[^0-9]/g,"").replace(/^0/,"880"),phoneDigits=phone.replace(/[^0-9+]/g,"");
  const photoMarkup=photo?'<button class="student-photo-trigger" type="button" data-student-photo data-photo-src="'+esc(photo)+'" aria-label="View student photo"><img class="student-avatar" src="'+esc(photo)+'" alt="'+name+'" loading="lazy"><span class="student-photo-view">⌕</span></button>':'<div class="student-avatar student-avatar-empty" aria-hidden="true">'+(p.gender==="female"?"👩‍🎓":"👨‍🎓")+'</div>';
  const fb=p.facebookUrl&&/^https?:\/\//i.test(p.facebookUrl)?'<a class="student-contact-btn student-facebook-btn" href="'+esc(p.facebookUrl)+'" target="_blank" rel="noopener noreferrer">f&nbsp; Facebook</a>':"";
  const whatsapp=waDigits?'<a class="student-contact-btn student-whatsapp-btn" href="https://wa.me/'+esc(waDigits)+'" target="_blank" rel="noopener noreferrer">◉&nbsp; WhatsApp</a>':"";
- const phoneLink=phoneDigits?'<span class="student-detail-row"><span class="student-detail-icon">☎</span><span><a href="tel:'+esc(phoneDigits)+'">'+esc(phone)+'</a></span></span>':"";
- const subtitle='<div class="student-card-subtitle">Soil Science Department</div>';
- const meta='<div class="student-card-meta"><span class="student-detail-row"><span class="student-detail-icon">▤</span><span>'+(LG==="bn"?"রোল":"Roll")+' '+roll+'</span></span><span class="student-detail-row"><span class="student-detail-icon">▣</span><span>'+year+'</span></span><span class="student-detail-row"><span class="student-detail-icon">◷</span><span>'+(session?(LG==="bn"?"সেশন ":"Session ")+session:"")+'</span></span>'+phoneLink+'</div>';
- const contacts=fb||whatsapp?'<div class="student-contact-actions">'+fb+whatsapp+'</div>':"";
- return '<article class="card student-card" data-card-theme="'+theme+'" '+(canOpen?'data-u="'+esc(p.id)+'"':'')+'>'+photoMarkup+'<div class="student-card-info"><h3>'+(canOpen?'<button class="au" type="button" data-u="'+esc(p.id)+'">'+name+'</button>':name)+'</h3>'+subtitle+meta+contacts+'</div></article>';
+ const phoneLink=phoneDigits?'<a class="student-contact-btn student-phone-btn" href="tel:'+esc(phoneDigits)+'">☎&nbsp; '+esc(phone)+'</a>':"";
+ const contacts=fb||whatsapp||phoneLink?'<div class="student-contact-actions">'+fb+whatsapp+phoneLink+'</div>':"";
+ return '<article class="card student-card" data-card-theme="'+theme+'" '+(canOpen?'data-u="'+esc(p.id)+'"':'')+'>'+photoMarkup+'<div class="student-card-info"><h3>'+(canOpen?'<button class="au" type="button" data-u="'+esc(p.id)+'">'+name+'</button>':name)+'</h3><div class="student-card-subtitle">Soil Science</div>'+contacts+'</div></article>';
 }
 function updateDirectoryLanguage(){
  const bn=LG==="bn",search=$("studentSearch"),yf=$("studentYearFilter");
