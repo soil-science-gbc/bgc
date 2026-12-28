@@ -448,6 +448,20 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleRelease
+      - name: Verify APK package, integrity, alignment and signature
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          test "$(stat -c%s "$APK")" -gt 5000000
+          unzip -t "$APK" >/dev/null
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          BADGING=$("$BUILD_TOOLS/aapt" dump badging "$APK")
+          printf '%s\n' "$BADGING" | grep -F "package: name='bd.gov.barisalcollege.soilscience'"
+          printf '%s\n' "$BADGING" | grep -F "versionCode='${{ github.run_number }}'"
+          echo "APK integrity, package ID, version, alignment and release signature verified."
       - name: Prepare APK and remove signing material
         if: always()
         run: |
