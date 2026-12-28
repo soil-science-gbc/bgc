@@ -1555,30 +1555,35 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 @media(max-width:520px){#dir .student-avatar-wrap{width:48px;height:48px;flex-basis:48px}#dir .student-card{gap:9px;padding:10px!important}#dir .student-card-meta{font-size:.75rem;padding:6px 8px}}
 
 
-/* Student cards: theme-aware high-contrast text and clean tap-to-enlarge photos. */
+/* Student card metadata: nine theme-matched, non-white contrast treatments. */
 #dir .student-card{color:var(--card-fg)!important}
-#dir .student-card-info h3,#dir .student-card-info h3 .au{color:var(--card-title,var(--card-fg))!important;text-shadow:none!important}
+#dir .student-card-info h3,#dir .student-card-info h3 .au{
+ color:var(--card-title,var(--card-fg))!important;
+ -webkit-text-fill-color:var(--card-title,var(--card-fg))!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.16)!important;
+}
 #dir .student-card-nickname{color:var(--card-muted)!important}
 #dir .student-card-meta{
- background:var(--card-inverse-bg)!important;
- color:var(--card-inverse-fg)!important;
- border:1px solid var(--card-inverse-border)!important;
- box-shadow:0 2px 8px rgba(0,0,0,.10);
+ background:var(--meta-bg)!important;color:var(--meta-fg)!important;
+ border:1px solid var(--meta-border)!important;border-radius:13px;
+ box-shadow:0 5px 14px rgba(0,0,0,.16);
 }
-#dir .student-card-meta i{color:var(--card-inverse-fg)!important;opacity:.7}
+#dir .student-card-meta span,#dir .student-card-meta i{
+ color:var(--meta-fg)!important;-webkit-text-fill-color:var(--meta-fg)!important;
+}
+#dir .student-card-meta i{opacity:.75}
 #dir .student-contact-btn{
- color:var(--card-inverse-fg)!important;
- background:var(--card-inverse-bg)!important;
- border-color:var(--card-inverse-border)!important;
+ color:var(--meta-fg)!important;background:var(--meta-bg)!important;
+ border-color:var(--meta-border)!important;
 }
-#dir .student-card[data-card-theme="theme-01"]{--card-inverse-bg:#f3f7ff;--card-inverse-fg:#123d79;--card-inverse-border:#b9cbea}
-#dir .student-card[data-card-theme="theme-02"]{--card-inverse-bg:#e8fffa;--card-inverse-fg:#075b58;--card-inverse-border:#8bd7ca}
-#dir .student-card[data-card-theme="theme-03"]{--card-inverse-bg:#fff3e8;--card-inverse-fg:#633b2e;--card-inverse-border:#d9a184}
-#dir .student-card[data-card-theme="theme-04"]{--card-inverse-bg:#eee8ff;--card-inverse-fg:#39246f;--card-inverse-border:#c9b8ed}
-#dir .student-card[data-card-theme="theme-05"]{--card-inverse-bg:#eff5df;--card-inverse-fg:#073e33;--card-inverse-border:#a8bd8e}
-#dir .student-card[data-card-theme="theme-06"]{--card-inverse-bg:#fffaf0;--card-inverse-fg:#684323;--card-inverse-border:#d7b58b}
-#dir .student-card[data-card-theme="theme-07"]{--card-inverse-bg:#e8f2e3;--card-inverse-fg:#174d3b;--card-inverse-border:#a9c49e}
-#dir .student-card[data-card-theme="theme-08"]{--card-inverse-bg:#f1e9dd;--card-inverse-fg:#39231e;--card-inverse-border:#b6a18e}
-#dir .student-card[data-card-theme="theme-09"]{--card-inverse-bg:#e7f6f5;--card-inverse-fg:#071c34;--card-inverse-border:#8bc9c4}
+#dir .student-card[data-card-theme="theme-01"]{--meta-bg:#244f86;--meta-fg:#fff;--meta-border:#6f9acb}
+#dir .student-card[data-card-theme="theme-02"]{--meta-bg:#08776d;--meta-fg:#fff;--meta-border:#53c7b5}
+#dir .student-card[data-card-theme="theme-03"]{--meta-bg:#e8b28f;--meta-fg:#4c2b22;--meta-border:#b96d50}
+#dir .student-card[data-card-theme="theme-04"]{--meta-bg:#d7c9f5;--meta-fg:#35205f;--meta-border:#9675d0}
+#dir .student-card[data-card-theme="theme-05"]{--meta-bg:#416c51;--meta-fg:#fff8e8;--meta-border:#b8c98c}
+#dir .student-card[data-card-theme="theme-06"]{--meta-bg:#d6a66f;--meta-fg:#4b2c18;--meta-border:#a96f3e}
+#dir .student-card[data-card-theme="theme-07"]{--meta-bg:#9dbb83;--meta-fg:#173d2d;--meta-border:#527b55}
+#dir .student-card[data-card-theme="theme-08"]{--meta-bg:#655044;--meta-fg:#fff3df;--meta-border:#b99b70}
+#dir .student-card[data-card-theme="theme-09"]{--meta-bg:#176b70;--meta-fg:#fff;--meta-border:#5bc5bd}
 #dir .student-photo-trigger{cursor:zoom-in!important}
 #dir .student-photo-view{display:none!important}
