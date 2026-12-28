@@ -423,6 +423,8 @@ async function warmOfflineData(){
 onAuthStateChanged(auth,async u=>{
  prof=null;adm=false;
  if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
+ const previousUser=me;
+ if(previousUser&&(!u||previousUser.uid!==u.uid)){try{const token=localStorage.getItem("gbc-native-push-token");if(token){const ref=doc(db,"pushTokens",previousUser.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true})}await disableWebPush(previousUser)}catch(e){console.warn("Previous account push token cleanup failed",e)}}
  me=u;
  if(u){
   try{
@@ -1054,7 +1056,7 @@ async function notifyPublishedNotice(p){
 async function writeNoticeNotification(p,type,detail){
  if(!me||!prof||!p||!p.authorUid||p.authorUid===me.uid)return;
  const words={like:"liked your post",comment:"commented on your post",save:"saved your post"};
- return createAppNotification({recipientUid:p.authorUid,noticeId:p.id,noticeTitle:p.title||"Post",type,text:type==="comment"?String(detail?.text||words.comment):words[type]||"New activity",targetType:"post",targetId:p.id});
+ return createAppNotification({recipientUid:p.authorUid,noticeId:p.id,noticeTitle:p.title||"Post",type,text:type==="comment"?String(detail?.text||words.comment):words[type]||"New activity",targetType:type==="comment"?"comment":"post",targetId:type==="comment"?(detail?.id||p.id):p.id});
 }
 let notificationSelectMode=false,selectedNotificationIds=new Set(),notificationHoldTimer=null,suppressNotificationClickUntil=0;
 function notificationsEnabled(){try{return localStorage.getItem("gbc-notifications-enabled")!=="0"&&localStorage.getItem("gbc-inapp-notifications")!=="0"}catch(e){return true}}
