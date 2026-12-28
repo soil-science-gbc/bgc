@@ -1,6 +1,6 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithCredential,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
-import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+import {getFirestore,initializeFirestore,memoryLocalCache,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
 // Public web config (not secret). Security comes from firestore.rules.
 const cfg={
@@ -12,7 +12,7 @@ const cfg={
   appId:"1:876986624931:web:1ecc605e1d880fe1ca8816"
 };
 const app=initializeApp(cfg),auth=getAuth(app);
-let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){console.warn("Persistent offline cache unavailable; using standard Firestore cache.",e);db=getFirestore(app)}
+let db;try{db=initializeFirestore(app,{localCache:memoryLocalCache()})}catch(e){console.warn("Memory Firestore cache unavailable; using standard Firestore cache.",e);db=getFirestore(app)}
 let googleRegUser=null;
 function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFields");if(!f||!pw)return;pw.hidden=!!u;f.elements.e.readOnly=!!u;if(u){f.elements.e.value=u.email||"";f.elements.n.value=u.displayName||"";f.elements.p.required=false;f.elements.p2.required=false}else{f.elements.e.readOnly=false;f.elements.p.required=true;f.elements.p2.required=true}}
 const $=i=>document.getElementById(i),B=document.body;
@@ -556,7 +556,7 @@ function detachPushToken(u){
  try{if(nativePushPlugin)nativePushPlugin.unregister().catch(()=>{})}catch(e){}
 }
 
-$("logout").onclick=async()=>{await detachPushToken(me);await signOut(auth)};
+$("logout").onclick=async()=>{detachPushToken(me);await signOut(auth);location.reload()};
 let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="",removeProfilePhoto=false;const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.nickname.value.trim(),f.gender.value,removeProfilePhoto?"__REMOVE_PHOTO__":(pendingProfilePhoto||prof?.photoData||""),!!f.showPhone.checked,!!f.waSame.checked,f.wa.value.trim(),f.facebookUrl.value.trim(),f.cardTheme.value])};function setStudentThemePicker(value){const chosen=/^theme-0[1-9]$/.test(value||"")?value:"theme-01";$("studentCardTheme").value=chosen;document.querySelectorAll("[data-card-theme-choice]").forEach(b=>{const active=b.dataset.cardThemeChoice===chosen;b.classList.toggle("active",active);b.setAttribute("aria-pressed",active?"true":"false")})} $("studentThemeOptions").addEventListener("click",e=>{const b=e.target.closest("[data-card-theme-choice]");if(!b)return;setStudentThemePicker(b.dataset.cardThemeChoice);syncProfileSave()});function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
 $("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
 $("profilePhotoFile").addEventListener("change",async e=>{const f=e.target.files[0],m=$("profilePhotoMsg");if(!f)return;m.textContent="Opening crop tool…";try{const cropped=await cropPhoto(f);if(cropped){pendingProfilePhoto=cropped;removeProfilePhoto=false;$("profilePhotoPreview").src=cropped;$("profilePhotoPreview").hidden=false;$("profilePhotoRemove").hidden=false;m.textContent="1:1 photo ready to save."}else m.textContent="Crop cancelled.";syncProfileSave()}catch(x){m.textContent=err(x);pendingProfilePhoto="";syncProfileSave()}e.target.value=""});$("profilePhotoRemove").onclick=()=>{pendingProfilePhoto="";removeProfilePhoto=true;$("profilePhotoPreview").removeAttribute("src");$("profilePhotoPreview").hidden=true;$("profilePhotoRemove").hidden=true;$("profilePhotoFile").value="";$("profilePhotoMsg").textContent="Photo will be removed when you save changes.";syncProfileSave()};$("profileCancel").onclick=()=>{if(PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()};$("prd").addEventListener("cancel",e=>{if(PROFILE_DIRTY){e.preventDefault();if(confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))$("prd").close()}});$("prd").addEventListener("click",e=>{if(e.target===$("prd")&&PROFILE_DIRTY){e.preventDefault();if(!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;$("prd").close()}});
