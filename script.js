@@ -874,7 +874,7 @@ route();
 const RXT=[["like","thumb","Like"]];
 let notificationUnsub=null, notificationRows=[];
 async function dispatchPushNotification(notificationId){
- try{if(!me)return;const idToken=await me.getIdToken();await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,notificationId})})}catch(e){console.warn("Push dispatch failed",e)}
+ try{if(!me)return;const idToken=await me.getIdToken();await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/send",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({idToken,notificationId})})}catch(e){console.warn("Push dispatch failed",e)}
 }
 async function writeNoticeNotification(p,type,detail){
  if(!me||!prof||!p||!p.authorUid||p.authorUid===me.uid)return;
