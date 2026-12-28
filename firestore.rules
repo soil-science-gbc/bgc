@@ -211,6 +211,29 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.recipientUid == request.auth.uid;
     }
 
+    match /pushTokens/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if approved() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['tokens','platform','updatedAt'])
+        && request.resource.data.keys().hasAll(['tokens','platform','updatedAt'])
+        && request.resource.data.tokens is list
+        && request.resource.data.tokens.size() <= 8
+        && request.resource.data.tokens.hasOnly(request.resource.data.tokens)
+        && request.resource.data.platform == 'android'
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /userSettings/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['language','updatedAt'])
+        && request.resource.data.keys().hasAll(['language','updatedAt'])
+        && request.resource.data.language in ['bn','en']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /settings/{id} {
       allow read: if true;
       allow create, update: if isAdmin() && id == 'announcement'
