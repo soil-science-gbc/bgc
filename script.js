@@ -1,3 +1,4 @@
+import {SplashScreen} from "@capacitor/splash-screen";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithCredential,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
@@ -199,6 +200,14 @@ const PUBLISHED_STATUSES=["published","Published","PUBLISHED"];
 let PUB_LOAD=0;
 async function loadPub(){
  const ticket=++PUB_LOAD,oldIds=new Set(PUB.map(p=>p.id));
+ // Paint the last saved notice list immediately; refresh it from Firestore in the background.
+ if(!PUB.length){
+  const saved=cacheGet("published");
+  if(Array.isArray(saved)&&saved.length){
+   PUB=revivePosts(saved);PUB_ERROR="";
+   fillSubj();render();renderPinnedHome();renderUpcoming();renderDashboard();stats();newBadge();
+  }
+ }
  try{
   let snap;
   if(adm)snap=await getDocs(collection(db,"notices"));
@@ -780,6 +789,7 @@ function summary(){const c=k=>ALL.filter(p=>String(p.status||"pending").trim().t
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="system"||s=="auto")setTheme("system")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn();warmOfflineData();if(PG==="st")loadDir();if(PG==="rou")loadRoutine()});if(!navigator.onLine)B.classList.add("offline");
+requestAnimationFrame(()=>requestAnimationFrame(()=>{try{SplashScreen.hide().catch(()=>{})}catch(e){}}));
 
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
  ls.addEventListener("pointermove",e=>{const c=e.target.closest(".card");if(!c||c.classList.contains("sk"))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(700px) rotateY("+x*6+"deg) rotateX("+(-y*6)+"deg) translateY(-3px)"});
@@ -854,13 +864,23 @@ async function adminAnn(){const ticket=beginAdminView("announcement");let cur=""
 
 
 let ROUTINE_LOAD=0;
-async function loadRoutine(){const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").value||"1st Year";let R=[];
- el.innerHTML='<div class="routine-skeleton"><i></i><i></i></div>';
- try{const d=await getDoc(doc(db,"routines",y));R=d.exists()?(d.data().rows||[]):[];cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}}
- catch(e){R=cacheGet("routine-"+y)||[];if(navigator.onLine)toast(err(e))}
- if(ticket!==ROUTINE_LOAD||PG!=="rou"||$("ry").value!==y)return;
+function paintRoutine(el,R){
  const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
- el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">🗓️</span><b>এই বর্ষের রুটিন এখনো প্রকাশিত হয়নি</b><small>Admin রুটিন প্রকাশ করলে এখানে দেখা যাবে।</small></div>'}
+ el.innerHTML=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">🗓️</span><b>এই বর্ষের রুটিন এখনো প্রকাশিত হয়নি</b><small>Admin রুটিন প্রকাশ করলে এখানে দেখা যাবে।</small></div>';
+}
+async function loadRoutine(){
+ const ticket=++ROUTINE_LOAD,el=$("rl"),y=$("ry").value||"1st Year";
+ let R=cacheGet("routine-"+y)||[];
+ // Show saved routine first so offline or slow connections never leave a blank loading panel.
+ if(R.length)paintRoutine(el,R);else el.innerHTML='<div class="routine-skeleton"><i></i><i></i></div>';
+ if(!navigator.onLine){if(ticket===ROUTINE_LOAD&&PG==="rou"&&$("ry").value===y)paintRoutine(el,R);return}
+ try{
+  const d=await getDoc(doc(db,"routines",y));R=d.exists()?(d.data().rows||[]):[];
+  cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}
+ }catch(e){if(!R.length&&navigator.onLine)toast(err(e))}
+ if(ticket!==ROUTINE_LOAD||PG!=="rou"||$("ry").value!==y)return;
+ paintRoutine(el,R);
+}
 function downloadRoutinePDF(){
  const y=$("ry").value||"1st Year",rows=cacheGet("routine-"+y)||[];
  if(!rows.length){toast("এই বর্ষের কোনো রুটিন নেই।");return}
