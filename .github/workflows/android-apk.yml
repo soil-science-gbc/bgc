@@ -268,13 +268,13 @@ jobs:
               folder = root / f"mipmap-{density}"
               folder.mkdir(parents=True, exist_ok=True)
 
-              # Legacy icon: full image centered on a solid navy square.
-              legacy = Image.new("RGBA", (legacy_size, legacy_size), "#06265e")
+              # Legacy icon: transparent canvas with only the Soil Science crest.
+              legacy = Image.new("RGBA", (legacy_size, legacy_size), (0, 0, 0, 0))
               mark = source.copy()
               mark.thumbnail((round(legacy_size * 0.86), round(legacy_size * 0.86)), Image.Resampling.LANCZOS)
               legacy.alpha_composite(mark, ((legacy_size-mark.width)//2, (legacy_size-mark.height)//2))
-              legacy.convert("RGB").save(folder / "ic_launcher.png", optimize=True)
-              legacy.convert("RGB").save(folder / "ic_launcher_round.png", optimize=True)
+              legacy.save(folder / "ic_launcher.png", optimize=True)
+              legacy.save(folder / "ic_launcher_round.png", optimize=True)
 
               # Adaptive foreground: artwork stays inside Android's 66dp safe zone
               # within the 108dp canvas, leaving the background visible around it.
@@ -295,7 +295,7 @@ jobs:
           color = next((node for node in color_root if node.tag == "color" and node.attrib.get("name") == "ic_launcher_background"), None)
           if color is None:
               raise SystemExit("ic_launcher_background color entry is missing")
-          color.text = "#0b3d2e"
+          color.text = "#00000000"
           ET.indent(tree, space="    ")
           tree.write(background_xml, encoding="utf-8", xml_declaration=True)
 
@@ -303,7 +303,7 @@ jobs:
           adaptive_dir.mkdir(parents=True, exist_ok=True)
           adaptive_xml = """<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background" />
+              <background android:drawable="@android:color/transparent" />
               <foreground android:drawable="@mipmap/ic_launcher_foreground" />
           </adaptive-icon>
           """
