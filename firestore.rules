@@ -218,7 +218,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['tokens','platform','updatedAt'])
         && request.resource.data.tokens is list
         && request.resource.data.tokens.size() <= 8
-        && request.resource.data.platform == 'android'
+        && request.resource.data.platform in ['android','mixed']
         && request.resource.data.updatedAt == request.time;
       allow delete: if signedIn() && request.auth.uid == uid;
     }
