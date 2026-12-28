@@ -1476,9 +1476,6 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 .notification-item.selected{outline:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
 .notification-select-mark{flex:0 0 22px;width:22px;height:22px;border:2px solid var(--ac);border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--ac);margin-right:4px}
 
-/* Native launch overlay: branded blue screen, no dark artwork or intermediate black card. */
-#appSplash{background:#08306f;display:grid;place-items:center;opacity:1;transition:opacity .16s ease,visibility .16s ease}
-#appSplash .app-splash-title{position:relative;inset:auto;left:auto;right:auto;bottom:auto;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(88vw,440px);padding:28px 22px;text-align:center;color:#fff;background:transparent;border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 2px 14px rgba(0,0,0,.24)}
-#appSplash .app-splash-title span{font-size:clamp(18px,4.8vw,24px);font-weight:700;letter-spacing:.02em}
-#appSplash .app-splash-title strong{font-size:clamp(32px,8vw,46px);font-weight:900;letter-spacing:.025em;color:#fff0c5}
-#appSplash .app-splash-title small{font-size:clamp(15px,4vw,19px);font-weight:600;color:#e4efff}
+/* Native launch screen: centered Soil Science emblem on a deep green background. */
+#appSplash{background:#0b3d2e;display:grid;place-items:center;opacity:1;transition:opacity .16s ease,visibility .16s ease}
+#appSplash img{display:block;width:min(78vw,340px);height:auto;max-height:78vh;object-fit:contain;filter:drop-shadow(0 12px 28px rgba(0,0,0,.28))}
