@@ -1518,3 +1518,8 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 #dir .student-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:3px 0 2px;font-size:.78rem;font-weight:750;line-height:1.25;color:var(--text,#243247)}
 #dir .student-card-meta span{white-space:nowrap}
 #dir .student-card-meta i{font-style:normal;opacity:.55}
+
+/* Two-line student card identifiers */
+#dir .student-card-meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:4px 0 2px;font-size:.78rem;font-weight:750;line-height:1.25;color:var(--text,#243247)}
+#dir .student-card-meta-top,#dir .student-card-meta-bottom{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#dir .student-card-meta i{font-style:normal;opacity:.55}
