@@ -335,7 +335,17 @@ async function openProfile(uid){
   const photoHtml=photo?'<button type="button" class="profile-photo-open" data-student-photo data-photo-src="'+esc(photo)+'"><img class="profile-large-avatar" src="'+esc(photo)+'" alt="'+esc(a.name||"Student")+'"><span>View photo</span></button>':"";
   $("pbody").innerHTML=photoHtml+'<h2>'+esc(a.name||"Student")+'</h2><div class="meta">Roll '+esc(a.roll||"—")+' · Soil Science · '+esc(a.year||"")+' · Session '+esc(a.session||"")+'</div><div class="student-profile-actions">'+fb+waBtn+phoneBtn+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(posts.length?posts.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+'</span> '+esc(x.title)+' · '+esc(fd(x))+'</div>').join(""):'<p class="meta">No published posts yet.</p>');
   $("prof").showModal();
- }catch(e){toast(err(e))}
+ }catch(e){
+  if(!navigator.onLine){
+   const cached=(cacheGet("directory")||[]).find(x=>x.id===uid);
+   if(cached){
+    const savedPosts=revivePosts(cacheGet("published")||[]).filter(x=>x.authorUid===uid).sort(byNew);
+    $("pbody").innerHTML='<h2>'+esc(cached.name||"Student")+'</h2><div class="meta">Roll '+esc(cached.roll||"—")+' · Soil Science · '+esc(cached.year||"")+' · Session '+esc(cached.session||"")+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(savedPosts.length?savedPosts.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+'</span> '+esc(x.title)+' · '+esc(fd(x))+'</div>').join(""):'<p class="meta">No saved published posts.</p>');
+    $("prof").showModal();return;
+   }
+  }
+  toast(err(e))
+ }
 }
 // Native Android push registration (FCM via Capacitor).
 let nativePushPlugin=null,nativePushListeners=[];
@@ -422,9 +432,9 @@ onAuthStateChanged(auth,async u=>{
   if("Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("gbc-web-push-enabled")==="1")setupWebPush(u,false);
   try{const pref=await getDoc(doc(db,"userSettings",u.uid));if(pref.exists()&&["bn","en"].includes(pref.data().language)){LG=pref.data().language;try{localStorage.setItem("bgc-lang",LG)}catch(e){}applyLang()}else await setDoc(doc(db,"userSettings",u.uid),{language:LG,updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Language preference sync failed",e)}
   // Admin membership is readable for the signed-in account even before email verification.
-  try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){adm=false}
+  try{adm=(await getDoc(doc(db,"admins",u.uid))).exists();cacheSet("admin-role-"+u.uid,adm)}catch(e){adm=cacheGet("admin-role-"+u.uid)===true}
   if(u.emailVerified){
-   try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null}catch(e){}
+   try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null;if(prof)cacheSet("user-profile-"+u.uid,prof)}catch(e){prof=cacheGet("user-profile-"+u.uid)||null}
   }
  }
  AUTH_READY=true;
@@ -983,6 +993,34 @@ function route(){
 document.querySelectorAll('a[href^="#/"]').forEach(a=>a.addEventListener("click",e=>{if(location.hash===a.getAttribute("href")){e.preventDefault();route()}}));
 addEventListener("hashchange",route);
 route();
+
+// Android hardware Back: close the current overlay first, then return through app pages.
+let nativeBackInstalled=false;
+async function installNativeBack(){
+ if(nativeBackInstalled||!window.Capacitor?.isNativePlatform?.())return;
+ nativeBackInstalled=true;
+ try{
+  const {App}=await import("@capacitor/app");
+  await App.addListener("backButton",async({canGoBack})=>{
+   if($("nav")?.classList.contains("open")){menu(false);return}
+   const dialogs=[...document.querySelectorAll("dialog[open]")];
+   if(dialogs.length){
+    const d=dialogs[dialogs.length-1];
+    if(d.id==="nd"&&location.hash.startsWith("#notice=")){history.back();return}
+    if(d.id==="prd"&&PROFILE_DIRTY&&!confirm(LG==="bn"?"সেভ না করা পরিবর্তন বাতিল করবেন?":"Discard unsaved changes?"))return;
+    if(d.id==="post"){
+     const f=$("pf");
+     if((f.elements.title.value.trim()||f.elements.description.value.trim())&&!confirm(LG==="bn"?"অসম্পূর্ণ পোস্টটি বাদ দেবেন?":"Discard this unfinished post?"))return;
+    }
+    d.close();return;
+   }
+   if(location.hash&&history.length>1){history.back();return}
+   if(canGoBack){history.back();return}
+   await App.exitApp();
+  });
+ }catch(e){console.warn("Native back handling unavailable",e)}
+}
+installNativeBack();
 
 
 // ================= comments, reactions, views, today, lightbox =================
