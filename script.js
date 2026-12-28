@@ -263,17 +263,20 @@ async function refreshStudentCount(){
 let DIR_LOAD=0,DIR_ROWS=[];
 function studentDirectoryCard(p,canOpen){
  const photo=p.photoData||p.photoURL||p.photoUrl||"",theme=/^theme-0[1-9]$/.test(p.cardTheme||"")?p.cardTheme:"theme-01";
- const name=esc(p.name||p.nickname||"Student"),phone=p.showPhone&&p.phone?String(p.phone):"",wa=p.showPhone?(p.whatsappPhone||p.phone||""):"";
- const roll=String(p.roll??"").trim(),session=String(p.session??"").trim().replace(/(20\d{2})\s*[-–/]\s*(20\d{2})/,(m,a,b)=>a+"–"+b);
+ const name=esc(p.name||p.nickname||"Student"),nickname=String(p.nickname||"").trim(),phone=p.showPhone&&p.phone?String(p.phone):"",wa=p.showPhone?(p.whatsappPhone||p.phone||""):"";
+ const roll=String(p.roll??"").trim(),session=String(p.session??"").trim().replace(/(20\\d{2})\\s*[-–/]\\s*(20\\d{2})/,(m,a,b)=>a+"–"+b);
  const rawYear=String(p.year||"").trim(),yearMap={"First Year":LG==="bn"?"১ম বর্ষ":"1st Year","Second Year":LG==="bn"?"২য় বর্ষ":"2nd Year","Third Year":LG==="bn"?"৩য় বর্ষ":"3rd Year","Fourth Year":LG==="bn"?"৪র্থ বর্ষ":"4th Year","Masters":LG==="bn"?"মাস্টার্স":"Masters","1st Year":LG==="bn"?"১ম বর্ষ":"1st Year","2nd Year":LG==="bn"?"২য় বর্ষ":"2nd Year","3rd Year":LG==="bn"?"৩য় বর্ষ":"3rd Year","4th Year":LG==="bn"?"৪র্থ বর্ষ":"4th Year","১ম বর্ষ":LG==="bn"?"১ম বর্ষ":"1st Year","২য় বর্ষ":LG==="bn"?"২য় বর্ষ":"2nd Year","৩য় বর্ষ":LG==="bn"?"৩য় বর্ষ":"3rd Year","৪র্থ বর্ষ":LG==="bn"?"৪র্থ বর্ষ":"4th Year"};
- const year=yearMap[rawYear]||rawYear,meta='<div class="student-card-meta"><div class="student-card-meta-top"><span>Soil Science</span><i aria-hidden="true">·</i><span>'+esc(session)+'</span></div><div class="student-card-meta-bottom"><span>'+esc(roll)+'</span><i aria-hidden="true">·</i><span>'+esc(year)+'</span></div></div>';
+ const year=yearMap[rawYear]||rawYear,gender=p.gender==="female"?"female":p.gender==="male"?"male":"",genderSymbol=gender==="female"?"♀":gender==="male"?"♂":"";
+ const meta='<div class="student-card-meta"><div class="student-card-meta-top"><span>Soil Science</span><i aria-hidden="true">·</i><span>'+esc(session)+'</span></div><div class="student-card-meta-bottom"><span>'+esc(roll)+'</span><i aria-hidden="true">·</i><span>'+esc(year)+'</span></div></div>';
  const waDigits=wa.replace(/[^0-9]/g,"").replace(/^0/,"880"),phoneDigits=phone.replace(/[^0-9+]/g,"");
- const photoMarkup=photo?'<button class="student-photo-trigger" type="button" data-student-photo data-photo-src="'+esc(photo)+'" aria-label="View student photo"><img class="student-avatar" src="'+esc(photo)+'" alt="'+name+'" loading="lazy"><span class="student-photo-view">⌕</span></button>':'<div class="student-avatar student-avatar-empty" aria-hidden="true">'+(p.gender==="female"?"👩‍🎓":"👨‍🎓")+'</div>';
- const fb=p.facebookUrl&&/^https?:\/\//i.test(p.facebookUrl)?'<a class="student-contact-btn student-facebook-btn" href="'+esc(p.facebookUrl)+'" target="_blank" rel="noopener noreferrer">f&nbsp; Facebook</a>':"";
+ const genderBadge=genderSymbol?'<span class="student-gender-badge '+gender+'" aria-label="'+gender+'">'+genderSymbol+'</span>':"";
+ const photoMarkup=photo?'<button class="student-photo-trigger student-avatar-wrap" type="button" data-student-photo data-photo-src="'+esc(photo)+'" aria-label="View student photo"><img class="student-avatar" src="'+esc(photo)+'" alt="'+name+'" loading="lazy"><span class="student-photo-view">⌕</span>'+genderBadge+'</button>':'<div class="student-avatar-wrap student-avatar-placeholder '+(gender||"unknown")+'" aria-hidden="true"><span class="avatar-head"></span><span class="avatar-neck"></span><span class="avatar-body"></span>'+genderBadge+'</div>';
+ const fb=p.facebookUrl&&/^https?:\\/\\//i.test(p.facebookUrl)?'<a class="student-contact-btn student-facebook-btn" href="'+esc(p.facebookUrl)+'" target="_blank" rel="noopener noreferrer">f&nbsp; Facebook</a>':"";
  const whatsapp=waDigits?'<a class="student-contact-btn student-whatsapp-btn" href="https://wa.me/'+esc(waDigits)+'" target="_blank" rel="noopener noreferrer">◉&nbsp; WhatsApp</a>':"";
  const phoneLink=phoneDigits?'<a class="student-contact-btn student-phone-btn" href="tel:'+esc(phoneDigits)+'">☎&nbsp; '+esc(phone)+'</a>':"";
  const contacts=fb||whatsapp||phoneLink?'<div class="student-contact-actions">'+fb+whatsapp+phoneLink+'</div>':"";
- return '<article class="card student-card" data-card-theme="'+theme+'" '+(canOpen?'data-u="'+esc(p.id)+'"':'')+'>'+photoMarkup+'<div class="student-card-info"><h3>'+(canOpen?'<button class="au" type="button" data-u="'+esc(p.id)+'">'+name+'</button>':name)+'</h3><div class="student-card-subtitle">Soil Science</div>'+meta+contacts+'</div></article>';
+ const nicknameMarkup=nickname&&nickname.toLowerCase()!==(p.name||"").trim().toLowerCase()?'<div class="student-card-nickname">“'+esc(nickname)+'”</div>':"";
+ return '<article class="card student-card" data-card-theme="'+theme+'" '+(canOpen?'data-u="'+esc(p.id)+'"':'')+'>'+photoMarkup+'<div class="student-card-info"><h3>'+(canOpen?'<button class="au" type="button" data-u="'+esc(p.id)+'">'+name+'</button>':name)+(genderSymbol?'<span class="student-name-gender '+gender+'">'+genderSymbol+'</span>':"")+'</h3>'+nicknameMarkup+meta+contacts+'</div></article>';
 }
 function updateDirectoryLanguage(){
  const bn=LG==="bn",search=$("studentSearch"),yf=$("studentYearFilter");
