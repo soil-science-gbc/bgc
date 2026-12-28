@@ -1465,3 +1465,13 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 /* Notification center controls */
 .notification-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
 .notification-actions .btn{flex:1 1 145px;min-height:40px}
+
+/* Notification multi-select */
+.notification-select-tools{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.notification-select-tools[hidden]{display:none}
+.notification-select-tools>span{display:block;font-weight:700;margin:0 0 8px}
+.notification-select-tools .notification-actions{margin:0}
+.notification-delete-selected{color:#b42318}
+.notification-hint{font-size:.82em;opacity:.7;margin:0 0 8px}
+.notification-item.selected{outline:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
+.notification-select-mark{flex:0 0 22px;width:22px;height:22px;border:2px solid var(--ac);border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--ac);margin-right:4px}
