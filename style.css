@@ -1513,3 +1513,8 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
  #dir .student-card-subtitle{font-size:.82rem}
  #dir .student-contact-btn{min-height:28px;padding:3px 8px;font-size:.72rem}
 }
+
+/* Unlabelled student identifiers: roll · session · year. */
+#dir .student-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:3px 0 2px;font-size:.78rem;font-weight:750;line-height:1.25;color:var(--text,#243247)}
+#dir .student-card-meta span{white-space:nowrap}
+#dir .student-card-meta i{font-style:normal;opacity:.55}
