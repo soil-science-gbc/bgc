@@ -355,7 +355,7 @@ onAuthStateChanged(auth,async u=>{
  me=u;
  if(u){
   setupNativePush(u);
-  if(Notification?.permission==="granted")setupWebPush(u,false);
+  if("Notification" in window&&Notification.permission==="granted")setupWebPush(u,false);
   try{const pref=await getDoc(doc(db,"userSettings",u.uid));if(pref.exists()&&["bn","en"].includes(pref.data().language)){LG=pref.data().language;try{localStorage.setItem("bgc-lang",LG)}catch(e){}applyLang()}else await setDoc(doc(db,"userSettings",u.uid),{language:LG,updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Language preference sync failed",e)}
   // Admin membership is readable for the signed-in account even before email verification.
   try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){adm=false}
