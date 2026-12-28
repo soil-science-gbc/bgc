@@ -537,6 +537,7 @@ let ADMIN_VIEW="posts",ADMIN_VIEW_TOKEN=0;
 const beginAdminView=view=>{ADMIN_VIEW=view;return ++ADMIN_VIEW_TOKEN};
 const isCurrentAdminView=(view,ticket)=>ADMIN_VIEW===view&&ADMIN_VIEW_TOKEN===ticket;
 async function loadAll(){
+ markNotificationsSeen(["post_pending"]);
  const ticket=beginAdminView("posts");
  $("afs").value="all";$("afc").value="All";$("afd").value="";$("afq").value="";
  $("alist").innerHTML='<div class="empty">Loading all notices from Firebase…</div>';
@@ -569,6 +570,7 @@ function rollAuditMarkup(){const nums=SU.map(numericStudentRoll).filter(n=>n!==n
 function downloadStudentCsv(filename,headers,rows){const cell=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const blob=new Blob(["\ufeff"+[headers,...rows].map(r=>r.map(cell).join(',')).join("\r\n")],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 
 $("astu").onclick=async()=>{
+ markNotificationsSeen(["student_registered"]);
  const ticket=beginAdminView("students");
  try{
   const [users,profiles]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles"))]);
@@ -1083,6 +1085,12 @@ function notificationMessage(n){
  const messages={like:bn?actor+" তোমার পোস্টে Like দিয়েছে":actor+" liked your post",comment:bn?actor+" তোমার পোস্টে Comment করেছে":actor+" commented on your post",save:bn?actor+" তোমার পোস্ট Save করেছে":actor+" saved your post",notice_published:bn?"নতুন নোটিশ প্রকাশিত হয়েছে":"A new notice has been published",post_approved:bn?"তোমার পোস্ট অনুমোদিত হয়েছে":"Your post was approved",post_rejected:bn?"তোমার পোস্ট Reject করা হয়েছে":"Your post was rejected",account_approved:bn?"তোমার অ্যাকাউন্ট অনুমোদিত হয়েছে":"Your account was approved",account_rejected:bn?"তোমার অ্যাকাউন্ট অনুমোদিত হয়নি":"Your account was not approved",student_registered:bn?actor+" নতুন Student Registration করেছে":actor+" submitted a new student registration",post_pending:bn?actor+" একটি Post Approval-এর জন্য পাঠিয়েছে":actor+" submitted a post for approval"};
  return messages[n.type]||String(n.text||(bn?"নতুন আপডেট":"New update"));
 }
+async function markNotificationsSeen(types){
+ const unread=notificationRows.filter(n=>!n.read&&(!types||types.includes(n.type)));
+ if(!unread.length)return;
+ await Promise.all(unread.map(n=>updateDoc(doc(db,"notifications",n.id),{read:true}).catch(e=>console.warn("Could not mark notification read",e))));
+ const ids=new Set(unread.map(n=>n.id));notificationRows=notificationRows.map(n=>ids.has(n.id)?Object.assign({},n,{read:true}):n);drawNotifications();
+}
 function resetNotificationSelection(){notificationSelectMode=false;selectedNotificationIds.clear();drawNotifications()}
 function drawNotifications(){
  const box=$("notificationsList"),badge=$("notificationBadge"),toggle=$("notificationMasterToggle"),readAll=$("notificationsReadAll"),tools=$("notificationSelectTools"),count=$("notificationSelectedCount"),selectAll=$("notificationSelectAll"),del=$("notificationDeleteSelected"),cancel=$("notificationCancelSelect");if(!box||!badge)return;
@@ -1118,7 +1126,7 @@ function watchNotifications(){
  if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me)return;
  notificationUnsub=onSnapshot(query(collection(db,"notifications"),where("recipientUid","==",me.uid)),snap=>{notificationRows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0)).slice(0,60);drawNotifications();if(adm&&ADMIN_VIEW==="posts")drawAdmin();else if(adm&&ADMIN_VIEW==="students")$("astu").click()},e=>console.warn("Notification listener",e));
 }
-$("notificationsOpen").onclick=()=>{if(!me){toast("Log in to view notifications.");return}$("notificationsDialog").showModal();drawNotifications()};
+$("notificationsOpen").onclick=()=>{if(!me){toast("Log in to view notifications.");return}$("notificationsDialog").showModal();drawNotifications();markNotificationsSeen()};
 $("notificationsList").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-notification-id]");if(!b)return;clearTimeout(notificationHoldTimer);notificationHoldTimer=setTimeout(()=>{notificationSelectMode=true;selectedNotificationIds.add(b.dataset.notificationId);suppressNotificationClickUntil=Date.now()+700;drawNotifications()},520)});
 $("notificationsList").addEventListener("pointerup",()=>clearTimeout(notificationHoldTimer));
 $("notificationsList").addEventListener("pointerleave",()=>clearTimeout(notificationHoldTimer));
