@@ -436,38 +436,61 @@ async function warmOfflineData(){
  }
  await Promise.allSettled(tasks);
 }
-onAuthStateChanged(auth,async u=>{
- prof=null;adm=false;
- if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
+onAuthStateChanged(auth,u=>{
  const previousUser=me;
- if(previousUser&&(!u||previousUser.uid!==u.uid)){try{const token=localStorage.getItem("gbc-native-push-token");if(token){const ref=doc(db,"pushTokens",previousUser.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true})}await disableWebPush(previousUser)}catch(e){console.warn("Previous account push token cleanup failed",e)}}
- me=u;
- if(u){
-  try{
-   const pref=await getDoc(doc(db,"userSettings",u.uid)),data=pref.exists()?pref.data():{};
-   const localLanguage=localStorage.getItem("bgc-lang")||"en";LG=["bn","en"].includes(data.language)?data.language:(["bn","en"].includes(localLanguage)?localLanguage:"en");
-   const enabled=typeof data.notificationsEnabled==="boolean"?data.notificationsEnabled:(localStorage.getItem("gbc-notifications-enabled")!=="0"&&localStorage.getItem("gbc-inapp-notifications")!=="0");
-   try{localStorage.setItem("bgc-lang",LG);localStorage.setItem("gbc-notifications-enabled",enabled?"1":"0");localStorage.setItem("gbc-inapp-notifications",enabled?"1":"0")}catch(e){}
-   await setDoc(doc(db,"userSettings",u.uid),{language:LG,notificationsEnabled:enabled,updatedAt:serverTimestamp()},{merge:true});
-   applyLang();
-  }catch(e){console.warn("User preference sync failed",e)}
-  if("Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("gbc-web-push-enabled")==="1"&&notificationsEnabled())setupWebPush(u,false);
-  try{adm=(await getDoc(doc(db,"admins",u.uid))).exists();cacheSet("admin-role-"+u.uid,adm)}catch(e){adm=cacheGet("admin-role-"+u.uid)===true}
-  if(u.emailVerified){
-   try{const p=await getDoc(doc(db,"publicProfiles",u.uid));prof=p.exists()?p.data():null;if(prof)cacheSet("user-profile-"+u.uid,prof)}catch(e){prof=cacheGet("user-profile-"+u.uid)||null}
-  }
+ if(previousUser&&(!u||previousUser.uid!==u.uid)){
+  // Account transition is handled locally first; network cleanup is best-effort only.
+  clearPrivateOfflineCache(previousUser.uid);
+  const old=previousUser;
+  Promise.resolve().then(async()=>{
+   try{const token=localStorage.getItem("gbc-native-push-token");if(token){const ref=doc(db,"pushTokens",old.uid),snap=await offlineRequest(getDoc(ref),2500),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true})}}catch(e){}
+   try{await disableWebPush(old)}catch(e){}
+  });
  }
- setTimeout(()=>setupNativePush(u),650);
+ me=u;
+ if(!u){
+  prof=null;adm=false;AUTH_READY=true;
+  B.className=(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+  route();watchNotifications();return;
+ }
+ // Restore known identity and role immediately from this account's own cache.
+ adm=cacheGet("admin-role-"+u.uid)===true;
+ prof=u.emailVerified?(cacheGet("user-profile-"+u.uid)||null):null;
+ try{LG=localStorage.getItem("bgc-lang")==="bn"?"bn":"en"}catch(e){LG="en"}
+ applyLang();
  AUTH_READY=true;
- watchNotifications();
- B.className=(u?"a-in ":"")+(u&&u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls")+(navigator.onLine?"":" offline");
- route();
- if(prof&& !["male","female"].includes(prof.gender)){const profileBtn=document.querySelector('[data-open="prd"]');if(profileBtn)profileBtn.click();}
- $("adminPhotoTools").hidden=!adm;
- refreshAdminPendingBadge();
+ B.className="a-in "+(u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+ route();watchNotifications();$("adminPhotoTools").hidden=!adm;refreshAdminPendingBadge();
  loadPolls();loadAnn();loadToday();refreshStudentCount();
- if(me&&me.emailVerified&&prof)setTimeout(()=>warmOfflineData(),1200);
+ // Refresh server state in the background. A timeout/offline error never clears local identity.
+ (async()=>{
+  try{
+   const pref=await offlineRequest(getDoc(doc(db,"userSettings",u.uid)));
+   if(pref.exists()){
+    const data=pref.data();if(["bn","en"].includes(data.language)){LG=data.language;try{localStorage.setItem("bgc-lang",LG)}catch(e){}applyLang()}
+    if(typeof data.notificationsEnabled==="boolean"){try{localStorage.setItem("gbc-notifications-enabled",data.notificationsEnabled?"1":"0");localStorage.setItem("gbc-inapp-notifications",data.notificationsEnabled?"1":"0")}catch(e){}}
+   }
+  }catch(e){if(!isNetworkFailure(e))console.warn("User preference refresh failed",e)}
+  try{
+   const adminDoc=await offlineRequest(getDoc(doc(db,"admins",u.uid)));
+   adm=adminDoc.exists();cacheSet("admin-role-"+u.uid,adm);
+  }catch(e){if(!isNetworkFailure(e))console.warn("Admin role refresh failed",e)}
+  if(u.emailVerified){
+   try{
+    const p=await offlineRequest(getDoc(doc(db,"publicProfiles",u.uid)));
+    if(p.exists()){prof=p.data();cacheSet("user-profile-"+u.uid,prof)}
+    else if(!prof){prof=null}
+   }catch(e){if(!isNetworkFailure(e))console.warn("Profile refresh failed",e)}
+  }
+  if(auth.currentUser?.uid!==u.uid)return;
+  B.className="a-in "+(u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+  route();$("adminPhotoTools").hidden=!adm;refreshAdminPendingBadge();
+  if(prof&& !["male","female"].includes(prof.gender)){const profileBtn=document.querySelector('[data-open="prd"]');if(profileBtn)profileBtn.click();}
+  if(me&&me.emailVerified&&prof)warmOfflineData();
+ })();
+ setTimeout(()=>setupNativePush(u),650);
 });
+
 
 // Optional nickname controls
 function setNicknameField(which,show){const field=$(which==="reg"?"regNicknameField":"profileNicknameField"),btn=document.querySelector('[data-nickname-toggle="'+which+'"]');if(!field||!btn)return;field.hidden=!show;btn.setAttribute("aria-expanded",show?"true":"false");btn.textContent=show?"− Hide nickname":"＋ Add nickname (optional)"}
