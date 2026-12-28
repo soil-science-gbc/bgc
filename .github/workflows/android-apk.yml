@@ -260,8 +260,8 @@ jobs:
           web_splash = Path("www/splash.png")
           if not web_splash.is_file() or web_splash.stat().st_size == 0:
               raise SystemExit("www/splash.png is missing or empty")
-          if web_splash.read_bytes() != Path("assets/soil-icon.png").read_bytes():
-              raise SystemExit("www/splash.png does not match repository splash.png")
+          if web_splash.read_bytes() != Path("assets/splash-screen-icon.png").read_bytes():
+              raise SystemExit("www/splash.png does not match the inset full-artwork splash icon")
           if target.read_bytes() != source.read_bytes():
               raise SystemExit("Android drawable-nodpi/splash.png copy verification failed")
           print("Native launch splash validation passed; Android uses the Soil Science launcher icon and department branding without a WebView splash page.")
