@@ -125,13 +125,15 @@ jobs:
           mark.thumbnail((860, 860), Image.Resampling.LANCZOS)
           legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           legacy.convert("RGB").save("assets/icon.png", optimize=True)
-          # Keep the original 512x512 icon canvas exactly as supplied.
-          # Its transparent background stays transparent; do not crop or zoom the crest.
-          splash_icon = Image.open("icon-512.png").convert("RGBA")
-          if splash_icon.size != (512, 512):
-              raise SystemExit(f"Expected original 512x512 app icon, got {splash_icon.size}")
-          if splash_icon.getchannel("A").getbbox() is None:
+          # Preserve the complete 512x512 canvas and crest; do not crop or zoom.
+          # Reuse the cleaned transparent crest, then fill its canvas with the exact
+          # Android splash background so no separate square is visible.
+          if source.size != (512, 512):
+              raise SystemExit(f"Expected original 512x512 icon canvas, got {source.size}")
+          if source.getchannel("A").getbbox() is None:
               raise SystemExit("icon-512.png has no visible logo")
+          splash_icon = Image.new("RGBA", (512, 512), "#294b70")
+          splash_icon.alpha_composite(source)
           splash_icon.save("assets/splash-screen-icon.png", optimize=True)
           splash_icon.save("assets/splash.png", optimize=True)
                     # Native Android 12 branding image: department + notice-board identity.
@@ -145,7 +147,7 @@ jobs:
           draw.text((600, 82), "SOIL SCIENCE DEPARTMENT  |  STUDENT NOTICE BOARD", font=title_font, fill="#fff2c8", anchor="mm", stroke_width=1, stroke_fill="#173d32")
           draw.text((600, 170), "GOVERNMENT BARISHAL COLLEGE, BARISHAL", font=subtitle_font, fill="#ffffff", anchor="mm")
           branding.save("assets/splash-branding.png", optimize=True)
-          print("Prepared tightly cropped native splash icon and department branding:", splash_icon.size, branding.size)
+          print("Prepared full-canvas 512x512 splash icon with matched #294b70 background and department branding:", splash_icon.size, branding.size)
           PY
       - name: Generate Android project and native assets
         run: |
@@ -238,7 +240,7 @@ jobs:
           target = res / "drawable-nodpi" / "splash.png"
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_bytes(source.read_bytes())
-          # Use a tightly cropped transparent crest plus native system branding text.
+          # Use the full-canvas crest plus native system branding text.
           splash_icon = Path("assets/splash-screen-icon.png")
           branding_image = Path("assets/splash-branding.png")
           if not splash_icon.is_file() or not branding_image.is_file():
