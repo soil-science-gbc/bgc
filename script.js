@@ -496,21 +496,16 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
 
 // admin panel
 async function refreshAdminPendingBadge(){
- const btn=$("admbtn");if(!btn)return;
- if(!adm||!me){btn.classList.remove("has-pending");btn.removeAttribute("data-pending-count");btn.removeAttribute("title");return}
+ const btn=$("admbtn"),menuBadge=$("menuNotificationBadge"),adminBadge=$("adminPendingBadge"),postBadge=$("adminPostsBadge"),studentBadge=$("adminStudentsBadge");
+ if(!adm||!me){[btn,menuBadge,adminBadge,postBadge,studentBadge].forEach(x=>{if(x){x.hidden=true;x.classList.remove("has-pending");x.removeAttribute("data-pending-count")}});return}
  try{
-  const [users,profiles,pendingPosts]=await Promise.all([
-   getDocs(collection(db,"users")),
-   getDocs(collection(db,"publicProfiles")),
-   getDocs(query(collection(db,"notices"),where("status","==","pending")))
-  ]);
+  const [users,profiles,pendingPosts]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles")),getDocs(query(collection(db,"notices"),where("status","==","pending")))]);
   const approved=new Set(profiles.docs.map(d=>d.id));
   const waitingStudents=users.docs.filter(d=>!approved.has(d.id)).length;
   const waitingPosts=pendingPosts.docs.filter(d=>{const p=d.data();return !(typeof p.publishAt==="number"&&p.publishAt>Date.now())}).length;
   const total=waitingStudents+waitingPosts;
-  btn.classList.toggle("has-pending",total>0);
-  if(total){btn.dataset.pendingCount=String(total);btn.title="Pending approvals: "+waitingStudents+" students, "+waitingPosts+" notices/assignments"}
-  else{btn.removeAttribute("data-pending-count");btn.title="No pending approvals"}
+  if(btn){btn.classList.toggle("has-pending",total>0);if(total){btn.dataset.pendingCount=String(total);btn.title="Pending approvals: "+waitingStudents+" students, "+waitingPosts+" posts"}else{btn.removeAttribute("data-pending-count");btn.title="No pending approvals"}}
+  [[menuBadge,total],[adminBadge,total],[postBadge,waitingPosts],[studentBadge,waitingStudents]].forEach(([el,n])=>{if(el){el.hidden=!n;el.textContent=n>9?"9+":String(n)}});
  }catch(e){console.warn("Could not refresh admin approval indicator",e)}
 }
 async function logAdminActivity(action,detail){
@@ -694,7 +689,7 @@ $("acsv").onclick=async()=>{try{const [s,p]=await Promise.all([getDocs(collectio
 // ui
 $("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;[].forEach.call($("chips").children,c=>c.classList.toggle("on",c==b));render()};
 let qT=0;$("q").oninput=()=>{clearTimeout(qT);qT=setTimeout(render,180)};$("sub").onchange=render;
-function menu(o){const n=$("nav");n.classList.toggle("open",o);$("mbk").classList.toggle("on",o);$("bg").classList.toggle("open",o);$("bg").innerHTML=o?ico("x"):ico("menu");
+function menu(o){const n=$("nav");n.classList.toggle("open",o);$("mbk").classList.toggle("on",o);$("bg").classList.toggle("open",o);$("bg").innerHTML=(o?ico("x"):ico("menu"))+'<span id="menuNotificationBadge" class="nav-badge" hidden></span>';if(adm)refreshAdminPendingBadge();else if(typeof drawNotifications==="function")drawNotifications();
  if(o)[].forEach.call(n.children,(c,i)=>c.style.setProperty("--i",i))}
 $("bg").onclick=()=>menu(!$("nav").classList.contains("open"));
 $("mbk").onclick=()=>menu(false);
