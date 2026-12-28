@@ -26,7 +26,7 @@
 <header><div class="w bar">
 
 <div class="lg"><button id="lgEN">EN</button><button id="lgBN">বাং</button></div>
-<button class="btn burger" id="bg" aria-label="Menu" data-ic="menu"></button>
+<button class="btn burger" id="bg" aria-label="Menu" data-ic="menu"><span id="menuNotificationBadge" class="nav-badge" hidden></span></button>
 <nav id="nav"><button class="btn" id="settingsOpen" type="button" data-ic="settings"><span id="settingsTabLabel">Settings</span></button>
 <a class="btn" id="apkDownloadMenu" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/GBC-Soil-Science.apk" data-ic="download" target="_blank" rel="noopener">Download Android App</a>
 <a href="#/students" data-t="nStu" data-ic="users">Students</a>
@@ -34,7 +34,7 @@
 <a class="btn" href="https://m.me/j/AbYNxrHn5dzL3oXn/?send_source=gc%3Acopy_invite_link_t" target="_blank" rel="noopener" data-t="nGrp" data-ic="chat">Notice Group</a>
 <button class="btn out" data-open="login" data-t="nLog" data-ic="key">Log in</button><button class="btn pri out" data-open="reg" data-t="nReg" data-ic="sparkle">Register</button>
 <button class="btn pri apr" data-open="post" data-t="nNew" data-ic="plus">New post</button><button class="btn apr" data-open="prd" data-t="nPrf" data-ic="user">My profile</button><button class="btn apr" data-open="mine" data-t="nMine" data-ic="pencil">My posts</button><button class="btn apr" id="notificationsOpen" type="button" data-ic="bell">Notifications <span id="notificationBadge" class="nav-badge" hidden></span></button>
-<button class="btn adm" id="admbtn" data-t="nAdmP" data-ic="shield">Admin panel</button><button class="btn in" id="logout" data-t="nOut" data-ic="logout">Log out</button>
+<button class="btn adm" id="admbtn" data-t="nAdmP" data-ic="shield">Admin panel <span id="adminPendingBadge" class="nav-badge" hidden></span></button><button class="btn in" id="logout" data-t="nOut" data-ic="logout">Log out</button>
 </nav></div></header>
 
 <div class="hero" id="top"><div class="w">
@@ -170,7 +170,7 @@
 
 <dialog id="ap"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>Admin panel</h2>
-<div class="acts"><button class="btn pri" id="aposts">Posts</button><button class="btn" id="astu">Students</button><button class="btn" id="apolls">Polls</button><button class="btn" id="arou">Routine</button><button class="btn" id="aexam">Exam Routine</button><button class="btn" id="aoff">College Off Time</button><button class="btn" id="aann">Announcement</button><button class="btn" id="aactivity">Activity History</button><button class="btn" id="acsv">⬇ Students CSV</button></div>
+<div class="acts"><button class="btn pri" id="aposts">Posts <span id="adminPostsBadge" class="tab-count-badge" hidden></span></button><button class="btn" id="astu">Students <span id="adminStudentsBadge" class="tab-count-badge" hidden></span></button><button class="btn" id="apolls">Polls</button><button class="btn" id="arou">Routine</button><button class="btn" id="aexam">Exam Routine</button><button class="btn" id="aoff">College Off Time</button><button class="btn" id="aann">Announcement</button><button class="btn" id="aactivity">Activity History</button><button class="btn" id="acsv">⬇ Students CSV</button></div>
 <div class="af"><select id="afs"><option value="all" selected>All</option><option value="pending">Pending</option><option value="published">Published</option><option value="rejected">Rejected</option><option value="all">All</option></select>
 <select id="afc"><option>All</option><option>Notice</option><option>Assignment</option><option>Exam</option></select>
 <input id="afd" type="date" aria-label="Date"><input id="afq" type="search" placeholder="Search…"></div>
@@ -183,7 +183,7 @@
 <h2 id="settingsTitle">Settings</h2>
 <div class="settings-group"><b id="themeLabel">Appearance</b><p id="themeHint">Choose light, dark or follow your device.</p>
 <div class="settings-options" id="themeOptions"><button type="button" data-theme-choice="light">☀️ <span id="lightText">Light</span></button><button type="button" data-theme-choice="dark">🌙 <span id="darkText">Dark</span></button><button type="button" data-theme-choice="system">⚙️ <span id="systemText">System</span></button></div></div>
-<div class="settings-group"><b id="noticeAlertLabel">Notice alerts</b><p id="noticeAlertHint">Get an alert when a new notice is published while this website is open.</p><button class="btn pri" type="button" id="noticeAlertToggle">Enable notice alerts</button><small id="noticeAlertStatus" class="settings-foot">Alerts work while the website is open on this device.</small></div>
+<div class="settings-group"><b id="pushNotificationLabel">Push notifications</b><p>Turn all app notifications on or off. Your choice syncs across devices.</p><button class="btn pri" type="button" id="pushNotificationToggle">Turn off</button></div><div class="settings-group"><b id="noticeAlertLabel">Notice alerts</b><p id="noticeAlertHint">Get an alert when a new notice is published while this website is open.</p><button class="btn pri" type="button" id="noticeAlertToggle">Enable notice alerts</button><small id="noticeAlertStatus" class="settings-foot">Alerts work while the website is open on this device.</small></div>
 <div class="settings-group"><a class="btn pri" id="apkDownload" data-ic="download" href="https://github.com/soil-science-gbc/bgc/releases/latest/download/GBC-Soil-Science.apk" target="_blank" rel="noopener" style="display:flex;justify-content:center;text-decoration:none"><span id="apkText">Download Android App</span></a></div>
 <div class="settings-group"><b id="languageLabel">Language</b><div class="settings-options"><button type="button" id="settingsEN">English</button><button type="button" id="settingsBN">বাংলা</button></div></div>
 <div class="settings-group"><b id="textSizeLabel">Text size</b><div class="settings-options"><button type="button" id="settingsSmaller">A−</button><button type="button" id="settingsLarger">A+</button></div></div>
