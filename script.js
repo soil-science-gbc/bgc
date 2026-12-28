@@ -464,7 +464,7 @@ $("rf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=f.querySelector
  try{let account=googleRegUser;if(!account)account=(await createUserWithEmailAndPassword(auth,g("e"),f.elements.p.value)).user;
   const b=writeBatch(db);
   b.set(doc(db,"users",account.uid),Object.assign({},v,{phone:ph,whatsappPhone:wa||"",whatsappSame:waSame},{email:account.email,createdAt:serverTimestamp()}));
-  await b.commit();if(!googleRegUser)await sendEmailVerification(account);
+  await b.commit();await notifyAdmins("student_registered",{text:"New student registration is waiting for review.",targetType:"student",targetId:account.uid});if(!googleRegUser)await sendEmailVerification(account);
   googleRegUser=null;f.reset();setGoogleRegMode(null);m.textContent="";$("reg").close();toast("Registration submitted. Your account will appear after admin approval.")}
  catch(x){m.textContent=err(x),shake(m)}};
 async function startGoogleAuth(from){const form=from==="reg"?$("rf"):$("lf"),m=form.querySelector(".msg");m.textContent="Connecting to Google…";try{let user;if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform()){const nativeAuth=await import("./native-auth.js");const nativeResult=await nativeAuth.signInWithGoogle();const idToken=nativeResult&&nativeResult.credential&&nativeResult.credential.idToken;if(!idToken)throw Error("Google did not return an ID token. Check Firebase Android SHA-1 setup.");const credential=GoogleAuthProvider.credential(idToken);user=(await signInWithCredential(auth,credential)).user}else{const provider=new GoogleAuthProvider();user=(await signInWithPopup(auth,provider)).user}const existing=await getDoc(doc(db,"users",user.uid));if(existing.exists()){$("login").close();$("reg").close();m.textContent="";return}setGoogleRegMode(user);$("rf").querySelector(".msg").textContent="Complete your student details to submit registration.";if(from==="login"){$("login").close();$("reg").showModal()}m.textContent=""}catch(x){if(x&&x.code==="SIGN_IN_CANCELED"){m.textContent="Google sign-in cancelled."}else{m.textContent=err(x);shake(m)}}}$("googleLogin").onclick=()=>startGoogleAuth("login");$("googleRegister").onclick=()=>startGoogleAuth("reg");
@@ -492,7 +492,7 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
  if(d.category=="Resource"&&!d.attachmentUrl){m.textContent="Add the Drive link for the material.";shake(m);return}
  if(d.attachmentUrl&&!okUrl(d.attachmentUrl)){m.textContent="Attachment link must start with http:// or https://";return}
  m.textContent="Submitting…";
- try{await addDoc(collection(db,"notices"),d);pf.reset();sync();m.textContent="";$("post").close();toast("Submitted! It will appear after admin approval.");burst()}catch(x){m.textContent=err(x),shake(m)}};
+ try{const created=await addDoc(collection(db,"notices"),d);await notifyAdmins("post_pending",{noticeId:created.id,noticeTitle:d.title,text:"A new post is waiting for approval.",targetType:"post",targetId:created.id});pf.reset();sync();m.textContent="";$("post").close();toast("Submitted! It will appear after admin approval.");burst()}catch(x){m.textContent=err(x),shake(m)}};
 
 // admin panel
 async function refreshAdminPendingBadge(){
@@ -551,7 +551,7 @@ async function loadAll(){
    if(!isCurrentAdminView("posts",ticket))return;
    snap=await getDocs(collection(db,"notices"));
    if(!isCurrentAdminView("posts",ticket))return;
-   if(dueScheduled.length)loadPub();
+   if(dueScheduled.length){for(const p of dueScheduled){await notifyStudent(p.authorUid,"post_approved",{noticeId:p.id,noticeTitle:p.title,text:"Your scheduled post has been published.",targetType:"post",targetId:p.id});await notifyPublishedNotice(p)}loadPub()}
   }
   ALL=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
   drawAdmin();
@@ -589,7 +589,7 @@ if(a==="roll-check"||a==="roll-export-all"||a==="roll-export-missing"){
  else downloadStudentCsv("students-by-roll.csv",["Name","Roll","Year","Session","Email","Status"],SU.filter(u=>numericStudentRoll(u)!==null).sort((x,y)=>numericStudentRoll(x)-numericStudentRoll(y)).map(u=>[u.name,u.roll,u.year,u.session,u.email,APPROVED_STUDENTS.has(u.id)?"Approved":"Waiting"]));
  return
 }
-if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.id));if(!pending.length){toast("No students are waiting.");return}if(!confirm("Approve all "+pending.length+" waiting students?"))return;try{const batch=writeBatch(db);pending.forEach(u=>batch.set(doc(db,"publicProfiles",u.id),{name:u.name,nickname:u.nickname||"",gender:u.gender,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")}));await batch.commit();await logAdminActivity("Students approved",pending.length+" accounts approved together");toast(pending.length+" students approved.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
+if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.id));if(!pending.length){toast("No students are waiting.");return}if(!confirm("Approve all "+pending.length+" waiting students?"))return;try{const batch=writeBatch(db);pending.forEach(u=>batch.set(doc(db,"publicProfiles",u.id),{name:u.name,nickname:u.nickname||"",gender:u.gender,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")}));await batch.commit();await Promise.all(pending.map(u=>notifyStudent(u.id,"account_approved",{text:"Your student account has been approved.",targetType:"student",targetId:u.id})));await logAdminActivity("Students approved",pending.length+" accounts approved together");toast(pending.length+" students approved.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
  if(a=="radd"){const v=k=>$(k).value.trim(),r={day:$("rd").value,time:v("rt"),subject:v("rs"),teacher:v("rth"),room:v("rr")};
   if(!r.time||!r.subject){toast("Add the time and the subject.");return}RR.push(r);RD=r.day;drawRou();await saveRou("Class added and saved.");return}
  if(a=="redit"){const i=+b.dataset.i,r=RR[i];if(!r)return;const day=prompt("Day (Saturday to Friday)",r.day||"Saturday");if(day===null)return;const time=prompt("Class time",r.time||"");if(time===null)return;const subject=prompt("Subject",r.subject||"");if(subject===null)return;const teacher=prompt("Teacher",r.teacher||"");if(teacher===null)return;const room=prompt("Room",r.room||"");if(room===null)return;if(!["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"].includes(day)||!time.trim()||!subject.trim()){toast("Enter a valid day, time and subject.");return}RR[i]={...r,day,time:time.trim(),subject:subject.trim(),teacher:teacher.trim(),room:room.trim()};drawRou();await saveRou("Class updated.");return}
@@ -614,20 +614,21 @@ if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.
  if(a=="pdel"){if(!confirm("Delete this poll and all its votes?"))return;
   try{const v=await getDocs(collection(db,"polls",id,"votes"));await Promise.all(v.docs.map(x=>deleteDoc(x.ref)));await deleteDoc(doc(db,"polls",id));await logAdminActivity("Poll deleted",id);adminPolls();loadPolls()}catch(x){toast(err(x))}return}
  if(a=="approve-student"||a=="unapprove"){const u=SU.find(x=>x.id==id);if(!u)return;
-  try{const gender=u.gender||prompt("Enter gender for this account: male or female");if(a=="approve-student"&&!["male","female"].includes(gender)){toast("Choose male or female before approval.");return}if(a=="approve-student")await setDoc(doc(db,"publicProfiles",id),{name:u.name,nickname:u.nickname||"",gender,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")});
+  try{const gender=u.gender||prompt("Enter gender for this account: male or female");if(a=="approve-student"&&!["male","female"].includes(gender)){toast("Choose male or female before approval.");return}if(a=="approve-student"){await setDoc(doc(db,"publicProfiles",id),{name:u.name,nickname:u.nickname||"",gender,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")});await notifyStudent(id,"account_approved",{text:"Your student account has been approved.",targetType:"student",targetId:id})}
   else{if(!confirm("Remove this student from the public list?"))return;await deleteDoc(doc(db,"publicProfiles",id))}
   await logAdminActivity(a=="approve-student"?"Student approved":"Student approval removed",u.name+" · "+u.roll);toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
- if(a=="deluser"){if(!confirm("Delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await deleteDoc(doc(db,"users",id));toast("Record deleted.");refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
+ if(a=="deluser"){if(!confirm("Reject and delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await notifyStudent(id,"account_rejected",{text:"Your student registration was not approved.",targetType:"student",targetId:id});await deleteDoc(doc(db,"users",id));toast("Record deleted.");refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
  if(!p)return;
  try{
   if(a=="approve"||a=="reject"){
-   if(a=="reject"){await updateDoc(doc(db,"notices",id),{status:"rejected"});await logAdminActivity("Notice rejected",p?p.title:id);}
+   if(a=="reject"){await updateDoc(doc(db,"notices",id),{status:"rejected"});await notifyStudent(p.authorUid,"post_rejected",{noticeId:id,noticeTitle:p.title,text:"Your post was rejected.",targetType:"post",targetId:id});await logAdminActivity("Notice rejected",p?p.title:id);}
    else{
     const scheduleInput=($("alist").querySelector('[data-pa="'+id+'"]')||{}).value||"";
     const publishAt=scheduleInput?Date.parse(scheduleInput):Date.now();
     if(scheduleInput&&!Number.isFinite(publishAt)){toast("Choose a valid publication date and time.");return}
     const scheduled=publishAt>Date.now();
     await updateDoc(doc(db,"notices",id),{status:scheduled?"pending":"published",publishAt});
+    if(!scheduled){await notifyStudent(p.authorUid,"post_approved",{noticeId:id,noticeTitle:p.title,text:"Your post has been approved and published.",targetType:"post",targetId:id});await notifyPublishedNotice({...p,id})}
     await logAdminActivity(scheduled?"Notice scheduled":"Notice published",p.title);
     if(!scheduled)okTick();
    }
@@ -711,7 +712,7 @@ document.addEventListener("click",e=>{
  const imb=e.target.closest(".pimg.big");if(imb){e.preventDefault();lightbox(imb.src);return}
  const dl=e.target.closest("[data-del]");if(dl){const id=dl.dataset.del;if(!confirm("Delete this post? This cannot be undone."))return;
   deleteDoc(doc(db,"notices",id)).then(()=>{$("nd").close();toast("Post deleted.");loadPub()}).catch(x=>toast(err(x)));return}
- const sv=e.target.closest("[data-save]");if(sv){const k=sv.dataset.save,i=SAV.indexOf(k);if(i>-1)SAV.splice(i,1);else SAV.push(k);try{localStorage.setItem("bgc-saved",JSON.stringify(SAV))}catch(x){}render();sv.innerHTML=saveBtn(SAV.indexOf(k)>-1);return}
+ const sv=e.target.closest("[data-save]");if(sv){const k=sv.dataset.save,i=SAV.indexOf(k),p=PUB.find(x=>x.id===k);if(i>-1){SAV.splice(i,1);if(me)deleteDoc(doc(db,"notices",k,"saves",me.uid)).catch(x=>console.warn("Save sync failed",x))}else{SAV.push(k);if(me&&prof)setDoc(doc(db,"notices",k,"saves",me.uid),{at:serverTimestamp()}).then(()=>writeNoticeNotification(p,"save",{})).catch(x=>console.warn("Save sync failed",x))}try{localStorage.setItem("bgc-saved",JSON.stringify(SAV))}catch(x){}render();sv.innerHTML=saveBtn(SAV.indexOf(k)>-1);return}
  const sh=e.target.closest("[data-share]");if(sh){const p=PUB.find(x=>x.id==sh.dataset.share);if(p)share(p);return}
  const vt=e.target.closest("[data-vote]");if(vt){vote(vt.dataset.id,+vt.dataset.vote);return}
  const u=e.target.closest("[data-u]");if(u){openProfile(u.dataset.u);return}
