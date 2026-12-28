@@ -166,7 +166,7 @@ setTheme(["light","dark","system"].includes(st)?st:"system");
 
 // state
 let HASPOLL=false,PG="",FS=1,DIP=null,LAST=0,DONE=new Set(),RX={},MYRX="",CM=[],REPLY=null,CURN=null,SEEN=[];try{DONE=new Set(JSON.parse(localStorage.getItem("bgc-done")||"[]"));SEEN=JSON.parse(localStorage.getItem("bgc-seen")||"[]")}catch(e){}try{FS=+localStorage.getItem("bgc-fs")||1;LAST=+localStorage.getItem("bgc-last")||0}catch(e){}
-let LG="bn";try{LG=localStorage.getItem("bgc-lang")||"bn"}catch(e){}
+let LG="en";try{LG=localStorage.getItem("bgc-lang")||"en"}catch(e){}
 let AUTH_READY=false,PUB_ERROR="";let me=null,prof=null,adm=false,PUB=[],ALL=[],cat="All";
 let RR=[],RY="1st Year",RD="Saturday";
 
