@@ -178,7 +178,7 @@ jobs:
                   }"""
               if "setVerticalScrollBarEnabled(false)" not in s:
                   if marker in s:
-                      s = s.replace(marker, marker + "\\n" + code, 1)
+                      s = s.replace(marker, marker + "\n" + code, 1)
                   else:
                       method = """    @Override
               public void onCreate(android.os.Bundle savedInstanceState) {
@@ -199,7 +199,7 @@ jobs:
                   }"""
               if "isVerticalScrollBarEnabled = false" not in s:
                   if marker in s:
-                      s = s.replace(marker, marker + "\\n" + code, 1)
+                      s = s.replace(marker, marker + "\n" + code, 1)
                   else:
                       method = """    override fun onCreate(savedInstanceState: android.os.Bundle?) {
                   super.onCreate(savedInstanceState)
