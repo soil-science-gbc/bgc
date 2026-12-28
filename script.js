@@ -298,7 +298,32 @@ async function openProfile(uid){
  const fbButton=a.facebookUrl?'<a class="btn facebook-profile-link" href="'+esc(a.facebookUrl)+'" target="_blank" rel="noopener noreferrer"><i data-ic="fb"></i> Facebook Profile</a>':""; $("pbody").innerHTML=(a.photoData?'<img class="profile-large-avatar" src="'+esc(a.photoData)+'" alt="">':"")+"<h2>"+esc(a.name)+'</h2>'+fbButton+'<div class="meta">Roll '+esc(a.roll)+" · Soil Science · "+esc(a.year)+" · Session "+esc(a.session)+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(L.length?L.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+"</span> "+esc(x.title)+" · "+esc(fd(x))+"</div>").join(""):'<p class="meta">No published posts yet.</p>');
  $("prof").showModal()}catch(e){toast(err(e))}}
 
-// auth state
+// Native Android push registration (FCM via Capacitor).
+let nativePushPlugin=null,nativePushListeners=[];
+async function setupNativePush(u){
+ if(!u||!window.Capacitor?.isNativePlatform?.())return;
+ try{
+  if(!nativePushPlugin){const mod=await import("@capacitor/push-notifications");nativePushPlugin=mod.PushNotifications}
+  const Push=nativePushPlugin;
+  if(window.Capacitor.getPlatform?.()==="android"){
+   try{await Push.createChannel({id:"gbc_notifications",name:"GBC Notifications",description:"College notices and student activity",importance:5,sound:"default",vibration:true})}catch(e){}
+  }
+  let permission=await Push.checkPermissions();
+  if(permission.receive!=="granted")permission=await Push.requestPermissions();
+  if(permission.receive!=="granted")return;
+  if(!nativePushListeners.length){
+   nativePushListeners.push(await Push.addListener("registration",async token=>{
+    if(!me||!token?.value)return;
+    try{const ref=doc(db,"pushTokens",me.uid),old=await getDoc(ref),tokens=old.exists()&&Array.isArray(old.data().tokens)?old.data().tokens:[];if(!tokens.includes(token.value))tokens.push(token.value);await setDoc(ref,{tokens:tokens.slice(-8),platform:"android",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Push token save failed",e)}
+   }));
+   nativePushListeners.push(await Push.addListener("registrationError",e=>console.warn("FCM registration failed",e)));
+   nativePushListeners.push(await Push.addListener("pushNotificationActionPerformed",()=>{location.hash="#/notifications"}));
+  }
+  await Push.register();
+ }catch(e){console.warn("Native push setup failed",e)}
+}
+async function removeNativePushListeners(){for(const l of nativePushListeners){try{await l.remove()}catch(e){}}nativePushListeners=[]}
+\n// auth state
 onAuthStateChanged(auth,async u=>{
  prof=null;adm=false;
  if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
