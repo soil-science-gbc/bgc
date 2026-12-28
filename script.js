@@ -577,7 +577,7 @@ $("astu").onclick=async()=>{
   SU=users.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>(numericStudentRoll(x)??Number.MAX_SAFE_INTEGER)-(numericStudentRoll(y)??Number.MAX_SAFE_INTEGER)||String(x.name||"").localeCompare(String(y.name||"")));
   $("alist").innerHTML=rollAuditMarkup()+'<div class="card"><b>'+SU.filter(u=>!ok.has(u.id)).length+' waiting for approval</b><div class="acts"><button class="btn pri" data-act="approveallstudents">Approve all waiting students</button></div></div>'+SU.map(u=>{
    const approved=ok.has(u.id),isNew=notificationRows.some(n=>!n.read&&n.type==="student_registered"&&n.targetId===u.id);
-   return '<div class="card"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(approved?"Approved":"Pending")+'</span>'+(isNew?'<span class="tag new-item">NEW</span>':"")+'</div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(approved?'<button class="btn" data-act="unapprove" data-id="'+u.id+'">Remove from list</button>':'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button><button class="btn" data-act="deluser" data-id="'+u.id+'">Delete record</button>')+"</div></div>"
+   return '<div class="card" data-student-id="'+esc(u.id)+'"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(approved?"Approved":"Pending")+'</span>'+(isNew?'<span class="tag new-item">NEW</span>':"")+'</div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(approved?'<button class="btn" data-act="unapprove" data-id="'+u.id+'">Remove from list</button>':'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button><button class="btn" data-act="deluser" data-id="'+u.id+'">Delete record</button>')+"</div></div>"
   }).join("")||'<div class="empty">No students.</div>';
  }catch(x){if(isCurrentAdminView("students",ticket))toast(err(x))}
 };
@@ -649,7 +649,7 @@ async function share(p){const url=location.href.split("#")[0]+"#notice="+encodeU
 // my posts
 let MINE=[];
 async function loadMine(){try{const s=await getDocs(query(collection(db,"notices"),where("authorUid","==",me.uid)));MINE=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort(byNew);
- $("mlist").innerHTML=MINE.length?MINE.map(p=>'<div class="card"><div class="row"><span class="tag '+esc(p.category)+'">'+esc(p.category)+'</span><span class="tag">'+esc(p.status)+'</span></div><h3>'+esc(p.title)+'</h3><p>'+esc(p.description)+"</p>"+'<div class="acts">'+(p.status=="pending"?'<button class="btn" data-m="edit" data-id="'+p.id+'">Edit</button>':"")+'<button class="btn" data-m="del" data-id="'+p.id+'">Delete</button></div>'+"</div>").join(""):'<div class="empty">You have not posted anything yet.</div>'}
+ $("mlist").innerHTML=MINE.length?MINE.map(p=>'<div class="card" data-mine-id="'+esc(p.id)+'"><div class="row"><span class="tag '+esc(p.category)+'">'+esc(p.category)+'</span><span class="tag">'+esc(p.status)+'</span></div><h3>'+esc(p.title)+'</h3><p>'+esc(p.description)+"</p>"+'<div class="acts">'+(p.status=="pending"?'<button class="btn" data-m="edit" data-id="'+p.id+'">Edit</button>':"")+'<button class="btn" data-m="del" data-id="'+p.id+'">Delete</button></div>'+"</div>").join(""):'<div class="empty">You have not posted anything yet.</div>'}
  catch(x){$("mlist").innerHTML='<div class="empty">'+esc(err(x))+"</div>"}}
 $("mlist").onclick=async e=>{const b=e.target.closest("button[data-m]");if(!b)return;const id=b.dataset.id,p=MINE.find(x=>x.id==id);if(!p)return;
  try{if(b.dataset.m=="del"){if(!confirm("Delete this post? This cannot be undone."))return;await deleteDoc(doc(db,"notices",id))}
@@ -1131,11 +1131,11 @@ $("notificationsList").addEventListener("click",async e=>{
  if(!n.read){try{await updateDoc(doc(db,"notifications",n.id),{read:true})}catch(e){}}
  $("notificationsDialog").close();
  if(n.type==="student_registered"||n.type==="post_pending"){
-  if(adm){$("ap").showModal();if(n.type==="student_registered")$("astu").click();else{$("aposts").click();setTimeout(()=>{const target=document.querySelector('[data-id="'+CSS.escape(n.targetId||n.noticeId||"")+'"]');target?.scrollIntoView({behavior:"smooth",block:"center"})},250)}}
+  if(adm){$("ap").showModal();if(n.type==="student_registered"){$("astu").click();setTimeout(()=>document.querySelector('[data-student-id="'+CSS.escape(n.targetId||"")+'"]')?.scrollIntoView({behavior:"smooth",block:"center"}),250)}else{$("aposts").click();setTimeout(()=>{const target=document.querySelector('[data-id="'+CSS.escape(n.targetId||n.noticeId||"")+'"]');target?.scrollIntoView({behavior:"smooth",block:"center"})},250)}}
   return;
  }
  if(n.type==="account_approved"||n.type==="account_rejected"){if(n.type==="account_approved")$("prof").showModal();return}
- if(n.type==="post_approved"||n.type==="post_rejected"){$("mine").showModal();loadMine();return}
+ if(n.type==="post_approved"||n.type==="post_rejected"){$("mine").showModal();loadMine();setTimeout(()=>document.querySelector('[data-mine-id="'+CSS.escape(n.noticeId||"") +'"]')?.scrollIntoView({behavior:"smooth",block:"center"}),250);return}
  if(n.noticeId){location.hash="#/notices";setTimeout(()=>{const p=PUB.find(x=>x.id===n.noticeId);if(p)openNotice(p.id)},180)}
 });
 
