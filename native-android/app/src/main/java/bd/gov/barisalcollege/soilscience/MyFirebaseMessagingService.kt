@@ -8,8 +8,9 @@ class MyFirebaseMessagingService : com.capacitorjs.plugins.pushnotifications.Mes
         val data = message.data
         if (data.isEmpty()) return // Native styles require an FCM data-only message.
         when (data["type"]?.lowercase()) {
-            "notice" -> NotificationHelper.showNotice(this, data)
+            "notice", "notice_published" -> NotificationHelper.showNotice(this, data)
             "comment" -> NotificationHelper.showComment(this, data)
+            else -> NotificationHelper.showGeneric(this, data)
         }
     }
 }
