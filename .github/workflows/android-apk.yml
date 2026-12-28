@@ -158,6 +158,29 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
+          # Disable Android WebView's native right-edge scroll indicators;
+          # the website's own left-side scroll indicator remains unchanged.
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = list(Path("android/app/src/main").rglob("MainActivity.java")) + list(Path("android/app/src/main").rglob("MainActivity.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one Capacitor MainActivity, found {len(candidates)}")
+          p = candidates[0]
+          s = p.read_text()
+          if p.suffix == ".java":
+              marker = "super.onCreate(savedInstanceState);"
+              addition = marker + "\\n        if (getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVerticalScrollBarEnabled(false);\\n            getBridge().getWebView().setHorizontalScrollBarEnabled(false);\\n            getBridge().getWebView().setScrollbarFadingEnabled(true);\\n        }"
+          else:
+              marker = "super.onCreate(savedInstanceState)"
+              addition = marker + "\\n        bridge?.webView?.apply {\\n            isVerticalScrollBarEnabled = false\\n            isHorizontalScrollBarEnabled = false\\n            isScrollbarFadingEnabled = true\\n        }"
+          if "setVerticalScrollBarEnabled(false)" not in s and "isVerticalScrollBarEnabled = false" not in s:
+              if marker not in s:
+                  raise SystemExit("Could not find MainActivity onCreate marker")
+              s = s.replace(marker, addition, 1)
+              p.write_text(s)
+          print("Disabled native Android WebView scrollbars:", p)
+          PY
           python - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
