@@ -41,7 +41,7 @@ function offlineDb(){
 }
 async function saveDirectoryPhotos(rows){
  try{const dbx=await offlineDb();await new Promise((resolve,reject)=>{
-  const tx=dbx.transaction("directoryPhotos","readwrite"),store=tx.objectStore("directoryPhotos");
+  const tx=dbx.transaction("directoryPhotos","readwrite"),store=tx.objectStore("directoryPhotos");store.clear();
   for(const p of rows){if(p.photoData||p.photoURL||p.photoUrl)store.put({id:p.id,photoData:p.photoData||"",photoURL:p.photoURL||"",photoUrl:p.photoUrl||""})}
   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error("Photo cache aborted"));
  })}catch(e){console.warn("Student photo cache unavailable",e)}
