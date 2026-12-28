@@ -495,18 +495,18 @@ pf.onsubmit=async e=>{e.preventDefault();const m=pf.querySelector(".msg"),g=k=>p
  try{const created=await addDoc(collection(db,"notices"),d);await notifyAdmins("post_pending",{noticeId:created.id,noticeTitle:d.title,text:"A new post is waiting for approval.",targetType:"post",targetId:created.id});pf.reset();sync();m.textContent="";$("post").close();toast("Submitted! It will appear after admin approval.");burst()}catch(x){m.textContent=err(x),shake(m)}};
 
 // admin panel
-async function refreshAdminPendingBadge(){
- const btn=$("admbtn"),menuBadge=$("menuNotificationBadge"),adminBadge=$("adminPendingBadge"),postBadge=$("adminPostsBadge"),studentBadge=$("adminStudentsBadge");
- if(!adm||!me){[btn,menuBadge,adminBadge,postBadge,studentBadge].forEach(x=>{if(x){x.hidden=true;x.classList.remove("has-pending");x.removeAttribute("data-pending-count")}});return}
- try{
-  const [users,profiles,pendingPosts]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"publicProfiles")),getDocs(query(collection(db,"notices"),where("status","==","pending")))]);
-  const approved=new Set(profiles.docs.map(d=>d.id));
-  const waitingStudents=users.docs.filter(d=>!approved.has(d.id)).length;
-  const waitingPosts=pendingPosts.docs.filter(d=>{const p=d.data();return !(typeof p.publishAt==="number"&&p.publishAt>Date.now())}).length;
-  const total=waitingStudents+waitingPosts;
-  if(btn){btn.classList.toggle("has-pending",total>0);if(total){btn.dataset.pendingCount=String(total);btn.title="Pending approvals: "+waitingStudents+" students, "+waitingPosts+" posts"}else{btn.removeAttribute("data-pending-count");btn.title="No pending approvals"}}
-  [[menuBadge,total],[adminBadge,total],[postBadge,waitingPosts],[studentBadge,waitingStudents]].forEach(([el,n])=>{if(el){el.hidden=!n;el.textContent=n>9?"9+":String(n)}});
- }catch(e){console.warn("Could not refresh admin approval indicator",e)}
+function refreshAdminPendingBadge(){
+ const btn=$("admbtn"),menuBadge=$("menuNotificationBadge"),postBadge=$("adminPostsBadge"),studentBadge=$("adminStudentsBadge");
+ if(!adm||!me||!notificationsEnabled()){
+  [btn,menuBadge,postBadge,studentBadge].forEach(x=>{if(x){x.hidden=true;x.classList.remove("has-pending");x.removeAttribute("data-pending-count")}});
+  return;
+ }
+ const unread=notificationRows.filter(n=>!n.read);
+ const students=unread.filter(n=>n.type==="student_registered").length;
+ const posts=unread.filter(n=>n.type==="post_pending").length;
+ const total=unread.length;
+ if(btn){btn.classList.toggle("has-pending",total>0);if(total){btn.dataset.pendingCount=String(total);btn.title="Unread admin notifications: "+total}else{btn.removeAttribute("data-pending-count");btn.title="No unread admin notifications"}}
+ [[menuBadge,total],[postBadge,posts],[studentBadge,students]].forEach(([el,n])=>{if(el){el.hidden=!n;el.textContent=n>9?"9+":String(n)}});
 }
 async function logAdminActivity(action,detail){
  if(!adm||!me)return;
