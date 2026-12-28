@@ -1597,3 +1597,6 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 #aposts,#astu{position:relative}
 .tab-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:5px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;line-height:17px;vertical-align:middle;box-shadow:0 0 0 2px var(--bg)}
 .pending-state{display:inline-block;color:#dc2626;font-size:.78em;font-style:normal;font-weight:800}
+
+.tab-count-badge[hidden]{display:none!important}
+.new-item{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;font-size:10px;font-weight:800;letter-spacing:.04em}
