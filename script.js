@@ -329,6 +329,8 @@ onAuthStateChanged(auth,async u=>{
  if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
  me=u;
  if(u){
+  setupNativePush(u);
+  try{const pref=await getDoc(doc(db,"userSettings",u.uid));if(pref.exists()&&["bn","en"].includes(pref.data().language)){LG=pref.data().language;try{localStorage.setItem("bgc-lang",LG)}catch(e){}applyLang()}else await setDoc(doc(db,"userSettings",u.uid),{language:LG,updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Language preference sync failed",e)}
   // Admin membership is readable for the signed-in account even before email verification.
   try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){adm=false}
   if(u.emailVerified){
@@ -670,7 +672,7 @@ function applyLang(){document.documentElement.lang=LG;
  document.querySelectorAll("[data-t]").forEach(e=>{const t=L(e.dataset.t);e.innerHTML=(e.dataset.ic?ico(e.dataset.ic):"")+esc(t)});
  document.querySelectorAll("[data-tp]").forEach(e=>{e.placeholder=L(e.dataset.tp)});
  $("lgEN").classList.toggle("on",LG=="en");$("lgBN").classList.toggle("on",LG=="bn");render();renderUpcoming();renderDashboard();walk(document.body);document.querySelectorAll("nav [data-t]").forEach(e=>{e.title=e.textContent})}
-const setLang=l=>{LG=l;try{localStorage.setItem("bgc-lang",l)}catch(e){}applyLang();if(typeof drawNotifications==="function")drawNotifications()};
+const setLang=l=>{LG=l;try{localStorage.setItem("bgc-lang",l)}catch(e){}applyLang();if(typeof drawNotifications==="function")drawNotifications();if(me) setDoc(doc(db,"userSettings",me.uid),{language:l,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn("Language preference sync failed",e))};
 $("lgEN").onclick=()=>setLang("en");$("lgBN").onclick=()=>setLang("bn");
 function updateSettingsLabels(){const bn=LG==="bn";$("settingsTitle").textContent=bn?"সেটিংস":"Settings";$("themeLabel").textContent=bn?"থিম":"Appearance";$("themeHint").textContent=bn?"লাইট, ডার্ক অথবা ডিভাইসের থিম অনুসরণ করুন।":"Choose light, dark or follow your device.";$("lightText").textContent=bn?"লাইট":"Light";$("darkText").textContent=bn?"ডার্ক":"Dark";$("systemText").textContent=bn?"সিস্টেম":"System";$("languageLabel").textContent=bn?"ভাষা":"Language";$("textSizeLabel").textContent=bn?"লেখার আকার":"Text size";$("settingsFoot").textContent=bn?"আপনার পছন্দ এই ডিভাইসে সংরক্ষিত থাকবে।":"Your choices are saved on this device.";if($("apkLabel"))$("apkLabel").textContent=bn?"অ্যান্ড্রয়েড অ্যাপ":"Android App";if($("apkHint"))$("apkHint").textContent=bn?"নেটিভ Android অ্যাপ ডাউনলোড করুন।":"Download the native Android application.";if($("apkText"))$("apkText").textContent=bn?"Android অ্যাপ ডাউনলোড":"Download Android App";if($("settingsTabLabel"))$("settingsTabLabel").textContent=bn?"আরও":"More";$("settingsEN").classList.toggle("active",!bn);$("settingsBN").classList.toggle("active",bn)}
 $("settingsOpen").onclick=()=>{$("settings").showModal();updateSettingsLabels();updateNoticeAlertUI()};
