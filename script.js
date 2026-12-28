@@ -256,7 +256,7 @@ async function loadPub(){
    catch(queryError){snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("status","==","published"))))}
   }
   if(ticket!==PUB_LOAD)return;
-  const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+  const incoming=snap.docs.map(d=>Object.assign({id:d.id},d.data())),prior=cacheGet("published")||[],rows=snap.metadata?.fromCache?[...new Map([...revivePosts(prior),...incoming].map(p=>[p.id,p])).values()]:incoming;
   PUB=rows.filter(p=>String(p.status||"").trim().toLowerCase()==="published"&&publishTimeVisible(p.publishAt));
   PUB_ERROR="";cacheSet("published",storePosts(PUB));
   if(NOTICE_BOOTSTRAPPED)notifyNewNotices(PUB.filter(p=>!oldIds.has(p.id)));
@@ -356,10 +356,10 @@ async function loadDir(){
  try{
   const snap=await offlineRequest(getDocs(collection(db,"publicProfiles")));
   if(ticket!==DIR_LOAD||PG!=="st")return;
-  const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
+  const incoming=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""))),rows=snap.metadata?.fromCache&&Array.isArray(saved)?[...new Map([...saved,...incoming].map(p=>[p.id,p])).values()]:incoming;
   // Public directory cache keeps public profile fields and photos, never phone numbers.
   const safe=rows.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false}));
-  cacheSet("directory",safe);await saveDirectoryPhotos(rows);DIR_ROWS=rows;renderDirectory();
+  cacheSet("directory",safe);if(!snap.metadata?.fromCache)await saveDirectoryPhotos(rows);DIR_ROWS=rows;renderDirectory();
   if(!rows.length)el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>'+(LG==="bn"?"এখনো কোনো শিক্ষার্থী নেই":"No students yet")+'</b><small>'+(LG==="bn"?"অ্যাডমিন অনুমোদন সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।":"Approved students will appear here.")+'</small></div>';
  }catch(e){
   if(ticket!==DIR_LOAD||PG!=="st")return;
@@ -980,8 +980,7 @@ async function loadRoutine(){
  // Paint the saved routine immediately; connectivity is determined by the request result.
  paintRoutine(el,R);
  try{
-  const d=await offlineRequest(getDoc(doc(db,"routines",y)));R=d.exists()?(d.data().rows||[]):[];
-  cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}
+  const d=await offlineRequest(getDoc(doc(db,"routines",y)));if(d.exists()&&(!d.metadata?.fromCache||!R.length)){R=d.data().rows||[];cacheSet("routine-"+y,R)}else if(!d.metadata?.fromCache&&!d.exists()){R=[];cacheSet("routine-"+y,R)}try{localStorage.setItem("bgc-last-year",y)}catch(e){}
  }catch(e){if(!R.length&&navigator.onLine)toast(err(e))}
  if(ticket!==ROUTINE_LOAD||PG!=="rou"||$("ry").value!==y)return;
  paintRoutine(el,R);
