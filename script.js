@@ -1031,7 +1031,7 @@ async function loadToday(){
    el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+" · "+esc(homeNiceDate(today))+'</b></div>'+offText+(closed?'':(body.length?body.map(g=>'<div class="today-year"><b>'+esc(g.year)+'</b>'+g.rows.map(r=>'<div class="rrow"><span class="rt">'+esc(r.time||"")+'</span><span><b>'+esc(r.subject||"")+'</b><small>'+esc([r.teacher,r.room].filter(Boolean).join(" · "))+'</small></span></div>').join("")+'</div>').join(""):'<div class="meta">'+T("No classes today.")+'</div>'));
   }catch(e){
    if(ticket!==HOME_LOAD)return;
-   HOME_CLASSES=[];HOME_OFF_STATUS=(now.getDay()===5||now.getDay()===6)?{title:"কলেজ বন্ধ",detail:now.getDay()===5?"শুক্রবার — সাপ্তাহিক ছুটি।":"শনিবার — সাপ্তাহিক ছুটি।"}:null;renderDashboard();
+   HOME_CLASSES=[];HOME_OFF_STATUS=(now.getDay()===5||now.getDay()===6)?{title:LG==="bn"?"কলেজ বন্ধ":"College Closed",detail:LG==="bn"?(now.getDay()===5?"শুক্রবার — সাপ্তাহিক ছুটি।":"শনিবার — সাপ্তাহিক ছুটি।"):(now.getDay()===5?"Friday — Weekly holiday.":"Saturday — Weekly holiday.")}:null;renderDashboard();
    el.innerHTML='<div class="row"><b>'+ico("clock")+T("Today's classes")+" · "+T(day)+'</b></div><div class="meta">'+(LG==="bn"?"রুটিন লোড করা যায়নি।":"Routine could not be loaded.")+'</div>';
   }
   // Exam loading is independent: a failed exam query must not hide a valid class routine.
