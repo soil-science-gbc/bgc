@@ -359,7 +359,7 @@ async function loadDir(){
   const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
   // Public directory cache keeps public profile fields and photos, never phone numbers.
   const safe=rows.map(({phone,showPhone,whatsappPhone,...p})=>({...p,showPhone:false}));
-  cacheSet("directory",safe);await saveDirectoryPhotos(rows);DIR_ROWS=await readDirectoryPhotos(safe.map(p=>({...p})));renderDirectory();
+  cacheSet("directory",safe);await saveDirectoryPhotos(rows);DIR_ROWS=rows;renderDirectory();
   if(!rows.length)el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>'+(LG==="bn"?"এখনো কোনো শিক্ষার্থী নেই":"No students yet")+'</b><small>'+(LG==="bn"?"অ্যাডমিন অনুমোদন সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।":"Approved students will appear here.")+'</small></div>';
  }catch(e){
   if(ticket!==DIR_LOAD||PG!=="st")return;
