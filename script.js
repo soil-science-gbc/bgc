@@ -296,6 +296,7 @@ $("dir").addEventListener("click",e=>{if(e.target.closest("#clearStudentFilters"
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
  if(!AUTH_READY){el.innerHTML='<div class="directory-skeleton"><i></i><i></i><i></i></div>';return}
+ if(!(adm||(me&&me.emailVerified&&prof))){el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?(LG==="bn"?"অ্যাডমিন অনুমোদনের পর শিক্ষার্থী তালিকা দেখা যাবে।":"The student list is visible after admin approval."):(LG==="bn"?"শিক্ষার্থী তালিকা দেখতে ভেরিফাইড ইমেইল দিয়ে লগইন করুন।":"Log in with a verified email to see all students."))+"</div>";return}
  if(!navigator.onLine){
   const saved=cacheGet("directory");DIR_ROWS=saved&&saved.length?saved:[];
   el.innerHTML=DIR_ROWS.length?'<div class="offline-note">'+(LG==="bn"?"অফলাইনে সংরক্ষিত শিক্ষার্থী তালিকা দেখানো হচ্ছে।":"Showing the saved student list offline.")+'</div>':'<div class="empty-state"><span class="empty-state-icon">📶</span><b>'+(LG==="bn"?"অফলাইনে তালিকা পাওয়া যাচ্ছে না":"Student list unavailable offline")+'</b><small>'+(LG==="bn"?"ইন্টারনেটে যুক্ত হয়ে আবার Student Directory খুলুন।":"Connect to the internet and open the Student Directory again.")+'</small></div>';
@@ -307,7 +308,7 @@ async function loadDir(){
   const snap=await getDocs(collection(db,"publicProfiles"));
   if(ticket!==DIR_LOAD||PG!=="st")return;
   const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
-  cacheSet("directory",a.map(({phone,showPhone,...p})=>({...p,showPhone:false})));
+  cacheSet("directory",a.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false})));
   DIR_ROWS=a;renderDirectory();
   if(!a.length)el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>'+(LG==="bn"?"এখনো কোনো শিক্ষার্থী নেই":"No students yet")+'</b><small>'+(LG==="bn"?"অ্যাডমিন অনুমোদন সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।":"Approved students will appear here.")+'</small></div>';
  }catch(e){if(ticket===DIR_LOAD&&PG==="st")el.innerHTML='<div class="empty">'+(LG==="bn"?"শিক্ষার্থী তালিকা লোড করা যায়নি: ":"Could not load students: ")+esc(err(e))+"</div>"}
@@ -391,6 +392,19 @@ async function disableWebPush(u){
 
 
 // auth state
+async function warmOfflineData(){
+ if(!navigator.onLine)return;
+ const years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
+ const tasks=[
+  (async()=>{const snap=await getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES)));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>String(p.status||"").toLowerCase()==="published"&&publishTimeVisible(p.publishAt));cacheSet("published",storePosts(rows));})(),
+  (async()=>{const d=await getDoc(doc(db,"settings","announcement"));cacheSet("announcement",d.exists()?String(d.data().text||"").trim():"");})(),
+  ...years.map(async y=>{const d=await getDoc(doc(db,"routines",y));cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[]);})
+ ];
+ if(me&&me.emailVerified&&prof){
+  tasks.push((async()=>{const snap=await getDocs(collection(db,"publicProfiles"));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));cacheSet("directory",rows.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false})));})());
+ }
+ await Promise.allSettled(tasks);
+}
 onAuthStateChanged(auth,async u=>{
  prof=null;adm=false;
  if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
@@ -413,6 +427,7 @@ onAuthStateChanged(auth,async u=>{
  $("adminPhotoTools").hidden=!adm;
  refreshAdminPendingBadge();
  loadPolls();loadAnn();loadToday();refreshStudentCount();
+ if(me&&me.emailVerified&&prof)setTimeout(()=>warmOfflineData(),1200);
 });
 
 // Optional nickname controls
@@ -764,7 +779,7 @@ function summary(){const c=k=>ALL.filter(p=>String(p.status||"pending").trim().t
  return '<div class="facts"><div><small>Pending</small><b>'+c("pending")+'</b></div><div><small>Published</small><b>'+c("published")+'</b></div><div><small>Rejected</small><b>'+c("rejected")+"</b></div></div>"+(c("pending")?'<div class="acts"><button class="btn pri" data-act="approveall">Approve all pending ('+c("pending")+")</button></div>":"")}
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="system"||s=="auto")setTheme("system")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn()});if(!navigator.onLine)B.classList.add("offline");
+addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn();warmOfflineData();if(PG==="st")loadDir();if(PG==="rou")loadRoutine()});if(!navigator.onLine)B.classList.add("offline");
 
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
  ls.addEventListener("pointermove",e=>{const c=e.target.closest(".card");if(!c||c.classList.contains("sk"))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(700px) rotateY("+x*6+"deg) rotateX("+(-y*6)+"deg) translateY(-3px)"});
