@@ -1116,7 +1116,7 @@ async function openNotificationFromPush(id){
 }
 function watchNotifications(){
  if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me)return;
- notificationUnsub=onSnapshot(query(collection(db,"notifications"),where("recipientUid","==",me.uid)),snap=>{notificationRows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0)).slice(0,60);drawNotifications()},e=>console.warn("Notification listener",e));
+ notificationUnsub=onSnapshot(query(collection(db,"notifications"),where("recipientUid","==",me.uid)),snap=>{notificationRows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0)).slice(0,60);drawNotifications();if(adm&&ADMIN_VIEW==="posts")drawAdmin();else if(adm&&ADMIN_VIEW==="students")$("astu").click()},e=>console.warn("Notification listener",e));
 }
 $("notificationsOpen").onclick=()=>{if(!me){toast("Log in to view notifications.");return}$("notificationsDialog").showModal();drawNotifications()};
 $("notificationsList").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-notification-id]");if(!b)return;clearTimeout(notificationHoldTimer);notificationHoldTimer=setTimeout(()=>{notificationSelectMode=true;selectedNotificationIds.add(b.dataset.notificationId);suppressNotificationClickUntil=Date.now()+700;drawNotifications()},520)});
