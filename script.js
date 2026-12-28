@@ -429,8 +429,8 @@ onAuthStateChanged(auth,async u=>{
  if(u){
   try{
    const pref=await getDoc(doc(db,"userSettings",u.uid)),data=pref.exists()?pref.data():{};
-   LG=["bn","en"].includes(data.language)?data.language:"en";
-   const enabled=data.notificationsEnabled!==false;
+   const localLanguage=localStorage.getItem("bgc-lang")||"en";LG=["bn","en"].includes(data.language)?data.language:(["bn","en"].includes(localLanguage)?localLanguage:"en");
+   const enabled=typeof data.notificationsEnabled==="boolean"?data.notificationsEnabled:(localStorage.getItem("gbc-notifications-enabled")!=="0"&&localStorage.getItem("gbc-inapp-notifications")!=="0");
    try{localStorage.setItem("bgc-lang",LG);localStorage.setItem("gbc-notifications-enabled",enabled?"1":"0");localStorage.setItem("gbc-inapp-notifications",enabled?"1":"0")}catch(e){}
    await setDoc(doc(db,"userSettings",u.uid),{language:LG,notificationsEnabled:enabled,updatedAt:serverTimestamp()},{merge:true});
    applyLang();
