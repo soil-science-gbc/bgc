@@ -115,6 +115,7 @@ jobs:
           if source.getchannel("A").getbbox() is None:
               raise SystemExit("icon-512.png has no visible logo")
           source.save("assets/soil-icon.png", optimize=True)
+          source.save("assets/splash-screen-icon.png", optimize=True)
           source.save("www/icon-512.png", optimize=True)
           source.resize((192, 192), Image.Resampling.LANCZOS).save("www/icon-192.png", optimize=True)
           source.save("www/app-icon.png", optimize=True)
@@ -143,7 +144,7 @@ jobs:
           line1 = ImageFont.truetype(bold, 66)
           line2 = ImageFont.truetype(regular, 42)
           draw.text((900, 92), "SOIL SCIENCE DEPARTMENT", font=line1, fill="#fff2c8", anchor="mm", stroke_width=1, stroke_fill="#173d32")
-          draw.text((900, 190), "GOVERNMENT BARISHAL COLLEGE  •  STUDENT APP", font=line2, fill="#ffffff", anchor="mm")
+          draw.text((900, 190), "GOVERNMENT BARISHAL COLLEGE, BARISHAL", font=line2, fill="#ffffff", anchor="mm")
           branding.save("assets/splash-branding.png", optimize=True)
           print("Prepared 2732x2732 Android splash artwork and branding image:", splash.size)
           PY
@@ -162,6 +163,14 @@ jobs:
           target = res / "drawable-nodpi" / "splash.png"
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_bytes(source.read_bytes())
+          # Use the clean transparent 512px crest on the native splash and
+          # place the department/college identity below it as a separate image.
+          splash_icon = Path("assets/splash-screen-icon.png")
+          branding_image = Path("assets/splash-branding.png")
+          if not splash_icon.is_file() or not branding_image.is_file():
+              raise SystemExit("Native splash icon or branding image is missing")
+          (res / "drawable-nodpi" / "splash_screen_icon.png").write_bytes(splash_icon.read_bytes())
+          (res / "drawable-nodpi" / "splash_branding.png").write_bytes(branding_image.read_bytes())
           base = res / "values" / "styles.xml"
           if not base.is_file():
               raise SystemExit("Generated Android styles.xml is missing")
@@ -177,7 +186,8 @@ jobs:
           # No separate WebView splash page is added.
           attrs = {
               "windowSplashScreenBackground": "#294b70",
-              "windowSplashScreenAnimatedIcon": "@mipmap/ic_launcher",
+              "windowSplashScreenAnimatedIcon": "@drawable/splash_screen_icon",
+              "windowSplashScreenBrandingImage": "@drawable/splash_branding",
               "windowSplashScreenIconBackgroundColor": "#294b70",
               "windowSplashScreenAnimationDuration": "0",
               "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
