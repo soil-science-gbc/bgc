@@ -208,6 +208,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read is bool;
       allow delete: if signedIn() && resource.data.recipientUid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.recipientUid == request.auth.uid;
     }
 
     match /settings/{id} {
