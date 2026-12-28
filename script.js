@@ -1057,8 +1057,25 @@ async function writeNoticeNotification(p,type,detail){
  return createAppNotification({recipientUid:p.authorUid,noticeId:p.id,noticeTitle:p.title||"Post",type,text:type==="comment"?String(detail?.text||words.comment):words[type]||"New activity",targetType:"post",targetId:p.id});
 }
 let notificationSelectMode=false,selectedNotificationIds=new Set(),notificationHoldTimer=null,suppressNotificationClickUntil=0;
-function notificationsEnabled(){return localStorage.getItem("gbc-inapp-notifications")!=="0"}
-function notificationMessage(n){const actor=n.actorName||(LG==="bn"?"কেউ একজন":"Someone");if(n.type==="like")return LG==="bn"?actor+" তোমার নোটিশে লাইক দিয়েছেন":actor+" liked your notice";if(n.type==="comment"){const c=String(n.text||"").replace(/^commented on your notice\\s*/i,"").trim();return LG==="bn"?actor+" তোমার নোটিশে মন্তব্য করেছেন"+(c?": "+c:""):actor+" commented on your notice"+(c?": "+c:"")}return String(n.text||(LG==="bn"?"নতুন আপডেট":"New update"))}
+function notificationsEnabled(){try{return localStorage.getItem("gbc-notifications-enabled")!=="0"&&localStorage.getItem("gbc-inapp-notifications")!=="0"}catch(e){return true}}
+async function setNotificationsEnabled(enabled){
+ const value=!!enabled;try{localStorage.setItem("gbc-notifications-enabled",value?"1":"0");localStorage.setItem("gbc-inapp-notifications",value?"1":"0")}catch(e){}
+ if(me)try{await setDoc(doc(db,"userSettings",me.uid),{language:LG,notificationsEnabled:value,updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Notification preference sync failed",e)}
+ if(value){if(window.Capacitor?.isNativePlatform?.())setupNativePush(me);else if(me&&"Notification" in window&&Notification.permission==="granted")setupWebPush(me,false)}
+ else await disablePushNotifications(me);
+ drawNotifications();if(typeof updateNoticeAlertUI==="function")updateNoticeAlertUI();if(typeof updateSettingsLabels==="function")updateSettingsLabels();
+}
+async function disablePushNotifications(u){
+ if(!u)return;
+ try{const token=localStorage.getItem("gbc-native-push-token");if(token){const ref=doc(db,"pushTokens",u.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true})}}catch(e){console.warn("Native push token removal failed",e)}
+ try{if(nativePushPlugin)await nativePushPlugin.unregister()}catch(e){}
+ await disableWebPush(u);
+}
+function notificationMessage(n){
+ const actor=n.actorName||(LG==="bn"?"কেউ একজন":"Someone"),bn=LG==="bn";
+ const messages={like:bn?actor+" তোমার পোস্টে Like দিয়েছে":actor+" liked your post",comment:bn?actor+" তোমার পোস্টে Comment করেছে":actor+" commented on your post",save:bn?actor+" তোমার পোস্ট Save করেছে":actor+" saved your post",notice_published:bn?"নতুন নোটিশ প্রকাশিত হয়েছে":"A new notice has been published",post_approved:bn?"তোমার পোস্ট অনুমোদিত হয়েছে":"Your post was approved",post_rejected:bn?"তোমার পোস্ট Reject করা হয়েছে":"Your post was rejected",account_approved:bn?"তোমার অ্যাকাউন্ট অনুমোদিত হয়েছে":"Your account was approved",account_rejected:bn?"তোমার অ্যাকাউন্ট অনুমোদিত হয়নি":"Your account was not approved",student_registered:bn?actor+" নতুন Student Registration করেছে":actor+" submitted a new student registration",post_pending:bn?actor+" একটি Post Approval-এর জন্য পাঠিয়েছে":actor+" submitted a post for approval"};
+ return messages[n.type]||String(n.text||(bn?"নতুন আপডেট":"New update"));
+}
 function resetNotificationSelection(){notificationSelectMode=false;selectedNotificationIds.clear();drawNotifications()}
 function drawNotifications(){
  const box=$("notificationsList"),badge=$("notificationBadge"),toggle=$("notificationMasterToggle"),readAll=$("notificationsReadAll"),tools=$("notificationSelectTools"),count=$("notificationSelectedCount"),selectAll=$("notificationSelectAll"),del=$("notificationDeleteSelected"),cancel=$("notificationCancelSelect");if(!box||!badge)return;
