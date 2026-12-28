@@ -39,11 +39,11 @@ jobs:
           html = p.read_text()
           version = os.environ.get("GITHUB_RUN_NUMBER", "0")
           replacement = 'src="script.bundle.js?v=' + version + '"'
-          matches = re.findall(r'src="script\\.js\\?v=[^"]+"', html)
+          matches = re.findall(r'src="script\.js\?v=[^"]+"', html)
           if len(matches) != 1:
               raise SystemExit(f"Expected exactly one versioned app script tag, found {len(matches)}")
           html = html.replace(matches[0], replacement)
-          style_matches = re.findall(r'href="(style\\.css\\?v=[^"]+)"', html)
+          style_matches = re.findall(r'href="(style\.css\?v=[^"]+)"', html)
           if len(style_matches) != 1:
               raise SystemExit(f"Expected exactly one versioned stylesheet link, found {len(style_matches)}")
           style_asset = style_matches[0]
@@ -53,7 +53,7 @@ jobs:
           worker = sw.read_text()
           worker = re.sub(r'const C="[^"]+";', 'const C="gbc-android-' + version + '";', worker, count=1)
           precache = 'const PRECACHE=["./","index.html","' + style_asset + '","script.bundle.js?v=' + version + '","logo.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","splash.png","manifest.webmanifest"];'
-          worker, count = re.subn(r'const PRECACHE=\\[[^\\]]*\\];', lambda _: precache, worker, count=1)
+          worker, count = re.subn(r'const PRECACHE=\[[^\]]*\];', lambda _: precache, worker, count=1)
           if count != 1 or "script.bundle.js?v=" + version not in worker or style_asset not in worker:
               raise SystemExit("Service worker precache does not include the current app bundle and stylesheet")
           sw.write_text(worker)
