@@ -91,7 +91,9 @@ jobs:
           q = deque()
           def is_outer_bg(x, y):
               r, g, b, a = px[x, y]
-              return a > 0 and r < 55 and g < 75 and b > 55 and b > r*1.35 and b > g*1.15
+              navy = r < 55 and g < 75 and b > 55 and b > r*1.35 and b > g*1.15
+              green = r < 65 and 22 < g < 100 and b < 78 and g > r*1.18 and g > b*1.08
+              return a > 0 and (navy or green)
           for x in range(w):
               if is_outer_bg(x, 0): q.append((x, 0))
               if is_outer_bg(x, h-1): q.append((x, h-1))
@@ -130,7 +132,18 @@ jobs:
           splash = Image.new("RGBA", (2732, 2732), (0, 0, 0, 0))
           splash.alpha_composite(splash_mark, ((2732-splash_mark.width)//2, (2732-splash_mark.height)//2))
           splash.save("assets/splash.png", optimize=True)
-          print("Prepared 2732x2732 Android splash artwork:", splash.size)
+          # Android 12+ branding image appears beneath the centered launch icon.
+          from PIL import ImageDraw, ImageFont
+          branding = Image.new("RGBA", (1800, 300), (0, 0, 0, 0))
+          draw = ImageDraw.Draw(branding)
+          bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+          line1 = ImageFont.truetype(bold, 66)
+          line2 = ImageFont.truetype(regular, 42)
+          draw.text((900, 92), "SOIL SCIENCE DEPARTMENT", font=line1, fill="#fff2c8", anchor="mm", stroke_width=1, stroke_fill="#173d32")
+          draw.text((900, 190), "GOVERNMENT BARISHAL COLLEGE  •  STUDENT APP", font=line2, fill="#ffffff", anchor="mm")
+          branding.save("assets/splash-branding.png", optimize=True)
+          print("Prepared 2732x2732 Android splash artwork and branding image:", splash.size)
           PY
       - name: Generate Android project and native assets
         run: |
@@ -147,6 +160,11 @@ jobs:
           target = res / "drawable-nodpi" / "splash.png"
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_bytes(source.read_bytes())
+          branding_source = Path("assets/splash-branding.png")
+          if not branding_source.is_file() or branding_source.stat().st_size == 0:
+              raise SystemExit("Android splash branding image is missing")
+          branding_target = target.parent / "splash_branding.png"
+          branding_target.write_bytes(branding_source.read_bytes())
           base = res / "values" / "styles.xml"
           if not base.is_file():
               raise SystemExit("Generated Android styles.xml is missing")
@@ -165,6 +183,7 @@ jobs:
               "windowSplashScreenAnimatedIcon": "@mipmap/ic_launcher",
               "windowSplashScreenIconBackgroundColor": "@android:color/transparent",
               "windowSplashScreenAnimationDuration": "0",
+              "windowSplashScreenBrandingImage": "@drawable/splash_branding",
               "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
           }
           for name, value in attrs.items():
@@ -186,7 +205,11 @@ jobs:
               raise SystemExit("www/splash.png does not match repository splash.png")
           if target.read_bytes() != source.read_bytes():
               raise SystemExit("Android drawable-nodpi/splash.png copy verification failed")
-          print("Native launch splash validation passed; Android uses the Soil Science launcher icon with no WebView splash page.")
+          if branding_target.read_bytes() != branding_source.read_bytes():
+              raise SystemExit("Android splash branding image copy verification failed")
+          if "windowSplashScreenBrandingImage" not in out.read_text():
+              raise SystemExit("Android 12 splash branding image is not configured")
+          print("Native launch splash validation passed; Android uses the Soil Science launcher icon and department branding without a WebView splash page.")
           PY
       - name: Configure Firebase Android app for native Google sign-in
         env:
