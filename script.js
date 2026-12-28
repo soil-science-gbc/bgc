@@ -18,6 +18,17 @@ function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFi
 const $=i=>document.getElementById(i),B=document.body;
 const cacheGet=k=>{try{return JSON.parse(localStorage.getItem("bgc-cache-"+k)||"null")}catch(e){return null}};
 const cacheSet=(k,v)=>{try{localStorage.setItem("bgc-cache-"+k,JSON.stringify(v))}catch(e){}};
+const OFFLINE_TIMEOUT_MS=6500;
+function offlineRequest(promise,ms=OFFLINE_TIMEOUT_MS){
+ let timer;
+ return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error("Network request timed out"),{code:"offline/timeout"})),ms)})]).finally(()=>clearTimeout(timer));
+}
+function isNetworkFailure(e){const c=String(e?.code||"");return c==="offline/timeout"||c.startsWith("unavailable")||c.startsWith("network")||c==="auth/network-request-failed"||/network|offline|timeout|unavailable|failed to fetch/i.test(String(e?.message||""))}
+function clearPrivateOfflineCache(uid){
+ if(!uid)return;
+ try{localStorage.removeItem("bgc-cache-user-profile-"+uid);localStorage.removeItem("bgc-cache-admin-role-"+uid);localStorage.removeItem("bgc-cache-user-private-"+uid);localStorage.removeItem("bgc-cache-own-posts-"+uid);localStorage.removeItem("bgc-cache-notifications-"+uid);localStorage.removeItem("bgc-native-push-token")}catch(e){}
+}
+
 function cropPhoto(file){
  return new Promise((resolve,reject)=>{
   if(!file||!file.type.startsWith("image/")){reject(Error("Choose an image file."));return}
@@ -304,22 +315,27 @@ $("dir").addEventListener("click",e=>{if(e.target.closest("#clearStudentFilters"
 async function loadDir(){
  const ticket=++DIR_LOAD,el=$("dir");
  if(!AUTH_READY){el.innerHTML='<div class="directory-skeleton"><i></i><i></i><i></i></div>';return}
- if(!(adm||(me&&me.emailVerified&&prof))){el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?(LG==="bn"?"অ্যাডমিন অনুমোদনের পর শিক্ষার্থী তালিকা দেখা যাবে।":"The student list is visible after admin approval."):(LG==="bn"?"শিক্ষার্থী তালিকা দেখতে ভেরিফাইড ইমেইল দিয়ে লগইন করুন।":"Log in with a verified email to see all students."))+"</div>";return}
- if(!navigator.onLine){
-  const saved=cacheGet("directory");DIR_ROWS=saved&&saved.length?saved:[];
-  el.innerHTML=DIR_ROWS.length?'<div class="offline-note">'+(LG==="bn"?"অফলাইনে সংরক্ষিত শিক্ষার্থী তালিকা দেখানো হচ্ছে।":"Showing the saved student list offline.")+'</div>':'<div class="empty-state"><span class="empty-state-icon">📶</span><b>'+(LG==="bn"?"অফলাইনে তালিকা পাওয়া যাচ্ছে না":"Student list unavailable offline")+'</b><small>'+(LG==="bn"?"ইন্টারনেটে যুক্ত হয়ে আবার Student Directory খুলুন।":"Connect to the internet and open the Student Directory again.")+'</small></div>';
-  if(DIR_ROWS.length)renderDirectory();return;
- }
- if(!(adm||(me&&me.emailVerified&&prof))){el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?(LG==="bn"?"অ্যাডমিন অনুমোদনের পর শিক্ষার্থী তালিকা দেখা যাবে।":"The student list is visible after admin approval."):(LG==="bn"?"শিক্ষার্থী তালিকা দেখতে ভেরিফাইড ইমেইল দিয়ে লগইন করুন।":"Log in with a verified email to see all students."))+"</div>";return}
- el.innerHTML='<div class="directory-skeleton"><i></i><i></i><i></i></div>';
+ const permitted=!!(adm||(me&&me.emailVerified&&prof));
+ if(!permitted){DIR_ROWS=[];el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?(LG==="bn"?"অ্যাডমিন অনুমোদনের পর শিক্ষার্থী তালিকা দেখা যাবে।":"The student list is visible after admin approval."):(LG==="bn"?"শিক্ষার্থী তালিকা দেখতে ভেরিফাইড ইমেইল দিয়ে লগইন করুন।":"Log in with a verified email to see all students."))+"</div>";return}
+ const saved=cacheGet("directory");
+ if(Array.isArray(saved)){
+  DIR_ROWS=saved;
+  renderDirectory();
+  if(saved.length)el.insertAdjacentHTML("afterbegin",'<div class="offline-note">'+(LG==="bn"?"সেভ করা শিক্ষার্থী তালিকা":"Saved student directory")+'</div>');
+ }else el.innerHTML='<div class="directory-skeleton"><i></i><i></i><i></i></div>';
  try{
-  const snap=await getDocs(collection(db,"publicProfiles"));
+  const snap=await offlineRequest(getDocs(collection(db,"publicProfiles")));
   if(ticket!==DIR_LOAD||PG!=="st")return;
-  const a=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
-  cacheSet("directory",a.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false})));
-  DIR_ROWS=a;renderDirectory();
-  if(!a.length)el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>'+(LG==="bn"?"এখনো কোনো শিক্ষার্থী নেই":"No students yet")+'</b><small>'+(LG==="bn"?"অ্যাডমিন অনুমোদন সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।":"Approved students will appear here.")+'</small></div>';
- }catch(e){if(ticket===DIR_LOAD&&PG==="st")el.innerHTML='<div class="empty">'+(LG==="bn"?"শিক্ষার্থী তালিকা লোড করা যায়নি: ":"Could not load students: ")+esc(err(e))+"</div>"}
+  const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
+  // Public directory cache keeps public profile fields and photos, never phone numbers.
+  const safe=rows.map(({phone,showPhone,whatsappPhone,...p})=>({...p,showPhone:false}));
+  cacheSet("directory",safe);DIR_ROWS=safe;renderDirectory();
+  if(!rows.length)el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>'+(LG==="bn"?"এখনো কোনো শিক্ষার্থী নেই":"No students yet")+'</b><small>'+(LG==="bn"?"অ্যাডমিন অনুমোদন সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।":"Approved students will appear here.")+'</small></div>';
+ }catch(e){
+  if(ticket!==DIR_LOAD||PG!=="st")return;
+  if(Array.isArray(saved)){DIR_ROWS=saved;renderDirectory();if(saved.length)el.insertAdjacentHTML("afterbegin",'<div class="offline-note">'+(LG==="bn"?"সংরক্ষিত তালিকা দেখানো হচ্ছে":"Showing saved directory data")+'</div>')}
+  else el.innerHTML='<div class="empty">'+(LG==="bn"?"শিক্ষার্থী তালিকা লোড করা যায়নি: ":"Could not load students: ")+esc(err(e))+"</div>";
+ }
 }
 async function openProfile(uid){
  if(!(me&&me.emailVerified&&(prof||adm))){toast("Student profiles are visible to approved students only.");if(!me) $("login").showModal();return}
