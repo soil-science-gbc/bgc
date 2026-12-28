@@ -601,7 +601,7 @@ if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.
  if(a=="asave"||a=="aclear"){const viewTicket=ADMIN_VIEW_TOKEN;try{await setDoc(doc(db,"settings","announcement"),{text:a=="asave"?$("at").value.trim().slice(0,200):"",updatedAt:serverTimestamp()});await logAdminActivity("Announcement updated",a=="asave"?$("at").value.trim().slice(0,150):"Announcement cleared");toast("Announcement saved.");loadAnn();if(a=="aclear"&&isCurrentAdminView("announcement",viewTicket)&&$("at"))$("at").value=""}catch(x){toast(err(x))}return}
  if(a=="pin"){try{await updateDoc(doc(db,"notices",id),{pinned:b.dataset.o!="1"});await loadAll();loadPub()}catch(x){toast(err(x))}return}
  if(a=="approveall"){const P=ALL.filter(x=>String(x.status||"pending").trim().toLowerCase()=="pending"&&!(typeof x.publishAt==="number"&&x.publishAt>Date.now())).slice(0,400);if(!P.length||!confirm("Approve all "+P.length+" pending posts?"))return;
-  try{const wb=writeBatch(db);P.forEach(x=>wb.update(doc(db,"notices",x.id),{status:"published"}));await wb.commit();await loadAll();loadPub();toast("Approved "+P.length+" posts.")}catch(x){toast(err(x))}return}
+  try{const wb=writeBatch(db);P.forEach(x=>wb.update(doc(db,"notices",x.id),{status:"published"}));await wb.commit();for(const post of P){await notifyStudent(post.authorUid,"post_approved",{noticeId:post.id,noticeTitle:post.title,text:"Your post has been approved and published.",targetType:"post",targetId:post.id});await notifyPublishedNotice(post)}await loadAll();loadPub();toast("Approved "+P.length+" posts.")}catch(x){toast(err(x))}return}
  if(a=="pcreate"){const q=$("pq").value.trim(),o=$("po").value.split("\n").map(x=>x.trim().slice(0,100)).filter(Boolean);
   if(!q||o.length<2||o.length>6){toast("Add a question and 2 to 6 options.");return}
   try{await addDoc(collection(db,"polls"),{question:q,options:o,open:true,createdAt:serverTimestamp()});await logAdminActivity("Poll created",q);toast("Poll created.");adminPolls();loadPolls()}catch(x){toast(err(x))}return}
@@ -1045,7 +1045,7 @@ async function notifyStudent(uid,type,details={}){
  return createAppNotification({recipientUid:uid,type,noticeId:details.noticeId||"",noticeTitle:details.noticeTitle||"",text:details.text||"",targetType:details.targetType||"student",targetId:details.targetId||uid});
 }
 async function notifyPublishedNotice(p){
- if(!adm||!me||!p?.id)return;
+ if(!adm||!me||!p?.id||p.category!=="Notice")return;
  try{
   const snap=await getDocs(collection(db,"publicProfiles")),ids=snap.docs.map(d=>d.id).filter(uid=>uid!==me.uid);
   for(let i=0;i<ids.length;i+=25)await Promise.all(ids.slice(i,i+25).map(uid=>createAppNotification({recipientUid:uid,type:"notice_published",noticeId:p.id,noticeTitle:p.title||"New notice",text:"A new notice has been published.",targetType:"notice",targetId:p.id})));
