@@ -250,10 +250,10 @@ async function loadPub(){
  }
  try{
   let snap;
-  if(adm)snap=await getDocs(collection(db,"notices"));
+  if(adm)snap=await offlineRequest(getDocs(collection(db,"notices")));
   else{
-   try{snap=await getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES)))}
-   catch(queryError){snap=await getDocs(query(collection(db,"notices"),where("status","==","published")))}
+   try{snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES))))}
+   catch(queryError){snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("status","==","published"))))}
   }
   if(ticket!==PUB_LOAD)return;
   const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -959,7 +959,7 @@ async function poster(p){try{await Promise.all([document.fonts.load('700 56px "N
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:p.title});return}}catch(e){if(e&&e.name=="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="notice.png";B.appendChild(a);a.click();a.remove();toast("Poster saved.")},"image/png")}
 
-async function loadAnn(){let t="";try{const d=await getDoc(doc(db,"settings","announcement"));t=d.exists()?String(d.data().text||"").trim():"";cacheSet("announcement",t)}catch(e){t=cacheGet("announcement")||""}let hid="";try{hid=sessionStorage.getItem("bgc-ann")}catch(e){}$("annT").textContent=t;$("ann").hidden=!t||hid==t}
+async function loadAnn(){let t="";try{const d=await offlineRequest(getDoc(doc(db,"settings","announcement")));t=d.exists()?String(d.data().text||"").trim():"";cacheSet("announcement",t)}catch(e){t=cacheGet("announcement")||""}let hid="";try{hid=sessionStorage.getItem("bgc-ann")}catch(e){}$("annT").textContent=t;$("ann").hidden=!t||hid==t}
 $("annX").onclick=()=>{try{sessionStorage.setItem("bgc-ann",$("annT").textContent)}catch(e){}$("ann").hidden=true};
 async function adminAnn(){const ticket=beginAdminView("announcement");let cur="",readError="";try{const d=await getDoc(doc(db,"settings","announcement"));if(d.exists())cur=d.data().text||""}catch(e){readError=err(e)}if(!isCurrentAdminView("announcement",ticket))return;
  $("alist").innerHTML=(readError?'<div class="empty">Could not load saved announcement: '+esc(readError)+'</div>':"")+'<div class="card"><h3>Announcement</h3><div class="meta">Shown at the very top for everyone. Leave empty and press Clear to remove it.</div><textarea id="at" maxlength="200" style="min-height:80px">'+esc(cur)+'</textarea><div class="acts"><button class="btn pri" data-act="asave">Save</button><button class="btn" data-act="aclear">Clear</button></div></div>'}
@@ -977,7 +977,7 @@ async function loadRoutine(){
  if(R.length)paintRoutine(el,R);else el.innerHTML='<div class="routine-skeleton"><i></i><i></i></div>';
  if(!navigator.onLine){if(ticket===ROUTINE_LOAD&&PG==="rou"&&$("ry").value===y)paintRoutine(el,R);return}
  try{
-  const d=await getDoc(doc(db,"routines",y));R=d.exists()?(d.data().rows||[]):[];
+  const d=await offlineRequest(getDoc(doc(db,"routines",y)));R=d.exists()?(d.data().rows||[]):[];
   cacheSet("routine-"+y,R);try{localStorage.setItem("bgc-last-year",y)}catch(e){}
  }catch(e){if(!R.length&&navigator.onLine)toast(err(e))}
  if(ticket!==ROUTINE_LOAD||PG!=="rou"||$("ry").value!==y)return;
