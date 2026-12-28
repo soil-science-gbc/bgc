@@ -306,7 +306,7 @@ async function setupNativePush(u){
   if(!nativePushPlugin){const mod=await import("@capacitor/push-notifications");nativePushPlugin=mod.PushNotifications}
   const Push=nativePushPlugin;
   if(window.Capacitor.getPlatform?.()==="android"){
-   try{await Push.createChannel({id:"gbc_notifications",name:"GBC Notifications",description:"College notices and student activity",importance:5,sound:"default",vibration:true})}catch(e){}
+   try{await Push.createChannel({id:"gbc_notifications",name:"GBC Notifications",description:"College notices and student activity",importance:5,vibration:true})}catch(e){}
   }
   let permission=await Push.checkPermissions();
   if(permission.receive!=="granted")permission=await Push.requestPermissions();
