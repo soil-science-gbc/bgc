@@ -453,11 +453,18 @@ jobs:
                   raise SystemExit("Could not find root Gradle dependencies block")
               s = s.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
               root.write_text(s)
+          if "kotlin-gradle-plugin" not in s:
+              if "dependencies {" not in s:
+                  raise SystemExit("Could not find root Gradle dependencies block for Kotlin plugin")
+              s = s.replace("dependencies {", "dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'", 1)
+              root.write_text(s)
           app = Path("android/app/build.gradle")
           s = app.read_text()
           if "com.google.gms.google-services" not in s:
               s += "\napply plugin: 'com.google.gms.google-services'\n"
-              app.write_text(s)
+          if "kotlin-android" not in s:
+              s += "\napply plugin: 'kotlin-android'\n"
+          app.write_text(s)
           variables = Path("android/variables.gradle")
           if not variables.exists():
               raise SystemExit("Capacitor variables.gradle not found")
