@@ -227,6 +227,12 @@ service cloud.firestore {
             && request.resource.data.type in ['like','comment','save']
             && noticeBelongsToRecipient()
             && parentPublished(request.resource.data.noticeId)
+            && (request.resource.data.type != 'like'
+              || exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)/reactions/$(request.auth.uid)))
+            && (request.resource.data.type != 'comment'
+              || (request.resource.data.targetType == 'comment'
+                && exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)/comments/$(request.resource.data.targetId))
+                && get(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)/comments/$(request.resource.data.targetId)).data.authorUid == request.auth.uid))
             && (request.resource.data.type != 'save'
               || exists(/databases/$(database)/documents/notices/$(request.resource.data.noticeId)/saves/$(request.auth.uid))))
           ||
