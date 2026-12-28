@@ -111,18 +111,21 @@ jobs:
           original.save("www/app-icon.png", optimize=True)
           splash.save("www/splash.png", optimize=True)
 
-          # Compact, refined two-line department branding. Android positions
-          # this native branding image; avoid oversized typography.
-          branding = Image.new("RGBA", (1200, 150), (0, 0, 0, 0))
+          # Three-line high-contrast branding. Keep each phrase on its own
+          # line so the department and college names remain readable.
+          branding = Image.new("RGBA", (1200, 240), (0, 0, 0, 0))
           draw = ImageDraw.Draw(branding)
           bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           regular_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-          title_font = ImageFont.truetype(bold_path, 32)
-          subtitle_font = ImageFont.truetype(regular_path, 25)
-          draw.text((600, 48), "SOIL SCIENCE DEPARTMENT  •  STUDENT NOTICE BOARD",
-                    font=title_font, fill="#fff2c8", anchor="mm")
-          draw.text((600, 101), "GOVERNMENT BARISHAL COLLEGE, BARISHAL",
-                    font=subtitle_font, fill="#ffffff", anchor="mm")
+          department_font = ImageFont.truetype(bold_path, 44)
+          notice_font = ImageFont.truetype(bold_path, 36)
+          college_font = ImageFont.truetype(regular_path, 30)
+          draw.text((600, 48), "SOIL SCIENCE DEPARTMENT",
+                    font=department_font, fill="#fff2c8", anchor="mm")
+          draw.text((600, 112), "STUDENT NOTICE BOARD",
+                    font=notice_font, fill="#ffffff", anchor="mm")
+          draw.text((600, 180), "GOVERNMENT BARISHAL COLLEGE, BARISHAL",
+                    font=college_font, fill="#ffffff", anchor="mm")
           branding.save("assets/splash-branding.png", optimize=True)
           print("Prepared complete uncropped artwork inset to 300x300 within 512x512 transparent splash canvas.")
           PY
