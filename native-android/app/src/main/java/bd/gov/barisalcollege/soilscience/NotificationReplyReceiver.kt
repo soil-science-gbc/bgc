@@ -31,7 +31,7 @@ class NotificationReplyReceiver : BroadcastReceiver() {
                     )
                     FirebaseFirestore.getInstance().collection("notices").document(noticeId).collection("comments").add(data)
                         .addOnSuccessListener {
-                            NotificationHelper.replySent(this, notificationId)
+                            NotificationHelper.replySent(context, notificationId)
                             pending.finish()
                         }.addOnFailureListener { pending.finish() }
                 }.addOnFailureListener { pending.finish() }
