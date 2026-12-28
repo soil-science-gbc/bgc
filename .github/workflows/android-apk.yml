@@ -83,71 +83,48 @@ jobs:
           mkdir -p assets
           python -m pip install --quiet Pillow
           python - <<'PY'
-          from PIL import Image
-          # Use icon-512.png and remove only the connected navy canvas around the crest.
-          from collections import deque
-          source = Image.open("icon-512.png").convert("RGBA")
-          px = source.load()
-          w, h = source.size
-          seen = bytearray(w*h)
-          q = deque()
-          def is_outer_bg(x, y):
-              r, g, b, a = px[x, y]
-              navy = r < 55 and g < 75 and b > 55 and b > r*1.35 and b > g*1.15
-              green = r < 65 and 22 < g < 100 and b < 78 and g > r*1.18 and g > b*1.08
-              return a > 0 and (navy or green)
-          for x in range(w):
-              if is_outer_bg(x, 0): q.append((x, 0))
-              if is_outer_bg(x, h-1): q.append((x, h-1))
-          for y in range(h):
-              if is_outer_bg(0, y): q.append((0, y))
-              if is_outer_bg(w-1, y): q.append((w-1, y))
-          while q:
-              x, y = q.popleft()
-              k = y*w+x
-              if seen[k] or not is_outer_bg(x, y): continue
-              seen[k] = 1
-              px[x, y] = (0, 0, 0, 0)
-              if x: q.append((x-1, y))
-              if x+1 < w: q.append((x+1, y))
-              if y: q.append((x, y-1))
-              if y+1 < h: q.append((x, y+1))
-          if source.getchannel("A").getbbox() is None:
+          from PIL import Image, ImageDraw, ImageFont
+          from pathlib import Path
+
+          # Preserve the original artwork exactly: no flood-fill, crop, or zoom.
+          original = Image.open("icon-512.png").convert("RGBA")
+          if original.size != (512, 512):
+              raise SystemExit(f"Expected original 512x512 icon, got {original.size}")
+          if original.getchannel("A").getbbox() is None:
               raise SystemExit("icon-512.png has no visible logo")
-          source.save("assets/soil-icon.png", optimize=True)
-          source.save("assets/splash-screen-icon.png", optimize=True)
-          source.save("www/icon-512.png", optimize=True)
-          source.resize((192, 192), Image.Resampling.LANCZOS).save("www/icon-192.png", optimize=True)
-          source.save("www/app-icon.png", optimize=True)
-          source.save("www/splash.png", optimize=True)
-          legacy = Image.new("RGBA", (1024, 1024), "#294b70")
-          mark = source.copy()
-          mark.thumbnail((860, 860), Image.Resampling.LANCZOS)
-          legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
-          legacy.convert("RGB").save("assets/icon.png", optimize=True)
-          # Preserve the complete 512x512 canvas and crest; do not crop or zoom.
-          # Reuse the cleaned transparent crest, then fill its canvas with the exact
-          # Android splash background so no separate square is visible.
-          if source.size != (512, 512):
-              raise SystemExit(f"Expected original 512x512 icon canvas, got {source.size}")
-          if source.getchannel("A").getbbox() is None:
-              raise SystemExit("icon-512.png has no visible logo")
-          splash_icon = Image.new("RGBA", (512, 512), "#294b70")
-          splash_icon.alpha_composite(source)
-          splash_icon.save("assets/splash-screen-icon.png", optimize=True)
-          splash_icon.save("assets/splash.png", optimize=True)
-                    # Native Android 12 branding image: department + notice-board identity.
-          from PIL import ImageDraw, ImageFont
-          branding = Image.new("RGBA", (1200, 260), (0,0,0,0))
+
+          # Android 12 applies its own splash-icon mask. Inset the COMPLETE
+          # square artwork into a transparent canvas so all four edges remain
+          # inside the safe area and the emblem appears deliberately smaller.
+          splash = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+          artwork = original.copy()
+          artwork.thumbnail((300, 300), Image.Resampling.LANCZOS)
+          splash.alpha_composite(artwork, ((512-artwork.width)//2, (512-artwork.height)//2))
+          splash.save("assets/splash-screen-icon.png", optimize=True)
+          splash.save("assets/splash.png", optimize=True)
+
+          # Keep app launcher artwork unchanged; only the native splash icon
+          # uses the smaller inset version.
+          original.save("assets/soil-icon.png", optimize=True)
+          original.save("www/icon-512.png", optimize=True)
+          original.resize((192, 192), Image.Resampling.LANCZOS).save("www/icon-192.png", optimize=True)
+          original.save("www/app-icon.png", optimize=True)
+          splash.save("www/splash.png", optimize=True)
+
+          # Compact, refined two-line department branding. Android positions
+          # this native branding image; avoid oversized typography.
+          branding = Image.new("RGBA", (1200, 150), (0, 0, 0, 0))
           draw = ImageDraw.Draw(branding)
           bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           regular_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-          title_font = ImageFont.truetype(bold_path, 48)
-          subtitle_font = ImageFont.truetype(regular_path, 36)
-          draw.text((600, 82), "SOIL SCIENCE DEPARTMENT  |  STUDENT NOTICE BOARD", font=title_font, fill="#fff2c8", anchor="mm", stroke_width=1, stroke_fill="#173d32")
-          draw.text((600, 170), "GOVERNMENT BARISHAL COLLEGE, BARISHAL", font=subtitle_font, fill="#ffffff", anchor="mm")
+          title_font = ImageFont.truetype(bold_path, 32)
+          subtitle_font = ImageFont.truetype(regular_path, 25)
+          draw.text((600, 48), "SOIL SCIENCE DEPARTMENT  •  STUDENT NOTICE BOARD",
+                    font=title_font, fill="#fff2c8", anchor="mm")
+          draw.text((600, 101), "GOVERNMENT BARISHAL COLLEGE, BARISHAL",
+                    font=subtitle_font, fill="#ffffff", anchor="mm")
           branding.save("assets/splash-branding.png", optimize=True)
-          print("Prepared full-canvas 512x512 splash icon with matched #294b70 background and department branding:", splash_icon.size, branding.size)
+          print("Prepared complete uncropped artwork inset to 300x300 within 512x512 transparent splash canvas.")
           PY
       - name: Generate Android project and native assets
         run: |
