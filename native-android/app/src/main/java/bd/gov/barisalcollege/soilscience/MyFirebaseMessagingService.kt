@@ -1,10 +1,10 @@
 package bd.gov.barisalcollege.soilscience
 
-import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
-class MyFirebaseMessagingService : FirebaseMessagingService() {
+class MyFirebaseMessagingService : com.capacitorjs.plugins.pushnotifications.MessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
+        super.onMessageReceived(message) // Preserve Capacitor's registration and JS push events.
         val data = message.data
         if (data.isEmpty()) return // Native styles require an FCM data-only message.
         when (data["type"]?.lowercase()) {
