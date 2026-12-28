@@ -5,6 +5,11 @@ on:
     branches: [main]
 permissions:
   contents: write
+
+# Serialize releases so older concurrent builds cannot replace the latest APK pointer.
+concurrency:
+  group: android-apk-release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
