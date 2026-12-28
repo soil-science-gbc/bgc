@@ -264,7 +264,7 @@ let DIR_LOAD=0,DIR_ROWS=[];
 function studentDirectoryCard(p,canOpen){
  const photo=p.photoData||p.photoURL||p.photoUrl||"",theme=/^theme-0[1-9]$/.test(p.cardTheme||"")?p.cardTheme:"theme-01";
  const name=esc(p.name||p.nickname||"Student"),phone=p.showPhone&&p.phone?String(p.phone):"",wa=p.showPhone?(p.whatsappPhone||p.phone||""):"";
- const roll=String(p.roll||"").trim(),session=String(p.session||"").trim().replace(/(20\\d{2})\\s*[-–/]\\s*(20\\d{2})/,(m,a,b)=>a.slice(-2)+"–"+b.slice(-2));
+ const roll=String(p.roll??"").trim(),session=String(p.session??"").trim().replace(/(20\d{2})\s*[-–/]\s*(20\d{2})/,(m,a,b)=>a+"–"+b);
  const rawYear=String(p.year||"").trim(),yearMap={"First Year":LG==="bn"?"১ম বর্ষ":"1st Year","Second Year":LG==="bn"?"২য় বর্ষ":"2nd Year","Third Year":LG==="bn"?"৩য় বর্ষ":"3rd Year","Fourth Year":LG==="bn"?"৪র্থ বর্ষ":"4th Year","Masters":LG==="bn"?"মাস্টার্স":"Masters","1st Year":LG==="bn"?"১ম বর্ষ":"1st Year","2nd Year":LG==="bn"?"২য় বর্ষ":"2nd Year","3rd Year":LG==="bn"?"৩য় বর্ষ":"3rd Year","4th Year":LG==="bn"?"৪র্থ বর্ষ":"4th Year","১ম বর্ষ":LG==="bn"?"১ম বর্ষ":"1st Year","২য় বর্ষ":LG==="bn"?"২য় বর্ষ":"2nd Year","৩য় বর্ষ":LG==="bn"?"৩য় বর্ষ":"3rd Year","৪র্থ বর্ষ":LG==="bn"?"৪র্থ বর্ষ":"4th Year"};
  const year=yearMap[rawYear]||rawYear,metaItems=[roll,session,year].filter(Boolean),meta=metaItems.length?'<div class="student-card-meta">'+metaItems.map(x=>'<span>'+esc(x)+'</span>').join('<i aria-hidden="true">·</i>')+'</div>':"";
  const waDigits=wa.replace(/[^0-9]/g,"").replace(/^0/,"880"),phoneDigits=phone.replace(/[^0-9+]/g,"");
