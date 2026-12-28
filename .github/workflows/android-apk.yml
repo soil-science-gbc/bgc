@@ -82,18 +82,47 @@ jobs:
           python -m pip install --quiet Pillow
           python - <<'PY'
           from PIL import Image
-          # Android launcher icon only: use app-icon.png, with no cropping.
-          source = Image.open("app-icon.png").convert("RGBA")
+          # Use icon-512.png and remove only the connected navy canvas around the crest.
+          from collections import deque
+          source = Image.open("icon-512.png").convert("RGBA")
+          px = source.load()
+          w, h = source.size
+          seen = bytearray(w*h)
+          q = deque()
+          def is_outer_bg(x, y):
+              r, g, b, a = px[x, y]
+              return a > 0 and r < 55 and g < 75 and b > 55 and b > r*1.35 and b > g*1.15
+          for x in range(w):
+              if is_outer_bg(x, 0): q.append((x, 0))
+              if is_outer_bg(x, h-1): q.append((x, h-1))
+          for y in range(h):
+              if is_outer_bg(0, y): q.append((0, y))
+              if is_outer_bg(w-1, y): q.append((w-1, y))
+          while q:
+              x, y = q.popleft()
+              k = y*w+x
+              if seen[k] or not is_outer_bg(x, y): continue
+              seen[k] = 1
+              px[x, y] = (0, 0, 0, 0)
+              if x: q.append((x-1, y))
+              if x+1 < w: q.append((x+1, y))
+              if y: q.append((x, y-1))
+              if y+1 < h: q.append((x, y+1))
           if source.getchannel("A").getbbox() is None:
-              raise SystemExit("app-icon.png has no visible pixels")
-          legacy = Image.new("RGBA", (1024, 1024), "#06265e")
+              raise SystemExit("icon-512.png has no visible logo")
+          source.save("assets/soil-icon.png", optimize=True)
+          source.save("www/icon-512.png", optimize=True)
+          source.resize((192, 192), Image.Resampling.LANCZOS).save("www/icon-192.png", optimize=True)
+          source.save("www/app-icon.png", optimize=True)
+          source.save("www/splash.png", optimize=True)
+          legacy = Image.new("RGBA", (1024, 1024), "#0b3d2e")
           mark = source.copy()
           mark.thumbnail((860, 860), Image.Resampling.LANCZOS)
           legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           legacy.convert("RGB").save("assets/icon.png", optimize=True)
           # Android 12+ displays a centered launch icon; use a square,
           # transparent canvas so the complete splash artwork stays centered.
-          splash_source = Image.open("splash.png").convert("RGBA")
+          splash_source = Image.open("assets/soil-icon.png").convert("RGBA")
           if splash_source.getchannel("A").getbbox() is None:
               raise SystemExit("splash.png has no visible pixels")
           splash_mark = splash_source.copy()
@@ -139,8 +168,8 @@ jobs:
           </shape>
           """)
           attrs = {
-              "windowSplashScreenBackground": "#08306f",
-              "windowSplashScreenAnimatedIcon": "@drawable/transparent_splash",
+              "windowSplashScreenBackground": "#0b3d2e",
+              "windowSplashScreenAnimatedIcon": "@mipmap/ic_launcher",
               "windowSplashScreenIconBackgroundColor": "@android:color/transparent",
               "windowSplashScreenAnimationDuration": "0",
               "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
@@ -211,7 +240,7 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          source = Image.open("app-icon.png").convert("RGBA")
+          source = Image.open("assets/soil-icon.png").convert("RGBA")
           if source.getchannel("A").getbbox() is None:
               raise SystemExit("app-icon.png has no visible pixels")
           root = Path("android/app/src/main/res")
@@ -253,7 +282,7 @@ jobs:
           color = next((node for node in color_root if node.tag == "color" and node.attrib.get("name") == "ic_launcher_background"), None)
           if color is None:
               raise SystemExit("ic_launcher_background color entry is missing")
-          color.text = "#06265e"
+          color.text = "#0b3d2e"
           ET.indent(tree, space="    ")
           tree.write(background_xml, encoding="utf-8", xml_declaration=True)
 
