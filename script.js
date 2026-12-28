@@ -323,7 +323,8 @@ async function setupNativePush(u){
  }catch(e){console.warn("Native push setup failed",e)}
 }
 async function removeNativePushListeners(){for(const l of nativePushListeners){try{await l.remove()}catch(e){}}nativePushListeners=[]}
-\n// auth state
+
+// auth state
 onAuthStateChanged(auth,async u=>{
  prof=null;adm=false;
  if(u){try{await u.reload();await u.getIdToken(true)}catch(e){}u=auth.currentUser}
