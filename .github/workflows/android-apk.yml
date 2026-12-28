@@ -39,21 +39,23 @@ jobs:
           html = p.read_text()
           version = os.environ.get("GITHUB_RUN_NUMBER", "0")
           replacement = 'src="script.bundle.js?v=' + version + '"'
-          target = 'src="script.js?v=75"'
-          count = html.count(target)
-          if count != 1:
-              raise SystemExit(f"Expected exactly one app script tag, found {count}")
-          html = html.replace(target, replacement)
+          matches = re.findall(r'src="script\\.js\\?v=[^"]+"', html)
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one versioned app script tag, found {len(matches)}")
+          html = html.replace(matches[0], replacement)
+          style_matches = re.findall(r'href="(style\\.css\\?v=[^"]+)"', html)
+          if len(style_matches) != 1:
+              raise SystemExit(f"Expected exactly one versioned stylesheet link, found {len(style_matches)}")
+          style_asset = style_matches[0]
           p.write_text(html)
-          # The native WebView must precache the bundle it actually loads.
+          # Precache the exact assets referenced by this native app build.
           sw = Path("www/sw.js")
           worker = sw.read_text()
           worker = re.sub(r'const C="[^"]+";', 'const C="gbc-android-' + version + '";', worker, count=1)
-          worker = re.sub(r'const PRECACHE=\[[^\]]*\];',
-              'const PRECACHE=["./","index.html","style.css?v=32","script.bundle.js?v=' + version + '","logo.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","splash.png","manifest.webmanifest"];',
-              worker, count=1)
-          if "script.bundle.js?v=" + version not in worker:
-              raise SystemExit("Service worker precache does not include the current app bundle")
+          precache = 'const PRECACHE=["./","index.html","' + style_asset + '","script.bundle.js?v=' + version + '","logo.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","splash.png","manifest.webmanifest"];'
+          worker, count = re.subn(r'const PRECACHE=\\[[^\\]]*\\];', lambda _: precache, worker, count=1)
+          if count != 1 or "script.bundle.js?v=" + version not in worker or style_asset not in worker:
+              raise SystemExit("Service worker precache does not include the current app bundle and stylesheet")
           sw.write_text(worker)
           PY
           npx esbuild www/script.js --bundle --format=esm --target=es2020 --outfile=www/script.bundle.js
