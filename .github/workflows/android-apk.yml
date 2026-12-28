@@ -125,22 +125,16 @@ jobs:
           mark.thumbnail((860, 860), Image.Resampling.LANCZOS)
           legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           legacy.convert("RGB").save("assets/icon.png", optimize=True)
-          # Android 12+ constrains the launch icon to a small masked area.
-          # Crop transparent margins tightly so the complete crest appears large.
-          splash_source = Image.open("assets/soil-icon.png").convert("RGBA")
-          bbox = splash_source.getchannel("A").getbbox()
-          if bbox is None:
-              raise SystemExit("splash.png has no visible pixels")
-          mark = splash_source.crop(bbox)
-          pad = max(8, int(max(mark.size) * 0.035))
-          square = Image.new("RGBA", (max(mark.width, mark.height) + 2*pad, max(mark.width, mark.height) + 2*pad), (0,0,0,0))
-          square.alpha_composite(mark, ((square.width-mark.width)//2, (square.height-mark.height)//2))
-          square.thumbnail((512, 512), Image.Resampling.LANCZOS)
-          splash_icon = Image.new("RGBA", (512, 512), (0,0,0,0))
-          splash_icon.alpha_composite(square, ((512-square.width)//2, (512-square.height)//2))
+          # Keep the original 512x512 icon canvas exactly as supplied.
+          # Its transparent background stays transparent; do not crop or zoom the crest.
+          splash_icon = Image.open("icon-512.png").convert("RGBA")
+          if splash_icon.size != (512, 512):
+              raise SystemExit(f"Expected original 512x512 app icon, got {splash_icon.size}")
+          if splash_icon.getchannel("A").getbbox() is None:
+              raise SystemExit("icon-512.png has no visible logo")
           splash_icon.save("assets/splash-screen-icon.png", optimize=True)
           splash_icon.save("assets/splash.png", optimize=True)
-          # Native Android 12 branding image: department + notice-board identity.
+                    # Native Android 12 branding image: department + notice-board identity.
           from PIL import ImageDraw, ImageFont
           branding = Image.new("RGBA", (1200, 260), (0,0,0,0))
           draw = ImageDraw.Draw(branding)
