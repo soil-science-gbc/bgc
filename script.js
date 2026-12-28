@@ -545,12 +545,17 @@ $("forgot").onclick=async()=>{const m=$("lf").querySelector(".msg"),em=$("lf").e
  if(!em){m.textContent="Type your email above first.";return}
  try{await sendPasswordResetEmail(auth,em);m.textContent="Password reset email sent (check Spam)."}catch(x){m.textContent=err(x),shake(m)}};
 $("resend").onclick=async()=>{try{await sendEmailVerification(auth.currentUser);toast("Verification email sent. Check inbox and Spam.")}catch(x){toast(err(x))}};
-async function detachPushToken(u){
+function detachPushToken(u){
  if(!u)return;
- try{const token=localStorage.getItem("gbc-native-push-token");if(token){const ref=doc(db,"pushTokens",u.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true});localStorage.removeItem("gbc-native-push-token")}}catch(e){console.warn("Push token cleanup failed",e)}
- await disableWebPush(u);
- try{if(nativePushPlugin)await nativePushPlugin.unregister()}catch(e){}
+ let token="";try{token=localStorage.getItem("gbc-native-push-token")||"";localStorage.removeItem("gbc-native-push-token")}catch(e){}
+ // Never delay a manual logout on a network request.
+ Promise.resolve().then(async()=>{
+  try{if(token){const ref=doc(db,"pushTokens",u.uid),snap=await offlineRequest(getDoc(ref),1800),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true})}}catch(e){}
+  try{await disableWebPush(u)}catch(e){}
+ });
+ try{if(nativePushPlugin)nativePushPlugin.unregister().catch(()=>{})}catch(e){}
 }
+
 $("logout").onclick=async()=>{await detachPushToken(me);await signOut(auth)};
 let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="",removeProfilePhoto=false;const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.nickname.value.trim(),f.gender.value,removeProfilePhoto?"__REMOVE_PHOTO__":(pendingProfilePhoto||prof?.photoData||""),!!f.showPhone.checked,!!f.waSame.checked,f.wa.value.trim(),f.facebookUrl.value.trim(),f.cardTheme.value])};function setStudentThemePicker(value){const chosen=/^theme-0[1-9]$/.test(value||"")?value:"theme-01";$("studentCardTheme").value=chosen;document.querySelectorAll("[data-card-theme-choice]").forEach(b=>{const active=b.dataset.cardThemeChoice===chosen;b.classList.toggle("active",active);b.setAttribute("aria-pressed",active?"true":"false")})} $("studentThemeOptions").addEventListener("click",e=>{const b=e.target.closest("[data-card-theme-choice]");if(!b)return;setStudentThemePicker(b.dataset.cardThemeChoice);syncProfileSave()});function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
 $("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
