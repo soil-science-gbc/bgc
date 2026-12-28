@@ -189,7 +189,7 @@ jobs:
           web_splash = Path("www/splash.png")
           if not web_splash.is_file() or web_splash.stat().st_size == 0:
               raise SystemExit("www/splash.png is missing or empty")
-          if web_splash.read_bytes() != Path("splash.png").read_bytes():
+          if web_splash.read_bytes() != Path("assets/soil-icon.png").read_bytes():
               raise SystemExit("www/splash.png does not match repository splash.png")
           if target.read_bytes() != source.read_bytes():
               raise SystemExit("Android drawable-nodpi/splash.png copy verification failed")
