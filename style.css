@@ -1523,3 +1523,33 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 #dir .student-card-meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:4px 0 2px;font-size:.78rem;font-weight:750;line-height:1.25;color:var(--text,#243247)}
 #dir .student-card-meta-top,#dir .student-card-meta-bottom{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #dir .student-card-meta i{font-style:normal;opacity:.55}
+
+
+/* Student directory card: readable metadata, nickname and gender marker. */
+#dir .student-card{align-items:center;gap:12px;min-width:0;overflow:hidden}
+#dir .student-card-info{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#dir .student-card-info h3{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;margin:0;color:var(--tx);font-size:1rem;line-height:1.25}
+#dir .student-card-info h3 .au{font:inherit;font-weight:800;color:inherit;text-align:left;text-decoration:none}
+#dir .student-name-gender{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;font-size:15px;font-weight:900;line-height:1;flex:0 0 19px}
+#dir .student-name-gender.male{background:#dbeafe;color:#1d4ed8}
+#dir .student-name-gender.female{background:#fce7f3;color:#be185d}
+#dir .student-card-nickname{font-size:.78rem;font-weight:650;color:var(--mu);line-height:1.2}
+#dir .student-card-meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:fit-content;max-width:100%;box-sizing:border-box;margin:5px 0 2px;padding:7px 10px;border-radius:10px;background:linear-gradient(115deg,#e8f1ff,#f1eaff);border:1px solid #cbd9f4;color:#17345f;font-size:.78rem;font-weight:800;line-height:1.35}
+#dir .student-card-meta-top,#dir .student-card-meta-bottom{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#dir .student-card-meta i{font-style:normal;color:#526b91;opacity:1}
+#dir .student-avatar-wrap{position:relative;width:54px;height:54px;flex:0 0 54px;border:0;padding:0;background:transparent;border-radius:50%;overflow:visible;display:block}
+#dir .student-photo-trigger{cursor:zoom-in}
+#dir .student-avatar{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--ln);box-shadow:0 3px 10px #0002}
+#dir .student-photo-view{position:absolute;inset:auto 0 0 auto;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#102b50;color:#fff;font-size:15px}
+#dir .student-gender-badge{position:absolute;right:-3px;top:-3px;width:20px;height:20px;border:2px solid var(--s);border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1;z-index:2}
+#dir .student-gender-badge.male{background:#dbeafe;color:#1d4ed8}
+#dir .student-gender-badge.female{background:#fce7f3;color:#be185d}
+#dir .student-avatar-placeholder{overflow:hidden;border:1px solid #b8c7dc;background:radial-gradient(circle at 50% 28%,#f8d8c2 0 18%,transparent 19%),linear-gradient(145deg,#dceaff,#a9c4e5 55%,#789bc7);box-shadow:inset 0 2px 8px #fff8,0 4px 12px #152d4b22}
+#dir .student-avatar-placeholder.female{background:radial-gradient(ellipse at 50% 32%,#5c3555 0 27%,transparent 28%),radial-gradient(circle at 50% 40%,#f3cdbb 0 20%,transparent 21%),linear-gradient(145deg,#f9e2f0,#d8b5d5 58%,#a88bb8)}
+#dir .student-avatar-placeholder .avatar-head{position:absolute;left:50%;top:13px;transform:translateX(-50%);width:19px;height:22px;border-radius:48% 48% 45% 45%;background:linear-gradient(110deg,#f4c9ae,#d99d7e);box-shadow:inset -3px 0 4px #9a5e4b33;z-index:1}
+#dir .student-avatar-placeholder.male .avatar-head:before{content:"";position:absolute;left:-1px;top:-4px;width:21px;height:9px;border-radius:12px 12px 4px 4px;background:linear-gradient(90deg,#302b2a,#51423d)}
+#dir .student-avatar-placeholder.female .avatar-head:before{content:"";position:absolute;left:-5px;top:-4px;width:29px;height:32px;border-radius:48% 48% 42% 42%;background:linear-gradient(90deg,#382b3b,#61455d);z-index:-1}
+#dir .student-avatar-placeholder .avatar-neck{position:absolute;left:50%;top:32px;transform:translateX(-50%);width:9px;height:9px;background:#d99d7e;z-index:1}
+#dir .student-avatar-placeholder .avatar-body{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:38px;height:29px;border-radius:48% 48% 0 0;background:linear-gradient(110deg,#244d78,#4777a6)}
+#dir .student-avatar-placeholder.female .avatar-body{background:linear-gradient(110deg,#744c83,#b17cae)}
+@media(max-width:520px){#dir .student-avatar-wrap{width:48px;height:48px;flex-basis:48px}#dir .student-card{gap:9px;padding:10px!important}#dir .student-card-meta{font-size:.75rem;padding:6px 8px}}
