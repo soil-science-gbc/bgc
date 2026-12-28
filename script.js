@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
-import {getMessaging,isSupported,getToken} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js";
+import {getMessaging,isSupported,getToken,deleteToken} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithCredential,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
@@ -336,7 +336,7 @@ async function setupWebPush(u,askPermission=false){
   let permission=Notification.permission;
   if(permission!=="granted"&&askPermission)permission=await Notification.requestPermission();
   if(permission!=="granted")return false;
-  const registration=await navigator.serviceWorker.register("firebase-messaging-sw.js");
+  const registration=await navigator.serviceWorker.register("firebase-messaging-sw.js",{scope:"/firebase-messaging-sw.js"});
   const token=await getToken(getMessaging(app),{vapidKey:WEB_PUSH_VAPID,serviceWorkerRegistration:registration});
   if(!token)return false;
   const ref=doc(db,"pushTokens",u.uid),old=await getDoc(ref),tokens=old.exists()&&Array.isArray(old.data().tokens)?old.data().tokens:[];
@@ -347,6 +347,17 @@ async function setupWebPush(u,askPermission=false){
  }catch(e){console.warn("Web Push setup failed",e);return false}
  finally{webPushBusy=false}
 }
+async function disableWebPush(u){
+ if(!u||!("serviceWorker" in navigator))return;
+ try{
+  const registration=await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js");
+  if(!registration)return;
+  const messaging=getMessaging(app),token=await getToken(messaging,{vapidKey:WEB_PUSH_VAPID,serviceWorkerRegistration:registration}).catch(()=>null);
+  if(token){const ref=doc(db,"pushTokens",u.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"mixed",updatedAt:serverTimestamp()},{merge:true})}
+  await deleteToken(messaging);
+ }catch(e){console.warn("Web Push disable failed",e)}
+}
+
 
 // auth state
 onAuthStateChanged(auth,async u=>{
@@ -355,7 +366,7 @@ onAuthStateChanged(auth,async u=>{
  me=u;
  if(u){
   setupNativePush(u);
-  if("Notification" in window&&Notification.permission==="granted")setupWebPush(u,false);
+  if("Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("gbc-web-push-enabled")==="1")setupWebPush(u,false);
   try{const pref=await getDoc(doc(db,"userSettings",u.uid));if(pref.exists()&&["bn","en"].includes(pref.data().language)){LG=pref.data().language;try{localStorage.setItem("bgc-lang",LG)}catch(e){}applyLang()}else await setDoc(doc(db,"userSettings",u.uid),{language:LG,updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Language preference sync failed",e)}
   // Admin membership is readable for the signed-in account even before email verification.
   try{adm=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){adm=false}
@@ -703,7 +714,7 @@ $("lgEN").onclick=()=>setLang("en");$("lgBN").onclick=()=>setLang("bn");
 function updateSettingsLabels(){const bn=LG==="bn";$("settingsTitle").textContent=bn?"সেটিংস":"Settings";$("themeLabel").textContent=bn?"থিম":"Appearance";$("themeHint").textContent=bn?"লাইট, ডার্ক অথবা ডিভাইসের থিম অনুসরণ করুন।":"Choose light, dark or follow your device.";$("lightText").textContent=bn?"লাইট":"Light";$("darkText").textContent=bn?"ডার্ক":"Dark";$("systemText").textContent=bn?"সিস্টেম":"System";$("languageLabel").textContent=bn?"ভাষা":"Language";$("textSizeLabel").textContent=bn?"লেখার আকার":"Text size";$("settingsFoot").textContent=bn?"আপনার পছন্দ এই ডিভাইসে সংরক্ষিত থাকবে।":"Your choices are saved on this device.";if($("apkLabel"))$("apkLabel").textContent=bn?"অ্যান্ড্রয়েড অ্যাপ":"Android App";if($("apkHint"))$("apkHint").textContent=bn?"নেটিভ Android অ্যাপ ডাউনলোড করুন।":"Download the native Android application.";if($("apkText"))$("apkText").textContent=bn?"Android অ্যাপ ডাউনলোড":"Download Android App";if($("settingsTabLabel"))$("settingsTabLabel").textContent=bn?"আরও":"More";$("settingsEN").classList.toggle("active",!bn);$("settingsBN").classList.toggle("active",bn)}
 $("settingsOpen").onclick=()=>{$("settings").showModal();updateSettingsLabels();updateNoticeAlertUI()};
 function updateNoticeAlertUI(){const on=localStorage.getItem("gbc-notice-alerts")==="1",permission=("Notification" in window)?Notification.permission:"unsupported";$("noticeAlertToggle").textContent=on?(LG==="bn"?"পুশ নোটিফিকেশন বন্ধ করুন":"Disable push notifications"):(LG==="bn"?"পুশ নোটিফিকেশন চালু করুন":"Enable push notifications");$("noticeAlertStatus").textContent=permission==="granted"?(LG==="bn"?"ওয়েবসাইট বন্ধ থাকলেও সমর্থিত ব্রাউজারে নোটিফিকেশন আসবে।":"Notifications can arrive even when the website is closed in supported browsers."):(permission==="denied"?(LG==="bn"?"ব্রাউজার সেটিংসে নোটিফিকেশন অনুমতি চালু করুন।":"Enable notifications in your browser settings."):(LG==="bn"?"চালু করলে নোটিফিকেশন অনুমতি চাইবে।":"Enable this to allow background notifications."))}
-$("noticeAlertToggle").onclick=async()=>{if(localStorage.getItem("gbc-notice-alerts")==="1"){localStorage.removeItem("gbc-notice-alerts");try{localStorage.removeItem("gbc-web-push-enabled")}catch(e){}updateNoticeAlertUI();return}if(!("Notification" in window)){toast(LG==="bn"?"এই ব্রাউজারে নোটিফিকেশন নেই":"Notifications are not supported in this browser");return}const p=await Notification.requestPermission();if(p==="granted"){localStorage.setItem("gbc-notice-alerts","1");const ok=await setupWebPush(me,true);toast(ok?(LG==="bn"?"ব্যাকগ্রাউন্ড পুশ নোটিফিকেশন চালু হয়েছে":"Background push notifications enabled"):(LG==="bn"?"অনুমতি হয়েছে, তবে Push সেটআপ সম্পন্ন হয়নি":"Permission granted, but push setup did not complete"))}else toast(LG==="bn"?"নোটিফিকেশন অনুমতি পাওয়া যায়নি":"Notification permission was not granted");updateNoticeAlertUI()};
+$("noticeAlertToggle").onclick=async()=>{if(localStorage.getItem("gbc-notice-alerts")==="1"){localStorage.removeItem("gbc-notice-alerts");try{localStorage.removeItem("gbc-web-push-enabled")}catch(e){}await disableWebPush(me);updateNoticeAlertUI();return}if(!("Notification" in window)){toast(LG==="bn"?"এই ব্রাউজারে নোটিফিকেশন নেই":"Notifications are not supported in this browser");return}const p=await Notification.requestPermission();if(p==="granted"){localStorage.setItem("gbc-notice-alerts","1");const ok=await setupWebPush(me,true);toast(ok?(LG==="bn"?"ব্যাকগ্রাউন্ড পুশ নোটিফিকেশন চালু হয়েছে":"Background push notifications enabled"):(LG==="bn"?"অনুমতি হয়েছে, তবে Push সেটআপ সম্পন্ন হয়নি":"Permission granted, but push setup did not complete"))}else toast(LG==="bn"?"নোটিফিকেশন অনুমতি পাওয়া যায়নি":"Notification permission was not granted");updateNoticeAlertUI()};
 function notifyNewNotices(items){if(!items.length||localStorage.getItem("gbc-notice-alerts")!=="1"||!("Notification" in window)||Notification.permission!=="granted")return;items.slice(0,3).forEach(p=>{const n=new Notification("GBC Soil Science — New Notice",{body:p.title,icon:"logo.jpg"});n.onclick=()=>{window.focus();location.hash="notice="+encodeURIComponent(p.id);n.close()}})}
 setInterval(()=>{if(navigator.onLine&&!document.hidden)loadPub()},120000);
 setInterval(()=>{if(adm&&ADMIN_VIEW==="posts"&&!document.hidden&&ALL.some(p=>(String(p.status||"").toLowerCase()==="pending"&&typeof p.publishAt==="number"&&p.publishAt<=Date.now())||(String(p.status||"").toLowerCase()==="published"&&typeof p.publishAt==="number"&&p.publishAt>Date.now())))loadAll()},30000);
