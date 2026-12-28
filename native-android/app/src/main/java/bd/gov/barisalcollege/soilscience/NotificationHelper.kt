@@ -72,6 +72,22 @@ object NotificationHelper {
         post(context, data["notification_id"] ?: commentId, builder)
     }
 
+    fun showGeneric(context: Context, data: Map<String, String>) {
+        createChannel(context)
+        val title = data["title"] ?: "Soil Science Update"
+        val body = data["body"] ?: "You have a new update."
+        val noticeId = data["notice_id"].orEmpty()
+        val pending = PendingIntent.getActivity(
+            context, (data["notification_id"] ?: noticeId).hashCode(),
+            openIntent(context, noticeId, null),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = base(context, title, body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pending)
+        post(context, data["notification_id"] ?: noticeId.ifBlank { title }, builder)
+    }
+
     fun replySent(context: Context, notificationId: String) {
         createChannel(context)
         val builder = base(context, "Reply sent!", "Your comment was sent successfully.")
