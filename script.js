@@ -338,7 +338,7 @@ function renderDirectory(){
  const q=$("studentSearch").value.trim().toLowerCase(),year=$("studentYearFilter").value;
  const rows=DIR_ROWS.filter(p=>(!q||[p.name,p.nickname,p.roll,p.session].join(" ").toLowerCase().includes(q))&&(!year||p.year===year));
  $("studentResultCount").textContent=LG==="bn"?rows.length+" / "+DIR_ROWS.length+" শিক্ষার্থী":rows.length+" / "+DIR_ROWS.length+" students";
- el.innerHTML=rows.length?'<div class="grid">'+rows.map(p=>studentDirectoryCard(p,!!(navigator.onLine&&(adm||(me&&me.emailVerified&&prof))))).join("")+'</div>':'<div class="empty-state"><span class="empty-state-icon">🔎</span><b>'+(LG==="bn"?"কোনো শিক্ষার্থী পাওয়া যায়নি":"No students found")+'</b><small>'+(LG==="bn"?"নাম, রোল বা বর্ষ পরিবর্তন করে আবার চেষ্টা করুন।":"Try changing the name, roll number or year filter.")+'</small><button class="btn" type="button" id="clearStudentFilters">'+(LG==="bn"?"ফিল্টার মুছুন":"Clear filters")+'</button></div>';
+ el.innerHTML=rows.length?'<div class="grid">'+rows.map(p=>studentDirectoryCard(p,!!(adm||(me&&me.emailVerified&&prof)))).join("")+'</div>':'<div class="empty-state"><span class="empty-state-icon">🔎</span><b>'+(LG==="bn"?"কোনো শিক্ষার্থী পাওয়া যায়নি":"No students found")+'</b><small>'+(LG==="bn"?"নাম, রোল বা বর্ষ পরিবর্তন করে আবার চেষ্টা করুন।":"Try changing the name, roll number or year filter.")+'</small><button class="btn" type="button" id="clearStudentFilters">'+(LG==="bn"?"ফিল্টার মুছুন":"Clear filters")+'</button></div>';
 }
 $("studentSearch").addEventListener("input",renderDirectory);$("studentYearFilter").addEventListener("change",renderDirectory);
 $("dir").addEventListener("click",e=>{if(e.target.closest("#clearStudentFilters")){$("studentSearch").value="";$("studentYearFilter").value="";renderDirectory()}});
@@ -382,8 +382,8 @@ async function openProfile(uid){
   $("pbody").innerHTML=photoHtml+'<h2>'+esc(a.name||"Student")+'</h2><div class="meta">Roll '+esc(a.roll||"—")+' · Soil Science · '+esc(a.year||"")+' · Session '+esc(a.session||"")+'</div><div class="student-profile-actions">'+fb+waBtn+phoneBtn+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(posts.length?posts.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+'</span> '+esc(x.title)+' · '+esc(fd(x))+'</div>').join(""):'<p class="meta">No published posts yet.</p>');
   $("prof").showModal();
  }catch(e){
-  if(!navigator.onLine){
-   const cached=(cacheGet("directory")||[]).find(x=>x.id===uid);
+  {
+   const cachedRows=cacheGet("directory")||[],cached=(await readDirectoryPhotos(cachedRows.map(x=>({...x})))).find(x=>x.id===uid);
    if(cached){
     const savedPosts=revivePosts(cacheGet("published")||[]).filter(x=>x.authorUid===uid).sort(byNew);
     $("pbody").innerHTML='<h2>'+esc(cached.name||"Student")+'</h2><div class="meta">Roll '+esc(cached.roll||"—")+' · Soil Science · '+esc(cached.year||"")+' · Session '+esc(cached.session||"")+'</div><h3 style="margin:14px 0 6px;font-size:1rem">Published posts</h3>'+(savedPosts.length?savedPosts.map(x=>'<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--ln)"><span class="tag '+esc(x.category)+'">'+esc(x.category)+'</span> '+esc(x.title)+' · '+esc(fd(x))+'</div>').join(""):'<p class="meta">No saved published posts.</p>');
@@ -454,15 +454,15 @@ async function disableWebPush(u){
 
 // auth state
 async function warmOfflineData(){
- if(!navigator.onLine)return;
  const years=["1st Year","2nd Year","3rd Year","4th Year","Masters"];
  const tasks=[
-  (async()=>{const snap=await getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES)));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>String(p.status||"").toLowerCase()==="published"&&publishTimeVisible(p.publishAt));cacheSet("published",storePosts(rows));})(),
-  (async()=>{const d=await getDoc(doc(db,"settings","announcement"));cacheSet("announcement",d.exists()?String(d.data().text||"").trim():"");})(),
-  ...years.map(async y=>{const d=await getDoc(doc(db,"routines",y));cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[]);})
+  (async()=>{const snap=await offlineRequest(getDocs(query(collection(db,"notices"),where("status","in",PUBLISHED_STATUSES))));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>String(p.status||"").toLowerCase()==="published"&&publishTimeVisible(p.publishAt));cacheSet("published",storePosts(rows));})(),
+  (async()=>{const d=await offlineRequest(getDoc(doc(db,"settings","announcement")));cacheSet("announcement",d.exists()?String(d.data().text||"").trim():"");})(),
+  ...years.map(async y=>{const d=await offlineRequest(getDoc(doc(db,"routines",y)));cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[]);})
  ];
  if(me&&me.emailVerified&&prof){
-  tasks.push((async()=>{const snap=await getDocs(collection(db,"publicProfiles"));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));cacheSet("directory",rows.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false})));})());
+  tasks.push((async()=>{const snap=await offlineRequest(getDocs(collection(db,"publicProfiles")));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));const safe=rows.map(({phone,showPhone,whatsappPhone,...p})=>({...p,showPhone:false}));cacheSet("directory",safe);await saveDirectoryPhotos(rows);})());
+  tasks.push((async()=>{cacheSet("user-profile-"+me.uid,prof)})());
  }
  await Promise.allSettled(tasks);
 }
