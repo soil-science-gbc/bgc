@@ -28,6 +28,36 @@ function clearPrivateOfflineCache(uid){
  if(!uid)return;
  try{localStorage.removeItem("bgc-cache-user-profile-"+uid);localStorage.removeItem("bgc-cache-admin-role-"+uid);localStorage.removeItem("bgc-cache-user-private-"+uid);localStorage.removeItem("bgc-cache-own-posts-"+uid);localStorage.removeItem("bgc-cache-notifications-"+uid);localStorage.removeItem("bgc-native-push-token")}catch(e){}
 }
+let offlineDbPromise=null;
+function offlineDb(){
+ if(!("indexedDB" in window))return Promise.reject(Error("IndexedDB unavailable"));
+ if(offlineDbPromise)return offlineDbPromise;
+ offlineDbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open("gbc-soil-offline-v1",1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("directoryPhotos"))db.createObjectStore("directoryPhotos",{keyPath:"id"})};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error("IndexedDB open failed"));
+ });
+ return offlineDbPromise;
+}
+async function saveDirectoryPhotos(rows){
+ try{const dbx=await offlineDb();await new Promise((resolve,reject)=>{
+  const tx=dbx.transaction("directoryPhotos","readwrite"),store=tx.objectStore("directoryPhotos");
+  for(const p of rows){if(p.photoData||p.photoURL||p.photoUrl)store.put({id:p.id,photoData:p.photoData||"",photoURL:p.photoURL||"",photoUrl:p.photoUrl||""})}
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error("Photo cache aborted"));
+ })}catch(e){console.warn("Student photo cache unavailable",e)}
+}
+async function readDirectoryPhotos(rows){
+ try{const dbx=await offlineDb();return await new Promise((resolve,reject)=>{
+  const tx=dbx.transaction("directoryPhotos","readonly"),store=tx.objectStore("directoryPhotos"),out=new Map();let left=rows.length;
+  if(!left){resolve(rows);return}
+  rows.forEach(p=>{const req=store.get(p.id);req.onsuccess=()=>{const photo=req.result;if(photo)Object.assign(p,photo);if(--left===0)resolve(rows)};req.onerror=()=>{if(--left===0)resolve(rows)}});
+  tx.onerror=()=>reject(tx.error);
+ })}catch(e){return rows}
+}
+async function clearDirectoryPhotos(){
+ try{const dbx=await offlineDb();await new Promise((resolve,reject)=>{const tx=dbx.transaction("directoryPhotos","readwrite");tx.objectStore("directoryPhotos").clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(e){}
+}
+
 
 function cropPhoto(file){
  return new Promise((resolve,reject)=>{
@@ -319,7 +349,7 @@ async function loadDir(){
  if(!permitted){DIR_ROWS=[];el.innerHTML='<div class="empty">'+ico("lock")+(me&&me.emailVerified?(LG==="bn"?"অ্যাডমিন অনুমোদনের পর শিক্ষার্থী তালিকা দেখা যাবে।":"The student list is visible after admin approval."):(LG==="bn"?"শিক্ষার্থী তালিকা দেখতে ভেরিফাইড ইমেইল দিয়ে লগইন করুন।":"Log in with a verified email to see all students."))+"</div>";return}
  const saved=cacheGet("directory");
  if(Array.isArray(saved)){
-  DIR_ROWS=saved;
+  DIR_ROWS=await readDirectoryPhotos(saved.map(p=>({...p})));
   renderDirectory();
   if(saved.length)el.insertAdjacentHTML("afterbegin",'<div class="offline-note">'+(LG==="bn"?"সেভ করা শিক্ষার্থী তালিকা":"Saved student directory")+'</div>');
  }else el.innerHTML='<div class="directory-skeleton"><i></i><i></i><i></i></div>';
@@ -329,7 +359,7 @@ async function loadDir(){
   const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
   // Public directory cache keeps public profile fields and photos, never phone numbers.
   const safe=rows.map(({phone,showPhone,whatsappPhone,...p})=>({...p,showPhone:false}));
-  cacheSet("directory",safe);DIR_ROWS=safe;renderDirectory();
+  cacheSet("directory",safe);await saveDirectoryPhotos(rows);DIR_ROWS=await readDirectoryPhotos(safe.map(p=>({...p})));renderDirectory();
   if(!rows.length)el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>'+(LG==="bn"?"এখনো কোনো শিক্ষার্থী নেই":"No students yet")+'</b><small>'+(LG==="bn"?"অ্যাডমিন অনুমোদন সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।":"Approved students will appear here.")+'</small></div>';
  }catch(e){
   if(ticket!==DIR_LOAD||PG!=="st")return;
