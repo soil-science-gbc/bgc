@@ -125,17 +125,33 @@ jobs:
           mark.thumbnail((860, 860), Image.Resampling.LANCZOS)
           legacy.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           legacy.convert("RGB").save("assets/icon.png", optimize=True)
-          # Android 12+ displays a centered launch icon; use a square,
-          # transparent canvas so the complete splash artwork stays centered.
+          # Android 12+ constrains the launch icon to a small masked area.
+          # Crop transparent margins tightly so the complete crest appears large.
           splash_source = Image.open("assets/soil-icon.png").convert("RGBA")
-          if splash_source.getchannel("A").getbbox() is None:
+          bbox = splash_source.getchannel("A").getbbox()
+          if bbox is None:
               raise SystemExit("splash.png has no visible pixels")
-          splash_mark = splash_source.copy()
-          splash_mark.thumbnail((2200, 2200), Image.Resampling.LANCZOS)
-          splash = Image.new("RGBA", (2732, 2732), (0, 0, 0, 0))
-          splash.alpha_composite(splash_mark, ((2732-splash_mark.width)//2, (2732-splash_mark.height)//2))
-          splash.save("assets/splash.png", optimize=True)
-          print("Prepared 2732x2732 Android splash artwork and branding image:", splash.size)
+          mark = splash_source.crop(bbox)
+          pad = max(8, int(max(mark.size) * 0.035))
+          square = Image.new("RGBA", (max(mark.width, mark.height) + 2*pad, max(mark.width, mark.height) + 2*pad), (0,0,0,0))
+          square.alpha_composite(mark, ((square.width-mark.width)//2, (square.height-mark.height)//2))
+          square.thumbnail((512, 512), Image.Resampling.LANCZOS)
+          splash_icon = Image.new("RGBA", (512, 512), (0,0,0,0))
+          splash_icon.alpha_composite(square, ((512-square.width)//2, (512-square.height)//2))
+          splash_icon.save("assets/splash-screen-icon.png", optimize=True)
+          splash_icon.save("assets/splash.png", optimize=True)
+          # Native Android 12 branding image: department + notice-board identity.
+          from PIL import ImageDraw, ImageFont
+          branding = Image.new("RGBA", (1200, 260), (0,0,0,0))
+          draw = ImageDraw.Draw(branding)
+          bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          regular_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+          title_font = ImageFont.truetype(bold_path, 48)
+          subtitle_font = ImageFont.truetype(regular_path, 36)
+          draw.text((600, 82), "SOIL SCIENCE DEPARTMENT  |  STUDENT NOTICE BOARD", font=title_font, fill="#fff2c8", anchor="mm", stroke_width=1, stroke_fill="#173d32")
+          draw.text((600, 170), "GOVERNMENT BARISHAL COLLEGE, BARISHAL", font=subtitle_font, fill="#ffffff", anchor="mm")
+          branding.save("assets/splash-branding.png", optimize=True)
+          print("Prepared tightly cropped native splash icon and department branding:", splash_icon.size, branding.size)
           PY
       - name: Generate Android project and native assets
         run: |
@@ -152,12 +168,13 @@ jobs:
           target = res / "drawable-nodpi" / "splash.png"
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_bytes(source.read_bytes())
-          # Use only the transparent 512px crest on the native launch screen.
-          # No text branding image or separate splash page is added.
+          # Use a tightly cropped transparent crest plus native system branding text.
           splash_icon = Path("assets/splash-screen-icon.png")
-          if not splash_icon.is_file():
-              raise SystemExit("Native splash icon is missing")
+          branding_image = Path("assets/splash-branding.png")
+          if not splash_icon.is_file() or not branding_image.is_file():
+              raise SystemExit("Native splash icon or branding image is missing")
           (res / "drawable-nodpi" / "splash_screen_icon.png").write_bytes(splash_icon.read_bytes())
+          (res / "drawable-nodpi" / "splash_branding.png").write_bytes(branding_image.read_bytes())
           base = res / "values" / "styles.xml"
           if not base.is_file():
               raise SystemExit("Generated Android styles.xml is missing")
@@ -176,6 +193,7 @@ jobs:
               "windowSplashScreenAnimatedIcon": "@drawable/splash_screen_icon",
               "windowSplashScreenIconBackgroundColor": "#294b70",
               "windowSplashScreenAnimationDuration": "0",
+              "android:windowSplashScreenBrandingImage": "@drawable/splash_branding",
               "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
           }
           for name, value in attrs.items():
