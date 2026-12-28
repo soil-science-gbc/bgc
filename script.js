@@ -1027,11 +1027,34 @@ installNativeBack();
 const RXT=[["like","thumb","Like"]];
 let notificationUnsub=null, notificationRows=[];
 async function dispatchPushNotification(notificationId){
- try{if(!me)return;const idToken=await me.getIdToken();await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/send",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({idToken,notificationId})})}catch(e){console.warn("Push dispatch failed",e)}
+ try{if(!me||!notificationId)return;const idToken=await me.getIdToken();await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/send",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({idToken,notificationId})})}catch(e){console.warn("Push dispatch failed",e)}
+}
+async function createAppNotification({recipientUid,type,noticeId="",noticeTitle="",text="",targetType="",targetId=""}){
+ if(!me||!recipientUid||recipientUid===me.uid)return null;
+ try{
+  const ref=doc(collection(db,"notifications"));
+  await setDoc(ref,{recipientUid,actorUid:me.uid,actorName:(prof&&prof.name)||me.displayName||me.email||"GBC Soil Science",noticeId:String(noticeId||""),noticeTitle:String(noticeTitle||"").slice(0,150),type,text:String(text||"").slice(0,500),targetType:String(targetType||""),targetId:String(targetId||""),createdAt:serverTimestamp(),read:false});
+  dispatchPushNotification(ref.id);return ref.id;
+ }catch(e){console.warn("Notification could not be saved",type,e);return null}
+}
+async function notifyAdmins(type,details={}){
+ if(!me)return;
+ try{const admins=await getDocs(collection(db,"admins"));await Promise.all(admins.docs.map(d=>createAppNotification({recipientUid:d.id,type,noticeId:details.noticeId||"",noticeTitle:details.noticeTitle||"",text:details.text||"",targetType:details.targetType||"",targetId:details.targetId||""})))}catch(e){console.warn("Admin notification dispatch failed",e)}
+}
+async function notifyStudent(uid,type,details={}){
+ return createAppNotification({recipientUid:uid,type,noticeId:details.noticeId||"",noticeTitle:details.noticeTitle||"",text:details.text||"",targetType:details.targetType||"student",targetId:details.targetId||uid});
+}
+async function notifyPublishedNotice(p){
+ if(!adm||!me||!p?.id)return;
+ try{
+  const snap=await getDocs(collection(db,"publicProfiles")),ids=snap.docs.map(d=>d.id).filter(uid=>uid!==me.uid);
+  for(let i=0;i<ids.length;i+=25)await Promise.all(ids.slice(i,i+25).map(uid=>createAppNotification({recipientUid:uid,type:"notice_published",noticeId:p.id,noticeTitle:p.title||"New notice",text:"A new notice has been published.",targetType:"notice",targetId:p.id})));
+ }catch(e){console.warn("Published notice notifications failed",e)}
 }
 async function writeNoticeNotification(p,type,detail){
  if(!me||!prof||!p||!p.authorUid||p.authorUid===me.uid)return;
- try{const saved=await addDoc(collection(db,"notifications"),{recipientUid:p.authorUid,actorUid:me.uid,actorName:prof.name||me.email||"Student",noticeId:p.id,noticeTitle:String(p.title||"Notice").slice(0,150),type,text:type==="like"?"liked your notice":String(detail.text||"commented on your notice").slice(0,500),createdAt:serverTimestamp(),read:false});dispatchPushNotification(saved.id)}catch(e){console.warn("Notification could not be saved",e)}
+ const words={like:"liked your post",comment:"commented on your post",save:"saved your post"};
+ return createAppNotification({recipientUid:p.authorUid,noticeId:p.id,noticeTitle:p.title||"Post",type,text:type==="comment"?String(detail?.text||words.comment):words[type]||"New activity",targetType:"post",targetId:p.id});
 }
 let notificationSelectMode=false,selectedNotificationIds=new Set(),notificationHoldTimer=null,suppressNotificationClickUntil=0;
 function notificationsEnabled(){return localStorage.getItem("gbc-inapp-notifications")!=="0"}
