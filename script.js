@@ -1080,7 +1080,7 @@ function resetNotificationSelection(){notificationSelectMode=false;selectedNotif
 function drawNotifications(){
  const box=$("notificationsList"),badge=$("notificationBadge"),toggle=$("notificationMasterToggle"),readAll=$("notificationsReadAll"),tools=$("notificationSelectTools"),count=$("notificationSelectedCount"),selectAll=$("notificationSelectAll"),del=$("notificationDeleteSelected"),cancel=$("notificationCancelSelect");if(!box||!badge)return;
  const enabled=notificationsEnabled(),unread=notificationRows.filter(n=>!n.read).length;
- badge.hidden=!enabled||!unread;badge.textContent=unread>9?"9+":String(unread);
+ badge.hidden=!enabled||!unread;badge.textContent=unread>9?"9+":String(unread);const menuBadge=$("menuNotificationBadge");if(menuBadge){menuBadge.hidden=!enabled||!unread;menuBadge.textContent=unread>9?"9+":String(unread)}
  if(toggle)toggle.textContent=enabled?(LG==="bn"?"সব নোটিফিকেশন বন্ধ করুন":"Turn off all notifications"):(LG==="bn"?"সব নোটিফিকেশন চালু করুন":"Turn on all notifications");
  if(readAll)readAll.hidden=!enabled||!unread;
  if(tools)tools.hidden=!enabled||!notificationSelectMode;
@@ -1088,23 +1088,41 @@ function drawNotifications(){
  if(selectAll)selectAll.textContent=selectedNotificationIds.size===notificationRows.length?(LG==="bn"?"সব বাতিল":"Deselect all"):(LG==="bn"?"সব সিলেক্ট":"Select all");
  if(del){del.disabled=!selectedNotificationIds.size;del.textContent=LG==="bn"?"ডিলিট ("+selectedNotificationIds.size+")":"Delete ("+selectedNotificationIds.size+")"}
  if(cancel)cancel.textContent=LG==="bn"?"বাতিল":"Cancel";
- box.innerHTML=!enabled?'<div class="empty">'+(LG==="bn"?"এই ডিভাইসে নোটিফিকেশন বন্ধ আছে। আপডেট দেখতে চালু করুন।":"Notifications are turned off on this device. Turn them on to view updates.")+'</div>':(notificationRows.length?notificationRows.map(n=>{const selected=selectedNotificationIds.has(n.id);return '<button class="notification-item'+(n.read?"":" unread")+(selected?" selected":"")+'" type="button" data-notification-id="'+esc(n.id)+'" data-notice-id="'+esc(n.noticeId||"")+'">'+(notificationSelectMode?'<span class="notification-select-mark">'+(selected?"✓":"")+'</span>':'')+'<span class="notification-icon">'+ico(n.type==="like"?"heart":"chat")+'</span><span class="notification-copy"><b>'+esc(notificationMessage(n))+'<small>'+esc(n.noticeTitle||"")+' · '+esc(n.createdAt&&n.createdAt.toDate?n.createdAt.toDate().toLocaleString():"Just now")+'</small></span>'+(n.read?"":'<i class="notification-dot"></i>')+'</button>'}).join(""):'<div class="empty">'+(LG==="bn"?"এখনো কোনো নোটিফিকেশন নেই।":"No notifications yet.")+'</div>');
+ box.innerHTML=!enabled?'<div class="empty">'+(LG==="bn"?"এই ডিভাইসে নোটিফিকেশন বন্ধ আছে। আপডেট দেখতে চালু করুন।":"Notifications are turned off on this device. Turn them on to view updates.")+'</div>':(notificationRows.length?notificationRows.map(n=>{const selected=selectedNotificationIds.has(n.id);return '<button class="notification-item'+(n.read?"":" unread")+(selected?" selected":"")+'" type="button" data-notification-id="'+esc(n.id)+'" data-notice-id="'+esc(n.noticeId||"")+'">'+(notificationSelectMode?'<span class="notification-select-mark">'+(selected?"✓":"")+'</span>':'')+'<span class="notification-icon">'+ico(n.type==="like"||n.type==="save"?"heart":n.type==="notice_published"?"news":n.type==="account_approved"||n.type==="account_rejected"||n.type==="student_registered"?"users":"bell")+'</span><span class="notification-copy"><b>'+esc(notificationMessage(n))+'<small>'+esc(n.noticeTitle||"")+' · '+esc(n.createdAt&&n.createdAt.toDate?n.createdAt.toDate().toLocaleString():"Just now")+'</small></span>'+(n.read?"":'<i class="notification-dot"></i>')+'</button>'}).join(""):'<div class="empty">'+(LG==="bn"?"এখনো কোনো নোটিফিকেশন নেই।":"No notifications yet.")+'</div>');
 }
-$("notificationMasterToggle").onclick=()=>{const turnOff=notificationsEnabled();localStorage.setItem("gbc-inapp-notifications",turnOff?"0":"1");if(turnOff)localStorage.removeItem("gbc-notice-alerts");drawNotifications();if(typeof updateNoticeAlertUI==="function")updateNoticeAlertUI()};
+$("notificationMasterToggle").onclick=()=>{const turnOff=notificationsEnabled();setNotificationsEnabled(!turnOff);if(turnOff)localStorage.removeItem("gbc-notice-alerts")};
 $("notificationsReadAll").onclick=async()=>{const unread=notificationRows.filter(n=>!n.read);await Promise.all(unread.map(n=>updateDoc(doc(db,"notifications",n.id),{read:true}).catch(()=>{})));notificationRows=notificationRows.map(n=>Object.assign({},n,{read:true}));drawNotifications()};
 $("notificationSelectAll").onclick=()=>{if(selectedNotificationIds.size===notificationRows.length)selectedNotificationIds.clear();else notificationRows.forEach(n=>selectedNotificationIds.add(n.id));drawNotifications()};
 $("notificationCancelSelect").onclick=()=>resetNotificationSelection();
 $("notificationDeleteSelected").onclick=async()=>{const ids=Array.from(selectedNotificationIds);if(!ids.length)return;if(!confirm(LG==="bn"?ids.length+"টি নোটিফিকেশন ডিলিট করবেন?":"Delete "+ids.length+" selected notifications?"))return;const btn=$("notificationDeleteSelected");btn.disabled=true;try{await Promise.all(ids.map(id=>deleteDoc(doc(db,"notifications",id))));notificationRows=notificationRows.filter(n=>!selectedNotificationIds.has(n.id));selectedNotificationIds.clear();notificationSelectMode=false;drawNotifications();toast(LG==="bn"?"নির্বাচিত নোটিফিকেশন ডিলিট হয়েছে":"Selected notifications deleted")}catch(e){toast(err(e));drawNotifications()}};
+function openNotificationFromPush(id){
+ const open=()=>{$("notificationsDialog")?.showModal();if(id){const el=document.querySelector('[data-notification-id="'+CSS.escape(id)+'"]');el?.click()}};
+ if(AUTH_READY)open();else setTimeout(open,1400);
+}
 function watchNotifications(){
- if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me||!prof)return;
+ if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me)return;
  notificationUnsub=onSnapshot(query(collection(db,"notifications"),where("recipientUid","==",me.uid)),snap=>{notificationRows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0)).slice(0,60);drawNotifications()},e=>console.warn("Notification listener",e));
 }
-$("notificationsOpen").onclick=()=>{if(!me||!prof){toast("Log in with your approved student account to view notifications.");return}$("notificationsDialog").showModal();drawNotifications()};
+$("notificationsOpen").onclick=()=>{if(!me){toast("Log in to view notifications.");return}$("notificationsDialog").showModal();drawNotifications()};
 $("notificationsList").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-notification-id]");if(!b)return;clearTimeout(notificationHoldTimer);notificationHoldTimer=setTimeout(()=>{notificationSelectMode=true;selectedNotificationIds.add(b.dataset.notificationId);suppressNotificationClickUntil=Date.now()+700;drawNotifications()},520)});
 $("notificationsList").addEventListener("pointerup",()=>clearTimeout(notificationHoldTimer));
 $("notificationsList").addEventListener("pointerleave",()=>clearTimeout(notificationHoldTimer));
 $("notificationsList").addEventListener("pointercancel",()=>clearTimeout(notificationHoldTimer));
-$("notificationsList").addEventListener("click",async e=>{const b=e.target.closest("[data-notification-id]");if(!b)return;if(Date.now()<suppressNotificationClickUntil){e.preventDefault();return}const n=notificationRows.find(x=>x.id===b.dataset.notificationId);if(!n)return;if(notificationSelectMode){if(selectedNotificationIds.has(n.id))selectedNotificationIds.delete(n.id);else selectedNotificationIds.add(n.id);drawNotifications();return}if(!n.read){try{await updateDoc(doc(db,"notifications",n.id),{read:true})}catch(e){}}$("notificationsDialog").close();if(n.noticeId){location.hash="#/notices";setTimeout(()=>{const p=PUB.find(x=>x.id===n.noticeId);if(p)openNotice(p.id)},180)}});
+$("notificationsList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-notification-id]");if(!b)return;
+ if(Date.now()<suppressNotificationClickUntil){e.preventDefault();return}
+ const n=notificationRows.find(x=>x.id===b.dataset.notificationId);if(!n)return;
+ if(notificationSelectMode){if(selectedNotificationIds.has(n.id))selectedNotificationIds.delete(n.id);else selectedNotificationIds.add(n.id);drawNotifications();return}
+ if(!n.read){try{await updateDoc(doc(db,"notifications",n.id),{read:true})}catch(e){}}
+ $("notificationsDialog").close();
+ if(n.type==="student_registered"||n.type==="post_pending"){
+  if(adm){$("ap").showModal();if(n.type==="student_registered")$("astu").click();else{$("aposts").click();setTimeout(()=>{const target=document.querySelector('[data-id="'+CSS.escape(n.targetId||n.noticeId||"")+'"]');target?.scrollIntoView({behavior:"smooth",block:"center"})},250)}}
+  return;
+ }
+ if(n.type==="account_approved"||n.type==="account_rejected"){if(n.type==="account_approved")$("prof").showModal();return}
+ if(n.type==="post_approved"||n.type==="post_rejected"){$("mine").showModal();loadMine();return}
+ if(n.noticeId){location.hash="#/notices";setTimeout(()=>{const p=PUB.find(x=>x.id===n.noticeId);if(p)openNotice(p.id)},180)}
+});
 
 function cmErr(m){const e=$("cmerr");if(e)e.textContent=m}
 async function loadX(p){const box=$("cm");if(!box)return;
