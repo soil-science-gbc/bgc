@@ -34,6 +34,16 @@ jobs:
           sed -i 's#https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js#firebase/firestore#g' www/script.js
           python - <<'PY'
           from pathlib import Path
+          p = Path("www/script.js")
+          s = p.read_text()
+          old = 'requestAnimationFrame(()=>requestAnimationFrame(()=>{try{SplashScreen.hide().catch(()=>{})}catch(e){}}));'
+          new = 'requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{try{SplashScreen.hide().catch(()=>{})}catch(e){}},350)));'
+          if s.count(old) != 1:
+              raise SystemExit("Could not locate the single native splash hide call")
+          p.write_text(s.replace(old, new, 1))
+          PY
+          python - <<'PY'
+          from pathlib import Path
           import os, re
           p = Path("www/index.html")
           html = p.read_text()
@@ -187,7 +197,6 @@ jobs:
           attrs = {
               "windowSplashScreenBackground": "#294b70",
               "windowSplashScreenAnimatedIcon": "@drawable/splash_screen_icon",
-              "windowSplashScreenBrandingImage": "@drawable/splash_branding",
               "windowSplashScreenIconBackgroundColor": "#294b70",
               "windowSplashScreenAnimationDuration": "0",
               "postSplashScreenTheme": "@style/AppTheme.NoActionBar",
