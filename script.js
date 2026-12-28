@@ -358,7 +358,7 @@ async function loadDir(){
   if(ticket!==DIR_LOAD||PG!=="st")return;
   const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||"")));
   // Public directory cache keeps public profile fields and photos, never phone numbers.
-  const safe=rows.map(({phone,showPhone,whatsappPhone,...p})=>({...p,showPhone:false}));
+  const safe=rows.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false}));
   cacheSet("directory",safe);await saveDirectoryPhotos(rows);DIR_ROWS=rows;renderDirectory();
   if(!rows.length)el.innerHTML='<div class="empty-state"><span class="empty-state-icon">👨‍🎓</span><b>'+(LG==="bn"?"এখনো কোনো শিক্ষার্থী নেই":"No students yet")+'</b><small>'+(LG==="bn"?"অ্যাডমিন অনুমোদন সম্পন্ন হলে শিক্ষার্থীদের তালিকা এখানে দেখা যাবে।":"Approved students will appear here.")+'</small></div>';
  }catch(e){
@@ -460,7 +460,7 @@ async function warmOfflineData(){
   ...years.map(async y=>{const d=await offlineRequest(getDoc(doc(db,"routines",y)));cacheSet("routine-"+y,d.exists()&&Array.isArray(d.data().rows)?d.data().rows:[]);})
  ];
  if(me&&me.emailVerified&&prof){
-  tasks.push((async()=>{const snap=await offlineRequest(getDocs(collection(db,"publicProfiles")));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));const safe=rows.map(({phone,showPhone,whatsappPhone,...p})=>({...p,showPhone:false}));cacheSet("directory",safe);await saveDirectoryPhotos(rows);})());
+  tasks.push((async()=>{const snap=await offlineRequest(getDocs(collection(db,"publicProfiles")));const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));const safe=rows.map(({phone,showPhone,whatsappPhone,photoData,photoURL,photoUrl,...p})=>({...p,showPhone:false}));cacheSet("directory",safe);await saveDirectoryPhotos(rows);})());
   tasks.push((async()=>{cacheSet("user-profile-"+me.uid,prof)})());
  }
  await Promise.allSettled(tasks);
