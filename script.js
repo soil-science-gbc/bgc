@@ -1066,7 +1066,7 @@ async function setNotificationsEnabled(enabled){
  drawNotifications();if(typeof updateNoticeAlertUI==="function")updateNoticeAlertUI();if(typeof updateSettingsLabels==="function")updateSettingsLabels();
 }
 async function disablePushNotifications(u){
- try{const token=localStorage.getItem("gbc-native-push-token");if(token){const ref=doc(db,"pushTokens",u.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true})}}catch(e){console.warn("Native push token removal failed",e)}
+ try{const token=localStorage.getItem("gbc-native-push-token");if(u&&token){const ref=doc(db,"pushTokens",u.uid),snap=await getDoc(ref),tokens=snap.exists()&&Array.isArray(snap.data().tokens)?snap.data().tokens:[];await setDoc(ref,{tokens:tokens.filter(x=>x!==token),platform:"android",updatedAt:serverTimestamp()},{merge:true})}}catch(e){console.warn("Native push token removal failed",e)}
  try{if(nativePushPlugin)await nativePushPlugin.unregister()}catch(e){}
  await disableWebPush(u);
 }
@@ -1095,8 +1095,8 @@ $("notificationSelectAll").onclick=()=>{if(selectedNotificationIds.size===notifi
 $("notificationCancelSelect").onclick=()=>resetNotificationSelection();
 $("notificationDeleteSelected").onclick=async()=>{const ids=Array.from(selectedNotificationIds);if(!ids.length)return;if(!confirm(LG==="bn"?ids.length+"টি নোটিফিকেশন ডিলিট করবেন?":"Delete "+ids.length+" selected notifications?"))return;const btn=$("notificationDeleteSelected");btn.disabled=true;try{await Promise.all(ids.map(id=>deleteDoc(doc(db,"notifications",id))));notificationRows=notificationRows.filter(n=>!selectedNotificationIds.has(n.id));selectedNotificationIds.clear();notificationSelectMode=false;drawNotifications();toast(LG==="bn"?"নির্বাচিত নোটিফিকেশন ডিলিট হয়েছে":"Selected notifications deleted")}catch(e){toast(err(e));drawNotifications()}};
 function openNotificationFromPush(id){
- const open=()=>{$("notificationsDialog")?.showModal();if(id){const el=document.querySelector('[data-notification-id="'+CSS.escape(id)+'"]');el?.click()}};
- if(AUTH_READY)open();else setTimeout(open,1400);
+ const open=()=>{$("notificationsDialog")?.showModal();if(id)setTimeout(()=>{const el=document.querySelector('[data-notification-id="'+CSS.escape(id)+'"]');el?.click()},700)};
+ if(AUTH_READY)open();else setTimeout(open,1600);
 }
 function watchNotifications(){
  if(notificationUnsub){notificationUnsub();notificationUnsub=null}notificationRows=[];drawNotifications();if(!me)return;
@@ -1206,3 +1206,10 @@ let pendingAdminPhoto="";$("adminPhotoFile").addEventListener("change",async e=>
 
 // Keep the mobile header minimal while scrolling: show only the hamburger menu.
 (()=>{const h=document.querySelector("header");if(!h)return;const sync=()=>h.classList.toggle("is-scrolled",window.scrollY>90);window.addEventListener("scroll",sync,{passive:true});sync()})();
+
+const pushOpenParams=new URLSearchParams(location.search);
+if(pushOpenParams.get("openNotifications")==="1"){
+ const pushedNotificationId=pushOpenParams.get("notificationId")||"";
+ history.replaceState(null,"",location.pathname+location.hash);
+ setTimeout(()=>openNotificationFromPush(pushedNotificationId),1600);
+}
