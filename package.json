@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
+    "@capacitor/app": "^7.0.2",
     "@capacitor/core": "^7.4.3",
     "@capacitor-firebase/authentication": "7.3.0",
     "@capacitor/splash-screen": "^7.0.2",
