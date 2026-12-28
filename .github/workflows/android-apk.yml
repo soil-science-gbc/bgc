@@ -158,8 +158,61 @@ jobs:
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
-          # Disable Android WebView's native right-edge scroll indicators;
-          # the website's own left-side scroll indicator remains unchanged.
+          # Disable Android WebView's native right-edge scroll indicators.
+          # Capacitor's generated MainActivity may not define onCreate at all,
+          # so add a safe override when absent and patch an existing one otherwise.
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = list(Path("android/app/src/main").rglob("MainActivity.java")) + list(Path("android/app/src/main").rglob("MainActivity.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one Capacitor MainActivity, found {len(candidates)}")
+          p = candidates[0]
+          s = p.read_text()
+          if p.suffix == ".java":
+              marker = "super.onCreate(savedInstanceState);"
+              code = """        if (getBridge() != null && getBridge().getWebView() != null) {
+                      getBridge().getWebView().setVerticalScrollBarEnabled(false);
+                      getBridge().getWebView().setHorizontalScrollBarEnabled(false);
+                      getBridge().getWebView().setScrollbarFadingEnabled(true);
+                  }"""
+              if "setVerticalScrollBarEnabled(false)" not in s:
+                  if marker in s:
+                      s = s.replace(marker, marker + "\\n" + code, 1)
+                  else:
+                      method = """    @Override
+              public void onCreate(android.os.Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+          """ + code + """
+              }
+          """
+                      pos = s.rfind("}")
+                      if pos < 0:
+                          raise SystemExit("MainActivity.java has no class closing brace")
+                      s = s[:pos] + method + s[pos:]
+          else:
+              marker = "super.onCreate(savedInstanceState)"
+              code = """        bridge?.webView?.apply {
+                      isVerticalScrollBarEnabled = false
+                      isHorizontalScrollBarEnabled = false
+                      isScrollbarFadingEnabled = true
+                  }"""
+              if "isVerticalScrollBarEnabled = false" not in s:
+                  if marker in s:
+                      s = s.replace(marker, marker + "\\n" + code, 1)
+                  else:
+                      method = """    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+                  super.onCreate(savedInstanceState)
+          """ + code + """
+              }
+          """
+                      pos = s.rfind("}")
+                      if pos < 0:
+                          raise SystemExit("MainActivity.kt has no class closing brace")
+                      s = s[:pos] + method + s[pos:]
+          p.write_text(s)
+          print("Disabled native Android WebView scrollbars:", p)
+          PY
           python - <<'PY'
           from pathlib import Path
           import re
