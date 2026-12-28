@@ -1475,3 +1475,20 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 .notification-hint{font-size:.82em;opacity:.7;margin:0 0 8px}
 .notification-item.selected{outline:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
 .notification-select-mark{flex:0 0 22px;width:22px;height:22px;border:2px solid var(--ac);border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--ac);margin-right:4px}
+
+
+/* Student profile contact actions and tap-to-expand photo. */
+#pbody .profile-photo-open{display:inline-flex;position:relative;padding:0;border:0;background:transparent;cursor:zoom-in;margin:4px 0 12px}
+#pbody .profile-photo-open .profile-large-avatar{margin:0;width:148px;height:148px;object-fit:cover;border-radius:20px}
+#pbody .profile-photo-open>span{position:absolute;right:7px;bottom:7px;padding:4px 9px;border-radius:20px;background:#101828cc;color:#fff;font-size:.72rem}
+#pbody .student-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#pbody .student-profile-actions .btn{min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#pbody .student-profile-actions .student-facebook-btn{background:#287bd8;color:#fff;border-color:#287bd8}
+#pbody .student-profile-actions .student-whatsapp-btn{background:#20a967;color:#fff;border-color:#20a967}
+@media(max-width:560px){
+ #dir .student-card{align-items:flex-start}
+ #dir .student-card-info{padding-top:3px}
+ #dir .student-card-meta{gap:6px;margin-bottom:10px}
+ #dir .student-detail-row{font-size:.8rem}
+ #dir .student-contact-actions{margin-top:5px}
+}
