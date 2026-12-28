@@ -170,10 +170,10 @@ jobs:
           s = p.read_text()
           if p.suffix == ".java":
               marker = "super.onCreate(savedInstanceState);"
-              addition = marker + "\\n        if (getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVerticalScrollBarEnabled(false);\\n            getBridge().getWebView().setHorizontalScrollBarEnabled(false);\\n            getBridge().getWebView().setScrollbarFadingEnabled(true);\\n        }"
+              addition = marker + "\n        if (getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVerticalScrollBarEnabled(false);\\n            getBridge().getWebView().setHorizontalScrollBarEnabled(false);\\n            getBridge().getWebView().setScrollbarFadingEnabled(true);\\n        }"
           else:
               marker = "super.onCreate(savedInstanceState)"
-              addition = marker + "\\n        bridge?.webView?.apply {\\n            isVerticalScrollBarEnabled = false\\n            isHorizontalScrollBarEnabled = false\\n            isScrollbarFadingEnabled = true\\n        }"
+              addition = marker + "\n        bridge?.webView?.apply {\\n            isVerticalScrollBarEnabled = false\\n            isHorizontalScrollBarEnabled = false\\n            isScrollbarFadingEnabled = true\\n        }"
           if "setVerticalScrollBarEnabled(false)" not in s and "isVerticalScrollBarEnabled = false" not in s:
               if marker not in s:
                   raise SystemExit("Could not find MainActivity onCreate marker")
