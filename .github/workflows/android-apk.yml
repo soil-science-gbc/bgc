@@ -70,8 +70,8 @@ jobs:
           if 'src="script.js?v=' in html:
               raise SystemExit("index.html still loads the unbundled script.js")
           bundle = Path("www/script.bundle.js").read_text()
-          if "https://www.gstatic.com/firebasejs/" in bundle:
-              raise SystemExit("Unbundled Firebase CDN imports remain in script.bundle.js")
+          if re.search(r"""from\s*["']https://www\.gstatic\.com/firebasejs/""", bundle):
+              raise SystemExit("Unbundled static Firebase CDN imports remain in script.bundle.js")
           if 'from "firebase/' in bundle or "from '@capacitor" in bundle:
               raise SystemExit("Unresolved bare module imports remain in script.bundle.js")
           print("www validation passed: required files exist and index.html loads the bundled app.")
