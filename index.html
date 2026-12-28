@@ -17,7 +17,7 @@
 <link rel="preload" as="image" href="splash.png" fetchpriority="high"><link rel="stylesheet" href="style.css?v=62">
 </head>
 <body class="no-polls">
-<div id="appSplash" aria-hidden="true"><img src="splash.png" alt="" fetchpriority="high" decoding="sync"><div class="app-splash-title">Soil Science student apps</div></div>
+<div id="appSplash" aria-hidden="true"><div class="app-splash-title"><span>বরিশাল সরকারি কলেজ</span><strong>Soil Science</strong><small>বিভাগের শিক্ষার্থীদের অ্যাপ</small></div></div>
 <script>
 (()=>{const splash=document.getElementById("appSplash");if(!splash)return;const cap=window.Capacitor;const native=!!(cap&&typeof cap.isNativePlatform==="function"&&cap.isNativePlatform());if(!native){splash.remove();return}document.documentElement.classList.add("native-splash-active");let finished=false;const finish=()=>{if(finished)return;finished=true;try{const p=cap&&cap.Plugins&&cap.Plugins.SplashScreen;if(p&&typeof p.hide==="function")p.hide()}catch(e){}splash.classList.add("is-hidden");document.documentElement.classList.remove("native-splash-active");window.setTimeout(()=>splash.remove(),180)};const ready=()=>window.setTimeout(finish,180);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ready,{once:true});else ready();window.setTimeout(finish,900)})();
 </script>
