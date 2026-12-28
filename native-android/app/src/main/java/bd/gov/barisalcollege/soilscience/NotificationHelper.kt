@@ -72,6 +72,14 @@ object NotificationHelper {
         post(context, data["notification_id"] ?: commentId, builder)
     }
 
+    fun replySent(context: Context, notificationId: String) {
+        createChannel(context)
+        val builder = base(context, "Reply sent!", "Your comment was sent successfully.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("Your comment was sent successfully."))
+            .setAutoCancel(true)
+        post(context, notificationId, builder)
+    }
+
     private fun base(context: Context, title: String, body: String) =
         NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_soil_leaf)
