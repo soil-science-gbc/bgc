@@ -141,11 +141,25 @@ object NotificationHelper {
         canvas.drawRect(14f, 14f, 786f, 346f, paint)
         canvas.drawRect(22f, 22f, 778f, 338f, paint)
         paint.style = Paint.Style.FILL
+        // Minimal leaf badge on the left of the banner.
+        paint.color = 0xFFD4AF37.toInt()
+        canvas.drawCircle(92f, 180f, 48f, paint)
+        paint.color = 0xFF0B2D6B.toInt()
+        canvas.drawCircle(92f, 180f, 43f, paint)
+        val leaf = Path().apply {
+            moveTo(112f, 151f); cubicTo(73f, 151f, 61f, 174f, 66f, 207f)
+            cubicTo(98f, 211f, 120f, 188f, 112f, 151f); close()
+        }
+        paint.color = Color.WHITE
+        canvas.drawPath(leaf, paint)
+        paint.color = 0xFF2E7D32.toInt(); paint.strokeWidth = 3f; paint.style = Paint.Style.STROKE
+        canvas.drawLine(70f, 203f, 105f, 163f, paint)
+        paint.style = Paint.Style.FILL
         paint.textAlign = Paint.Align.CENTER; paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
         paint.color = Color.WHITE; paint.textSize = 34f
-        canvas.drawText(title.uppercase().take(34), 400f, 174f, paint)
+        canvas.drawText(title.uppercase().take(34), 470f, 174f, paint)
         paint.color = 0xFFD4AF37.toInt(); paint.textSize = 20f
-        canvas.drawText(subtitle.uppercase().take(55), 400f, 220f, paint)
+        canvas.drawText(subtitle.uppercase().take(55), 470f, 220f, paint)
         return bitmap
     }
 }
