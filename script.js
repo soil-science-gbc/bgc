@@ -1,4 +1,3 @@
-import {SplashScreen} from "@capacitor/splash-screen";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithCredential,signOut,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,getDocs,query,where,onSnapshot,writeBatch,setDoc,addDoc,updateDoc,deleteDoc,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
@@ -794,8 +793,10 @@ let nativeSplashDismissed=false;
 const dismissNativeSplash=()=>{
  if(nativeSplashDismissed)return;
  nativeSplashDismissed=true;
- requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
-  try{SplashScreen.hide({fadeOutDuration:180}).catch(()=>{})}catch(e){}
+ // This package exists only in the bundled Android app. Do not resolve it on the website.
+ if(!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform()))return;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(async()=>{
+  try{const {SplashScreen}=await import("@capacitor/splash-screen");await SplashScreen.hide({fadeOutDuration:180})}catch(e){console.warn("Native splash hide failed",e)}
  },450)));
 };
 if(document.readyState==="complete")dismissNativeSplash();
