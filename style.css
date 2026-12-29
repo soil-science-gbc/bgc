@@ -1653,3 +1653,25 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
 
 /* Keep the hamburger on the right without moving it down: preserve the original top alignment. */
 @media(max-width:760px){header .burger{top:calc(env(safe-area-inset-top,0px) + 12px)!important;left:auto!important;right:14px!important;}}
+
+/* Definitive mobile hamburger placement: top-right on both website and native app. */
+@media(max-width:760px){
+ body.native-app header .burger,
+ body:not(.native-app) header .burger{
+  display:grid!important;
+  place-items:center!important;
+  position:fixed!important;
+  top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+  left:auto!important;
+  right:14px!important;
+  z-index:1005!important;
+  margin:0!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  min-height:42px!important;
+  padding:0!important;
+  border-radius:12px!important;
+  transform:none!important;
+ }
+}
