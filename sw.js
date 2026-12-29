@@ -1,5 +1,5 @@
 // GBC Soil Science service worker — app shell cache-first, live data network-first.
-const C="gbc-v103-menu80";
+const C="gbc-v103-profile-close81";
 const PRECACHE=["./","index.html","style.css?v=80","script.js?v=90","logo.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","splash.png","manifest.webmanifest"];
 const SHELL=/\/(?:index\.html|style\.css|script\.js|logo\.png|splash\.png|apple-touch-icon\.png|icon-(?:192|512|maskable-512)\.png|manifest\.webmanifest)$/;
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(PRECACHE)).then(()=>self.skipWaiting())));
