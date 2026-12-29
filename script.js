@@ -413,7 +413,11 @@ async function setupNativePush(u){
     try{const ref=doc(db,"pushTokens",me.uid),old=await getDoc(ref),tokens=old.exists()&&Array.isArray(old.data().tokens)?old.data().tokens:[];if(!tokens.includes(token.value))tokens.push(token.value);await setDoc(ref,{tokens:tokens.slice(-8),platform:"android",updatedAt:serverTimestamp()},{merge:true})}catch(e){console.warn("Push token save failed",e)}
    }));
    nativePushListeners.push(await Push.addListener("registrationError",e=>console.warn("FCM registration failed",e)));
-   nativePushListeners.push(await Push.addListener("pushNotificationReceived",notification=>{\n    const title=String(notification?.title||"").trim(),body=String(notification?.body||"").trim();\n    if(title||body)toast([title,body].filter(Boolean).join(": "));\n    if($("notificationsDialog")?.open)drawNotifications();\n   }));
+   nativePushListeners.push(await Push.addListener("pushNotificationReceived",notification=>{
+    const title=String(notification?.title||"").trim(),body=String(notification?.body||"").trim();
+    if(title||body)toast([title,body].filter(Boolean).join(": "));
+    if($("notificationsDialog")?.open)drawNotifications();
+   }));
    nativePushListeners.push(await Push.addListener("pushNotificationActionPerformed",event=>openNotificationFromPush(event?.notification?.data?.notificationId)));
   }
   await Push.register();
