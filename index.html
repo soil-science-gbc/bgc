@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(()=>{try{const k=localStorage.getItem("bgc-theme")||"system";const dark=k==="dark"||(k==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"black":"slate";document.documentElement.style.backgroundColor=dark?"#111923":"#f3f6fb"}catch(e){document.documentElement.dataset.theme="slate"}})();</script>
-<link rel="stylesheet" href="style.css?v=81">
+<link rel="stylesheet" href="style.css?v=82">
 </head>
 <body class="no-polls">
 <div class="vb pnd"><b>Waiting for admin approval.</b> Your email is verified. After the admin confirms your account, you can post and see the student list.</div>
@@ -130,7 +130,7 @@
 <button class="ct cp" id="cpnum" type="button"><i data-ic="copy"></i><span><b>Copy number</b><small>Tap to copy the WhatsApp number</small></span></button>
 </div></dialog>
 
-<dialog id="prof"><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button><div id="pbody"></div></dialog>
+<dialog id="prof"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><div id="pbody"></div></dialog>
 
 <dialog id="prd"><button class="btn x" data-close data-ic="x" aria-label="Close"></button><button class="btn page-back" type="button" data-page-back aria-label="Back">← <span data-back-label>Back</span></button>
 <h2>My profile</h2><div class="note">You can change your name, optional nickname and photo. Roll, phone, year and session are fixed after registration; contact an admin if any of these details need correction.</div>
@@ -191,6 +191,6 @@
 <dialog id="photoCropDialog" class="photo-crop-dialog"><div class="photo-crop-stage"><canvas id="photoCropCanvas" width="300" height="300" aria-label="Photo crop preview"></canvas><div class="photo-crop-grid" aria-hidden="true"></div><span class="crop-corner crop-tl"></span><span class="crop-corner crop-tr"></span><span class="crop-corner crop-bl"></span><span class="crop-corner crop-br"></span><span class="crop-handle crop-top"></span><span class="crop-handle crop-bottom"></span></div><div class="photo-crop-toolbar"><label for="photoCropZoom">Zoom</label><input id="photoCropZoom" type="range" min="1" max="3" step=".01" value="1"><span>Move photo · Drag crop edges/corners · Pinch or zoom</span></div><p class="msg" id="photoCropMsg"></p><div class="crop-actions"><button class="crop-text-btn" type="button" id="photoCropCancel">Cancel</button><button class="crop-rotate-btn" type="button" id="photoCropRotate" aria-label="Rotate photo">↻</button><button class="crop-text-btn crop-done-btn" type="button" id="photoCropApply">Done</button></div></dialog>
 <div id="toast" role="status"></div>
 
-<script type="module" src="script.js?v=92"></script>
+<script type="module" src="script.js?v=93"></script>
 </body>
 </html>
