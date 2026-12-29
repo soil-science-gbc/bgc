@@ -73,6 +73,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /deletedAccounts/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+    match /deletedEmails/{emailHash} {
+      allow get: if signedIn();
+      allow list, write: if false;
+    }
+
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow create: if signedIn() && request.auth.uid == uid
