@@ -340,7 +340,8 @@ function renderDirectory(){
  const q=$("studentSearch").value.trim().toLowerCase(),year=$("studentYearFilter").value;
  const rows=DIR_ROWS.filter(p=>(!q||[p.name,p.nickname,p.roll,p.session].join(" ").toLowerCase().includes(q))&&(!year||p.year===year));
  $("studentResultCount").textContent=LG==="bn"?rows.length+" / "+DIR_ROWS.length+" শিক্ষার্থী":rows.length+" / "+DIR_ROWS.length+" students";
- const markup=rows.length?'<div class="grid">'+rows.map(p=>studentDirectoryCard(p,!!(adm||(me&&me.emailVerified&&prof)))).join("")+'</div>':'<div class="empty-state"><span class="empty-state-icon">🔎</span><b>'+(LG==="bn"?"কোনো শিক্ষার্থী পাওয়া যায়নি":"No students found")+'</b><small>'+(LG==="bn"?"নাম, রোল বা বর্ষ পরিবর্তন করে আবার চেষ্টা করুন।":"Try changing the name, roll number or year filter.")+'</small><button class="btn" type="button" id="clearStudentFilters">'+(LG==="bn"?"ফিল্টার মুছুন":"Clear filters")+'</button></div>';\n if(el.innerHTML!==markup)el.innerHTML=markup;
+ const markup=rows.length?'<div class="grid">'+rows.map(p=>studentDirectoryCard(p,!!(adm||(me&&me.emailVerified&&prof)))).join("")+'</div>':'<div class="empty-state"><span class="empty-state-icon">🔎</span><b>'+(LG==="bn"?"কোনো শিক্ষার্থী পাওয়া যায়নি":"No students found")+'</b><small>'+(LG==="bn"?"নাম, রোল বা বর্ষ পরিবর্তন করে আবার চেষ্টা করুন।":"Try changing the name, roll number or year filter.")+'</small><button class="btn" type="button" id="clearStudentFilters">'+(LG==="bn"?"ফিল্টার মুছুন":"Clear filters")+'</button></div>';
+ if(el.innerHTML!==markup)el.innerHTML=markup;
 }
 $("studentSearch").addEventListener("input",renderDirectory);$("studentYearFilter").addEventListener("change",renderDirectory);
 $("dir").addEventListener("click",e=>{if(e.target.closest("#clearStudentFilters")){$("studentSearch").value="";$("studentYearFilter").value="";renderDirectory()}});
@@ -975,7 +976,8 @@ async function adminAnn(){const ticket=beginAdminView("announcement");let cur=""
 let ROUTINE_LOAD=0;
 function paintRoutine(el,R){
  const D=["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],today=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
- const markup=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">🗓️</span><b>এই বর্ষের রুটিন এখনো প্রকাশিত হয়নি</b><small>Admin রুটিন প্রকাশ করলে এখানে দেখা যাবে।</small></div>';\n if(el.innerHTML!==markup)el.innerHTML=markup;
+ const markup=R.length?D.filter(x=>R.some(r=>r.day==x)).map((x,i)=>'<div class="card rday'+(x==today?" today":"")+'" style="animation-delay:'+i*70+'ms"><div class="row"><h3>'+x+"</h3>"+(x==today?'<span class="chip new">Today</span>':"")+"</div>"+R.filter(r=>r.day==x).sort((a,b)=>String(a.time).localeCompare(String(b.time))).map(r=>'<div class="rrow"><span class="rt">'+esc(r.time)+"</span><span><b>"+esc(r.subject)+"</b><small>"+esc([r.teacher,r.room].filter(Boolean).join(" · "))+"</small></span></div>").join("")+"</div>").join(""):'<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">🗓️</span><b>এই বর্ষের রুটিন এখনো প্রকাশিত হয়নি</b><small>Admin রুটিন প্রকাশ করলে এখানে দেখা যাবে।</small></div>';
+ if(el.innerHTML!==markup)el.innerHTML=markup;
 }
 let ROUTINE_LAST_LOAD_AT=0;
 async function loadRoutine(force=false){
