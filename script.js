@@ -16,7 +16,7 @@ const app=initializeApp(cfg),auth=getAuth(app);
 let db;try{db=initializeFirestore(app,{localCache:memoryLocalCache()})}catch(e){console.warn("Memory Firestore cache unavailable; using standard Firestore cache.",e);db=getFirestore(app)}
 let googleRegUser=null;
 function setGoogleRegMode(u){googleRegUser=u;const f=$("rf"),pw=$("regPasswordFields");if(!f||!pw)return;pw.hidden=!!u;f.elements.e.readOnly=!!u;if(u){f.elements.e.value=u.email||"";f.elements.n.value=u.displayName||"";f.elements.p.required=false;f.elements.p2.required=false}else{f.elements.e.readOnly=false;f.elements.p.required=true;f.elements.p2.required=true}}
-const $=i=>document.getElementById(i),B=document.body;
+const $=i=>document.getElementById(i),B=document.body,NATIVE_CLASS=window.Capacitor?.isNativePlatform?.()?"native-app ":"";
 const cacheGet=k=>{try{return JSON.parse(localStorage.getItem("bgc-cache-"+k)||"null")}catch(e){return null}};
 const cacheSet=(k,v)=>{try{localStorage.setItem("bgc-cache-"+k,JSON.stringify(v))}catch(e){}};
 const OFFLINE_TIMEOUT_MS=6500;
@@ -481,7 +481,7 @@ onAuthStateChanged(auth,u=>{
  me=u;
  if(!u){
   prof=null;adm=false;AUTH_READY=true;
-  B.className=(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+  B.className=NATIVE_CLASS+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
   route();watchNotifications();return;
  }
  // Restore known identity and role immediately from this account's own cache.
@@ -490,7 +490,7 @@ onAuthStateChanged(auth,u=>{
  try{LG=localStorage.getItem("bgc-lang")==="bn"?"bn":"en"}catch(e){LG="en"}
  applyLang();
  AUTH_READY=true;
- B.className="a-in "+(u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+ B.className=NATIVE_CLASS+"a-in "+(u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
  route();watchNotifications();$("adminPhotoTools").hidden=!adm;refreshAdminPendingBadge();
  loadPolls();loadAnn();loadToday();refreshStudentCount();
  // Refresh server state in the background. A timeout/offline error never clears local identity.
@@ -514,7 +514,7 @@ onAuthStateChanged(auth,u=>{
    }catch(e){if(!isNetworkFailure(e))console.warn("Profile refresh failed",e)}
   }
   if(auth.currentUser?.uid!==u.uid)return;
-  B.className="a-in "+(u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
+  B.className=NATIVE_CLASS+"a-in "+(u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
   route();$("adminPhotoTools").hidden=!adm;refreshAdminPendingBadge();
   if(prof&& !["male","female"].includes(prof.gender)){const profileBtn=document.querySelector('[data-open="prd"]');if(profileBtn)profileBtn.click();}
   if(me&&me.emailVerified&&prof)warmOfflineData();
@@ -1070,11 +1070,11 @@ function route(){
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-document.querySelectorAll('a[href^="#/"]').forEach(a=>a.addEventListener("click",e=>{if(location.hash===a.getAttribute("href")){e.preventDefault();route()}}));
+document.querySelectorAll('a[href^="#/"]').forEach(a=>a.addEventListener("click",e=>{const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(location.hash!==target)history.pushState(null,"",target);route()}));
 addEventListener("hashchange",route);
 route();
-// Native Android: begin loading public Home notices immediately, without waiting for Firebase Auth state.
-if(window.Capacitor?.isNativePlatform?.()&&!PG)loadPub();
+// Native Android: render the first app frame immediately; never hold the launch splash for a network request.
+if(window.Capacitor?.isNativePlatform?.()){if(!PG)loadPub();dismissNativeSplash();}
 
 // Android hardware Back: close the current overlay first, then return through app pages.
 let nativeBackInstalled=false;
