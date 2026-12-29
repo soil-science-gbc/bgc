@@ -1073,6 +1073,8 @@ function route(){
 document.querySelectorAll('a[href^="#/"]').forEach(a=>a.addEventListener("click",e=>{if(location.hash===a.getAttribute("href")){e.preventDefault();route()}}));
 addEventListener("hashchange",route);
 route();
+// Native Android: begin loading public Home notices immediately, without waiting for Firebase Auth state.
+if(window.Capacitor?.isNativePlatform?.()&&!PG)loadPub();
 
 // Android hardware Back: close the current overlay first, then return through app pages.
 let nativeBackInstalled=false;
