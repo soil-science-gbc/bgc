@@ -1085,7 +1085,7 @@ function route(){
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();e.stopPropagation();if(location.hash!==target)history.pushState(null,"",target);route()},true);
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(location.hash!==target)history.pushState(null,"",target);if(a.closest("nav"))menu(false);route()});
 addEventListener("hashchange",route);
 route();
 // Keep the native Android launch splash visible until loadPub() completes its first render.
