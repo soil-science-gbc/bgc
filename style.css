@@ -1637,3 +1637,15 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
  }
  header nav.open{display:flex!important}
 }
+
+
+/* Final native/web menu sizing: compact control in the app; website keeps its requested lower-right position. */
+@media(max-width:760px){
+ header .burger{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;right:14px!important;left:auto!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;}
+ header .burger .ic{width:21px!important;height:21px!important;}
+ header .burger.open{transform:none!important;}
+ body.native-app header .burger{top:calc(env(safe-area-inset-top,0px) + 14px)!important;}
+ body:not(.native-app) header .burger{top:calc(env(safe-area-inset-top,0px) + 72px)!important;}
+ body.native-app header nav{top:calc(env(safe-area-inset-top,0px) + 64px)!important;}
+ body:not(.native-app) header nav{top:calc(env(safe-area-inset-top,0px) + 122px)!important;}
+}
