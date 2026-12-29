@@ -1649,3 +1649,7 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
  body.native-app header nav{top:calc(env(safe-area-inset-top,0px) + 64px)!important;}
  body:not(.native-app) header nav{top:calc(env(safe-area-inset-top,0px) + 122px)!important;}
 }
+
+
+/* Keep the hamburger on the right without moving it down: preserve the original top alignment. */
+@media(max-width:760px){header .burger{top:calc(env(safe-area-inset-top,0px) + 12px)!important;left:auto!important;right:14px!important;}}
