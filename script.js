@@ -29,7 +29,6 @@ function clearPrivateOfflineCache(uid){
  if(!uid)return;
  try{localStorage.removeItem("bgc-cache-user-profile-"+uid);localStorage.removeItem("bgc-cache-admin-role-"+uid);localStorage.removeItem("bgc-cache-user-private-"+uid);localStorage.removeItem("bgc-cache-own-posts-"+uid);localStorage.removeItem("bgc-cache-notifications-"+uid);localStorage.removeItem("bgc-native-push-token")}catch(e){}
 }
-async function deletedEmailKey(email){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(email||"").trim().toLowerCase()));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 let offlineDbPromise=null;
 function offlineDb(){
  if(!("indexedDB" in window))return Promise.reject(Error("IndexedDB unavailable"));
@@ -479,7 +478,7 @@ async function warmOfflineData(){
  await Promise.allSettled(tasks);
 }
 onAuthStateChanged(auth,async u=>{
- if(u){try{const byUid=await offlineRequest(getDoc(doc(db,"deletedAccounts",u.uid)),4000);let byEmail=null;if(u.email)byEmail=await offlineRequest(getDoc(doc(db,"deletedEmails",await deletedEmailKey(u.email))),4000);if(byUid.exists()||byEmail?.exists()){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}}catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
+ if(u){try{const idToken=await u.getIdToken(),response=await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/auth/check-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})}),check=await response.json().catch(()=>({}));if(response.ok&&check.ok&&check.blocked){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}}catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
 
  const previousUser=me;
  if(previousUser&&(!u||previousUser.uid!==u.uid)){
