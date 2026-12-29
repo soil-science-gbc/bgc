@@ -268,7 +268,8 @@ async function loadPub(){
   if(navigator.onLine)toast(err(e));else toast(L("off"));
  }
  if(ticket!==PUB_LOAD)return;
- fillSubj();render();renderPinnedHome();renderUpcoming();renderDashboard();stats();newBadge();openDeep()
+ fillSubj();render();renderPinnedHome();renderUpcoming();renderDashboard();stats();newBadge();openDeep();
+ if(!nativeHomeSplashReady){nativeHomeSplashReady=true;dismissNativeSplash()}
 }
 let DEEP=false;
 function openDeep(){if(DEEP)return;const m=location.hash.match(/^#notice=(.+)$/);if(!m)return;DEEP=true;const id=decodeURIComponent(m[1]);if(PUB.some(p=>p.id==id))openNotice(id);else toast("Notice not found or not published yet.")}
@@ -881,21 +882,19 @@ function summary(){const c=k=>ALL.filter(p=>String(p.status||"pending").trim().t
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{let s="";try{s=localStorage.getItem("bgc-theme")}catch(e){}if(s=="system"||s=="auto")setTheme("system")});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 addEventListener("offline",()=>{B.classList.add("offline");toast(L("off"));loadPub();loadPolls();loadAnn();if(PG=="rou")loadRoutine()});addEventListener("online",()=>{B.classList.remove("offline");toast(L("on"));loadPub();loadPolls();loadAnn();warmOfflineData();if(PG==="st")loadDir();if(PG==="rou")loadRoutine()});if(!navigator.onLine)B.classList.add("offline");
-// Keep the native launch screen visible until the WebView has completed its first full load.
+// Keep Android's native launch splash visible until the first Home screen data/render pass finishes.
 let nativeSplashDismissed=false;
+let nativeHomeSplashReady=false;
 const dismissNativeSplash=()=>{
  if(nativeSplashDismissed)return;
  nativeSplashDismissed=true;
- // This package exists only in the bundled Android app. Do not resolve it on the website.
  if(!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform()))return;
  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(async()=>{
-  try{const {SplashScreen}=await import("@capacitor/splash-screen");await SplashScreen.hide({fadeOutDuration:180})}catch(e){console.warn("Native splash hide failed",e)}
- },450)));
+  try{const {SplashScreen}=await import("@capacitor/splash-screen");await SplashScreen.hide({fadeOutDuration:220})}catch(e){console.warn("Native splash hide failed",e)}
+ },180)));
 };
-if(document.readyState==="complete")dismissNativeSplash();
-else window.addEventListener("load",dismissNativeSplash,{once:true});
-// Safety fallback: never leave the native splash stuck indefinitely.
-setTimeout(dismissNativeSplash,10000);
+// Safety fallback for an unexpected startup failure; normal dismissal is tied to Home rendering.
+setTimeout(dismissNativeSplash,20000);
 
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
  ls.addEventListener("pointermove",e=>{const c=e.target.closest(".card");if(!c||c.classList.contains("sk"))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(700px) rotateY("+x*6+"deg) rotateX("+(-y*6)+"deg) translateY(-3px)"});
