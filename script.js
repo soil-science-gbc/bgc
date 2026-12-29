@@ -29,6 +29,7 @@ function clearPrivateOfflineCache(uid){
  if(!uid)return;
  try{localStorage.removeItem("bgc-cache-user-profile-"+uid);localStorage.removeItem("bgc-cache-admin-role-"+uid);localStorage.removeItem("bgc-cache-user-private-"+uid);localStorage.removeItem("bgc-cache-own-posts-"+uid);localStorage.removeItem("bgc-cache-notifications-"+uid);localStorage.removeItem("bgc-native-push-token")}catch(e){}
 }
+async function deletedEmailKey(email){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(email||"").trim().toLowerCase()));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 let offlineDbPromise=null;
 function offlineDb(){
  if(!("indexedDB" in window))return Promise.reject(Error("IndexedDB unavailable"));
@@ -477,7 +478,9 @@ async function warmOfflineData(){
  }
  await Promise.allSettled(tasks);
 }
-onAuthStateChanged(auth,u=>{
+onAuthStateChanged(auth,async u=>{
+ if(u){try{const byUid=await offlineRequest(getDoc(doc(db,"deletedAccounts",u.uid)),4000);let byEmail=null;if(u.email)byEmail=await offlineRequest(getDoc(doc(db,"deletedEmails",await deletedEmailKey(u.email))),4000);if(byUid.exists()||byEmail?.exists()){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}}catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
+
  const previousUser=me;
  if(previousUser&&(!u||previousUser.uid!==u.uid)){
   // Account transition is handled locally first; network cleanup is best-effort only.
@@ -664,7 +667,7 @@ $("astu").onclick=async()=>{
   SU=users.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>(numericStudentRoll(x)??Number.MAX_SAFE_INTEGER)-(numericStudentRoll(y)??Number.MAX_SAFE_INTEGER)||String(x.name||"").localeCompare(String(y.name||"")));
   $("alist").innerHTML=rollAuditMarkup()+'<div class="card"><b>'+SU.filter(u=>!ok.has(u.id)).length+' waiting for approval</b><div class="acts"><button class="btn pri" data-act="approveallstudents">Approve all waiting students</button></div></div>'+SU.map(u=>{
    const approved=ok.has(u.id),isNew=notificationRows.some(n=>!n.read&&n.type==="student_registered"&&n.targetId===u.id);
-   return '<div class="card" data-student-id="'+esc(u.id)+'"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(approved?"Approved":"Pending")+'</span>'+(isNew?'<span class="tag new-item">NEW</span>':"")+'</div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(approved?'<button class="btn" data-act="unapprove" data-id="'+u.id+'">Remove from list</button>':'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button><button class="btn" data-act="deluser" data-id="'+u.id+'">Delete record</button>')+"</div></div>"
+   return '<div class="card" data-student-id="'+esc(u.id)+'"><div class="row"><h3>'+esc(u.name)+'</h3><span class="tag">'+(approved?"Approved":"Pending")+'</span>'+(isNew?'<span class="tag new-item">NEW</span>':"")+'</div><div class="meta">Roll '+esc(u.roll)+" · "+esc(u.year)+" · Session "+esc(u.session)+"<br>"+esc(u.email)+(u.phone?"<br>Phone: "+esc(u.phone):"")+'</div><div class="acts">'+(approved?"":'<button class="btn pri" data-act="approve-student" data-id="'+u.id+'">Approve</button>')+'<button class="btn" data-act="deluser" data-id="'+u.id+'">Delete account permanently</button>'+"</div></div>"
   }).join("")||'<div class="empty">No students.</div>';
  }catch(x){if(isCurrentAdminView("students",ticket))toast(err(x))}
 };
@@ -703,11 +706,8 @@ if(a=="approveallstudents"){const pending=SU.filter(u=>!APPROVED_STUDENTS.has(u.
  if(a=="ptoggle"){try{await updateDoc(doc(db,"polls",id),{open:b.dataset.o!="1"});await logAdminActivity(b.dataset.o=="1"?"Poll closed":"Poll reopened",id);adminPolls();loadPolls()}catch(x){toast(err(x))}return}
  if(a=="pdel"){if(!confirm("Delete this poll and all its votes?"))return;
   try{const v=await getDocs(collection(db,"polls",id,"votes"));await Promise.all(v.docs.map(x=>deleteDoc(x.ref)));await deleteDoc(doc(db,"polls",id));await logAdminActivity("Poll deleted",id);adminPolls();loadPolls()}catch(x){toast(err(x))}return}
- if(a=="approve-student"||a=="unapprove"){const u=SU.find(x=>x.id==id);if(!u)return;
-  try{const gender=u.gender||prompt("Enter gender for this account: male or female");if(a=="approve-student"&&!["male","female"].includes(gender)){toast("Choose male or female before approval.");return}if(a=="approve-student"){await setDoc(doc(db,"publicProfiles",id),{name:u.name,nickname:u.nickname||"",gender,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")});await notifyStudent(id,"account_approved",{text:"Your student account has been approved.",targetType:"student",targetId:id})}
-  else{if(!confirm("Remove this student from the public list?"))return;await deleteDoc(doc(db,"publicProfiles",id))}
-  await logAdminActivity(a=="approve-student"?"Student approved":"Student approval removed",u.name+" · "+u.roll);toast(a=="approve-student"?"Approved.":"Removed.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
- if(a=="deluser"){if(!confirm("Reject and delete this unverified student record? (Delete the login in Firebase → Authentication → Users too.)"))return;try{await notifyStudent(id,"account_rejected",{text:"Your student registration was not approved.",targetType:"student",targetId:id});await deleteDoc(doc(db,"users",id));toast("Record deleted.");refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
+ if(a=="approve-student"){const u=SU.find(x=>x.id==id);if(!u)return;try{const gender=u.gender||prompt("Enter gender for this account: male or female");if(!["male","female"].includes(gender)){toast("Choose male or female before approval.");return}await setDoc(doc(db,"publicProfiles",id),{name:u.name,nickname:u.nickname||"",gender,roll:u.roll,year:u.year,session:u.session,whatsappPhone:u.whatsappSame===false?"":(u.whatsappPhone||u.phone||"")});await notifyStudent(id,"account_approved",{text:"Your student account has been approved.",targetType:"student",targetId:id});await logAdminActivity("Student approved",u.name+" · "+u.roll);toast("Approved.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
+ if(a=="deluser"){const u=SU.find(x=>x.id==id);if(!u)return;if(!confirm("Permanently delete this student account, including its Firebase login? This cannot be undone."))return;try{const idToken=await me.getIdToken(true),response=await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/admin/delete-user",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,targetUid:id})}),result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.detail||result.error||"Account deletion failed.");clearPrivateOfflineCache(id);await logAdminActivity("Student account permanently deleted",u.name+" · "+u.roll);toast("Student account permanently deleted.");refreshStudentCount();refreshAdminPendingBadge();$("astu").click()}catch(x){toast(err(x))}return}
  if(!p)return;
  try{
   if(a=="approve"||a=="reject"){
@@ -904,7 +904,8 @@ const dismissNativeSplash=()=>{
   try{const {SplashScreen}=await import("@capacitor/splash-screen");await SplashScreen.hide({fadeOutDuration:220})}catch(e){console.warn("Native splash hide failed",e)}
  },180)));
 };
-// No timed auto-hide: keep the native splash visible until loadPub() renders the Home screen.
+const finishNativeSplashAfter=task=>{if(!window.Capacitor?.isNativePlatform?.()||nativeHomeSplashReady)return;Promise.resolve(task).catch(()=>{}).finally(()=>{if(!nativeHomeSplashReady){nativeHomeSplashReady=true;dismissNativeSplash()}})};
+// No timed auto-hide: keep the native splash visible until the first page has rendered.
 
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
  ls.addEventListener("pointermove",e=>{const c=e.target.closest(".card");if(!c||c.classList.contains("sk"))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(700px) rotateY("+x*6+"deg) rotateX("+(-y*6)+"deg) translateY(-3px)"});
@@ -1079,14 +1080,14 @@ function route(){
  const m={"#/students":"st","#/routine":"rou","#/notices":"not"};PG=m[hash]||"";
  B.classList.remove("pg","pg-st","pg-lib","pg-rou","pg-not");if(PG)B.classList.add("pg","pg-"+PG);
  document.querySelectorAll(".tabbar [data-tab]").forEach(el=>{const k=el.dataset.tab;el.classList.toggle("on",k===(PG==="st"?"students":PG==="not"?"notices":PG==="rou"?"routine":"home"))});
- if(PG==="st"){if(AUTH_READY)loadDir();else $("dir").innerHTML='<div class="empty">Checking login and loading students…</div>'}
+ if(PG==="st"){if(AUTH_READY)finishNativeSplashAfter(loadDir());else $("dir").innerHTML='<div class="empty">Checking login and loading students…</div>'}
  if(PG==="not"){cat="All";$("q").value="";$("sub").value="";fillSubj();render();if(AUTH_READY)loadPub();else $("list").innerHTML='<div class="empty">Loading notices…</div>'}
- if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}if(AUTH_READY)loadRoutine();else $("rl").innerHTML='<div class="empty" style="grid-column:1/-1">Loading class routine…</div>'}
+ if(PG==="rou"){const y=$("ry");if(prof&&prof.year&&!y.dataset.set){y.value=prof.year;y.dataset.set="1"}if(AUTH_READY)finishNativeSplashAfter(loadRoutine());else $("rl").innerHTML='<div class="empty" style="grid-column:1/-1">Loading class routine…</div>'}
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(location.hash!==target)history.pushState(null,"",target);if(a.closest("nav"))menu(false);route()});
-addEventListener("hashchange",route);
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"],.tabbar a[href="#top"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(a.closest("nav"))menu(false);if(target==="#top"){if(location.hash)location.hash="";else route();scrollTo(0,0)}else if(location.hash!==target)location.hash=target;else route()},true);
+addEventListener("hashchange",route);addEventListener("popstate",route);
 route();
 // Keep the native Android launch splash visible until loadPub() completes its first render.
 // Do not hide it here: eager hiding exposed a blank WebView while startup was still running.
