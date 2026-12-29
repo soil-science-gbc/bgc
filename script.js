@@ -893,8 +893,7 @@ const dismissNativeSplash=()=>{
   try{const {SplashScreen}=await import("@capacitor/splash-screen");await SplashScreen.hide({fadeOutDuration:220})}catch(e){console.warn("Native splash hide failed",e)}
  },180)));
 };
-// Safety fallback for an unexpected startup failure; normal dismissal is tied to Home rendering.
-setTimeout(dismissNativeSplash,20000);
+// No timed auto-hide: keep the native splash visible until loadPub() renders the Home screen.
 
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
  ls.addEventListener("pointermove",e=>{const c=e.target.closest(".card");if(!c||c.classList.contains("sk"))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform="perspective(700px) rotateY("+x*6+"deg) rotateX("+(-y*6)+"deg) translateY(-3px)"});
