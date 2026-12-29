@@ -1085,11 +1085,11 @@ function route(){
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-document.querySelectorAll('a[href^="#/"]').forEach(a=>a.addEventListener("click",e=>{const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(location.hash!==target)history.pushState(null,"",target);route()}));
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();e.stopPropagation();if(location.hash!==target)history.pushState(null,"",target);route()},true);
 addEventListener("hashchange",route);
 route();
-// Native Android: render the first app frame immediately; never hold the launch splash for a network request.
-if(window.Capacitor?.isNativePlatform?.()){if(!PG)loadPub();dismissNativeSplash();}
+// Keep the native Android launch splash visible until loadPub() completes its first render.
+// Do not hide it here: eager hiding exposed a blank WebView while startup was still running.
 
 // Android hardware Back: close the current overlay first, then return through app pages.
 let nativeBackInstalled=false;
