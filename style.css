@@ -1675,3 +1675,19 @@ body.pg-st #students .back{box-shadow:0 5px 18px rgba(20,35,60,.08)}
   transform:none!important;
  }
 }
+
+
+/* Anchor the mobile menu panel to the upper-right hamburger on both web and Android. */
+@media(max-width:760px){
+ body.native-app header nav,
+ body:not(.native-app) header nav{
+  position:fixed!important;
+  top:calc(env(safe-area-inset-top,0px) + 58px)!important;
+  left:auto!important;
+  right:14px!important;
+  width:min(320px,calc(100vw - 28px))!important;
+  max-width:calc(100vw - 28px)!important;
+  margin:0!important;
+  transform-origin:top right!important;
+ }
+}
