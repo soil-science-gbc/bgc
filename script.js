@@ -478,7 +478,7 @@ async function warmOfflineData(){
  await Promise.allSettled(tasks);
 }
 onAuthStateChanged(auth,async u=>{
- if(u){try{const idToken=await u.getIdToken(),response=await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/auth/check-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})}),check=await response.json().catch(()=>({}));if(response.ok&&check.ok&&check.blocked){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}}catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
+ if(u){try{const idToken=await u.getIdToken(),response=await offlineRequest(fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/auth/check-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})}),3500),check=await response.json().catch(()=>({}));if(response.ok&&check.ok&&check.blocked){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}}catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
 
  const previousUser=me;
  if(previousUser&&(!u||previousUser.uid!==u.uid)){
