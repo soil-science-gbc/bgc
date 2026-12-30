@@ -1109,25 +1109,8 @@ function route(){
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-// Android WebView touch recovery: allow the native click first; synthesize a
-// single fallback only when WebView fails to dispatch that click.
-let nativePendingTap=null,nativePendingTimer=0;
-const nativeTapSelector='button,a,[role="button"],.btn,.ct,.tabbar a,nav>a';
-document.addEventListener("pointerup",e=>{
- if(!window.Capacitor?.isNativePlatform?.()||e.pointerType!=="touch")return;
- const target=e.target?.closest?.(nativeTapSelector);
- if(!target||target.disabled||target.getAttribute("aria-disabled")==="true")return;
- const pending={target};nativePendingTap=pending;clearTimeout(nativePendingTimer);
- nativePendingTimer=setTimeout(()=>{
-  if(nativePendingTap!==pending)return;nativePendingTap=null;
-  if(target.isConnected&&!target.disabled&&target.getAttribute("aria-disabled")!=="true")target.click();
- },220);
-},true);
+// Use the WebView's native click event without synthetic touch interception.
 document.addEventListener("click",e=>{
- if(window.Capacitor?.isNativePlatform?.()&&e.isTrusted&&nativePendingTap&&
-    e.target?.closest?.(nativeTapSelector)===nativePendingTap.target){
-  clearTimeout(nativePendingTimer);nativePendingTap=null;
- }
  const a=e.target.closest('a[href^="#/"],.tabbar a[href="#top"]');if(!a)return;
  const target=a.getAttribute("href");if(!target)return;e.preventDefault();
  if(a.closest("nav"))menu(false);
