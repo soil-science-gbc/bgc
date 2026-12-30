@@ -210,6 +210,8 @@ setTheme(["light","dark","system"].includes(st)?st:"system");
 let HASPOLL=false,PG="",FS=1,DIP=null,LAST=0,DONE=new Set(),RX={},MYRX="",CM=[],REPLY=null,CURN=null,SEEN=[];try{DONE=new Set(JSON.parse(localStorage.getItem("bgc-done")||"[]"));SEEN=JSON.parse(localStorage.getItem("bgc-seen")||"[]")}catch(e){}try{FS=+localStorage.getItem("bgc-fs")||1;LAST=+localStorage.getItem("bgc-last")||0}catch(e){}
 let LG="en";try{LG=localStorage.getItem("bgc-lang")||"en"}catch(e){}
 let AUTH_READY=false,PUB_ERROR="",AUTH_EVENT_SEQ=0;let me=null,prof=null,adm=false,PUB=[],ALL=[],cat="All";
+let notificationUnsub=null, notificationRows=[];
+let notificationSelectMode=false,selectedNotificationIds=new Set(),notificationHoldTimer=null,suppressNotificationClickUntil=0;
 let RR=[],RY="1st Year",RD="Saturday";
 
 function extras(p){const L=[["Subject",p.subject],["Teacher",p.teacher],["Department",p.department],["Class",p.classYear],["Issued",p.issuedDate],["Deadline",p.deadline],["Time",p.examTime]].filter(x=>x[1]).map(x=>x[0]+": "+esc(x[1]));
@@ -1153,7 +1155,7 @@ installNativeBack();
 
 // ================= comments, reactions, views, today, lightbox =================
 const RXT=[["like","thumb","Like"]];
-let notificationUnsub=null, notificationRows=[];
+
 async function dispatchPushNotification(notificationId){
  try{if(!me||!notificationId)return;const idToken=await me.getIdToken();await fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/send",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({idToken,notificationId})})}catch(e){console.warn("Push dispatch failed",e)}
 }
@@ -1184,7 +1186,7 @@ async function writeNoticeNotification(p,type,detail){
  const words={like:"liked your post",comment:"commented on your post",save:"saved your post"};
  return createAppNotification({recipientUid:p.authorUid,noticeId:p.id,noticeTitle:p.title||"Post",type,text:type==="comment"?String(detail?.text||words.comment):words[type]||"New activity",targetType:type==="comment"?"comment":"post",targetId:type==="comment"?(detail?.id||p.id):p.id});
 }
-let notificationSelectMode=false,selectedNotificationIds=new Set(),notificationHoldTimer=null,suppressNotificationClickUntil=0;
+
 function notificationsEnabled(){try{return localStorage.getItem("gbc-notifications-enabled")!=="0"&&localStorage.getItem("gbc-inapp-notifications")!=="0"}catch(e){return true}}
 async function setNotificationsEnabled(enabled){
  const value=!!enabled;try{localStorage.setItem("gbc-notifications-enabled",value?"1":"0");localStorage.setItem("gbc-inapp-notifications",value?"1":"0")}catch(e){}
