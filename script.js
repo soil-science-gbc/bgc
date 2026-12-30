@@ -1077,6 +1077,8 @@ $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);
 // ---- pages: #/students  #/library  #/routine ----
 let lastPG="";
 function route(){
+ // Close the navigation drawer and its dimming backdrop whenever the active page changes.
+ if($("nav")?.classList.contains("open")||$("mbk")?.classList.contains("on")||$("bg")?.classList.contains("open"))menu(false);
  const hash=location.hash.split("?")[0],noticeMatch=hash.match(/^#notice=(.+)$/);
  if(noticeMatch){
   const nid=decodeURIComponent(noticeMatch[1]);PG="not";
