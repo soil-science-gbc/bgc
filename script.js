@@ -494,7 +494,7 @@ onAuthStateChanged(auth,async u=>{
  if(!u){
   prof=null;adm=false;AUTH_READY=true;
   B.className=NATIVE_CLASS+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
-  route();watchNotifications();return;
+  route();watchNotifications();dismissNativeSplash();return;
  }
  // Restore known identity and role immediately from this account's own cache.
  adm=cacheGet("admin-role-"+u.uid)===true;
@@ -503,7 +503,7 @@ onAuthStateChanged(auth,async u=>{
  applyLang();
  AUTH_READY=true;
  B.className=NATIVE_CLASS+"a-in "+(u.emailVerified?"a-ver ":"")+(prof?"a-apr ":"")+(adm?"a-adm ":"")+(PG?"pg pg-"+PG+" ":"")+(HASPOLL?"":"no-polls");
- route();watchNotifications();$("adminPhotoTools").hidden=!adm;refreshAdminPendingBadge();
+ route();watchNotifications();dismissNativeSplash();$("adminPhotoTools").hidden=!adm;refreshAdminPendingBadge();
  loadPolls();loadAnn();loadToday();refreshStudentCount();
  // Refresh server state in the background. A timeout/offline error never clears local identity.
  (async()=>{
@@ -904,6 +904,8 @@ const dismissNativeSplash=()=>{
  },180)));
 };
 const finishNativeSplashAfter=task=>{if(!window.Capacitor?.isNativePlatform?.()||nativeHomeSplashReady)return;Promise.resolve(task).catch(()=>{}).finally(()=>{if(!nativeHomeSplashReady){nativeHomeSplashReady=true;dismissNativeSplash()}})};
+// Safety net: never leave the native launch layer covering an interactive WebView.
+setTimeout(()=>{if(!nativeSplashDismissed){console.warn("Native splash watchdog released the launch screen.");dismissNativeSplash()}},5500);
 // No timed auto-hide: keep the native splash visible until the first page has rendered.
 
 if(!calm&&matchMedia("(hover:hover)").matches){const ls=$("list");
