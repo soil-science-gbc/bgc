@@ -209,7 +209,7 @@ setTheme(["light","dark","system"].includes(st)?st:"system");
 // state
 let HASPOLL=false,PG="",FS=1,DIP=null,LAST=0,DONE=new Set(),RX={},MYRX="",CM=[],REPLY=null,CURN=null,SEEN=[];try{DONE=new Set(JSON.parse(localStorage.getItem("bgc-done")||"[]"));SEEN=JSON.parse(localStorage.getItem("bgc-seen")||"[]")}catch(e){}try{FS=+localStorage.getItem("bgc-fs")||1;LAST=+localStorage.getItem("bgc-last")||0}catch(e){}
 let LG="en";try{LG=localStorage.getItem("bgc-lang")||"en"}catch(e){}
-let AUTH_READY=false,PUB_ERROR="";let me=null,prof=null,adm=false,PUB=[],ALL=[],cat="All";
+let AUTH_READY=false,PUB_ERROR="",AUTH_EVENT_SEQ=0;let me=null,prof=null,adm=false,PUB=[],ALL=[],cat="All";
 let RR=[],RY="1st Year",RD="Saturday";
 
 function extras(p){const L=[["Subject",p.subject],["Teacher",p.teacher],["Department",p.department],["Class",p.classYear],["Issued",p.issuedDate],["Deadline",p.deadline],["Time",p.examTime]].filter(x=>x[1]).map(x=>x[0]+": "+esc(x[1]));
@@ -478,7 +478,15 @@ async function warmOfflineData(){
  await Promise.allSettled(tasks);
 }
 onAuthStateChanged(auth,async u=>{
- if(u){try{const idToken=await u.getIdToken(),response=await offlineRequest(fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/auth/check-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})}),3500),check=await response.json().catch(()=>({}));if(response.ok&&check.ok&&check.blocked){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}}catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
+ const authRun=++AUTH_EVENT_SEQ;
+ if(u){try{
+  const idToken=await u.getIdToken(),response=await offlineRequest(fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/auth/check-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})}),3500);
+  if(authRun!==AUTH_EVENT_SEQ)return;
+  if(response.status===401){clearPrivateOfflineCache(u.uid);await signOut(auth);return}
+  const check=await response.json().catch(()=>({}));
+  if(response.ok&&check.ok&&check.blocked){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}
+ }catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
+ if(authRun!==AUTH_EVENT_SEQ)return;
 
  const previousUser=me;
  if(previousUser&&(!u||previousUser.uid!==u.uid)){
@@ -553,8 +561,9 @@ $("rf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=f.querySelector
  catch(x){m.textContent=err(x),shake(m)}};
 async function startGoogleAuth(from){const form=from==="reg"?$("rf"):$("lf"),m=form.querySelector(".msg");m.textContent="Connecting to Google…";try{let user;if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform()){const nativeAuth=await import("./native-auth.js");const nativeResult=await nativeAuth.signInWithGoogle();const idToken=nativeResult&&nativeResult.credential&&nativeResult.credential.idToken;if(!idToken)throw Error("Google did not return an ID token. Check Firebase Android SHA-1 setup.");const credential=GoogleAuthProvider.credential(idToken);user=(await signInWithCredential(auth,credential)).user}else{const provider=new GoogleAuthProvider();user=(await signInWithPopup(auth,provider)).user}const existing=await getDoc(doc(db,"users",user.uid));if(existing.exists()){$("login").close();$("reg").close();m.textContent="";return}setGoogleRegMode(user);$("rf").querySelector(".msg").textContent="Complete your student details to submit registration.";if(from==="login"){$("login").close();$("reg").showModal()}m.textContent=""}catch(x){if(x&&x.code==="SIGN_IN_CANCELED"){m.textContent="Google sign-in cancelled."}else{m.textContent=err(x);shake(m)}}}$("googleLogin").onclick=()=>startGoogleAuth("login");$("googleRegister").onclick=()=>startGoogleAuth("reg");
 document.querySelectorAll('[data-open="reg"]').forEach(b=>b.addEventListener("click",()=>setGoogleRegMode(null)));
-$("lf").onsubmit=async e=>{e.preventDefault();const f=e.target,m=f.querySelector(".msg");m.textContent="Logging in…";
- try{await signInWithEmailAndPassword(auth,f.elements.e.value.trim(),f.elements.p.value);f.reset();m.textContent="";$("login").close()}catch(x){m.textContent=err(x),shake(m)}};
+let loginSubmitting=false;
+$("lf").onsubmit=async e=>{e.preventDefault();if(loginSubmitting)return;loginSubmitting=true;const f=e.target,m=f.querySelector(".msg"),submit=f.querySelector('button[type="submit"],button:not([type])');if(submit)submit.disabled=true;m.textContent="Logging in…";
+ try{await signInWithEmailAndPassword(auth,f.elements.e.value.trim(),f.elements.p.value);f.reset();m.textContent="";if($("login").open)$("login").close()}catch(x){m.textContent=err(x);shake(m)}finally{loginSubmitting=false;if(submit)submit.disabled=false}};
 $("forgot").onclick=async()=>{const m=$("lf").querySelector(".msg"),em=$("lf").elements.e.value.trim();
  if(!em){m.textContent="Type your email above first.";return}
  try{await sendPasswordResetEmail(auth,em);m.textContent="Password reset email sent (check Spam)."}catch(x){m.textContent=err(x),shake(m)}};
@@ -810,7 +819,7 @@ document.addEventListener("click",e=>{
  if(o){menu(false);const k=o.dataset.open;
   if((k=="post"||k=="prd"||k=="mine")&&!prof){toast("Your profile could not be loaded. Log out, log in again, and make sure your email is verified.");return}
   if(k=="prd"){const f=$("mf").elements;$("showPhoneLabel").textContent=LG==="bn"?"স্টুডেন্ট ডিরেক্টরিতে আমার ফোন নম্বর দেখান":"Show my phone number in the student directory";$("showPhoneNote").textContent=LG==="bn"?"ঐচ্ছিক—ডিফল্টভাবে বন্ধ থাকবে। চালু করলে শুধু অনুমোদিত ও লগইন করা শিক্ষার্থীরা নম্বরটি দেখতে পাবে। চাইলে যেকোনো সময় বন্ধ করতে পারবেন।":"Optional. Off by default. If enabled, your number is visible only to approved, signed-in students. You can turn it off anytime.";pendingProfilePhoto="";removeProfilePhoto=false;$("profilePhotoFile").value="";$("profilePhotoPreview").src=prof.photoData||"";$("profilePhotoPreview").hidden=!prof.photoData;$("profilePhotoRemove").hidden=false;$("profilePhotoMsg").textContent="";f.n.value=prof.name;f.nickname.value=prof.nickname||"";setNicknameField("profile",!!prof.nickname);f.gender.value=prof.gender||"";f.facebookUrl.value=prof.facebookUrl||"";f.cardTheme.value=prof.cardTheme||"theme-01";setStudentThemePicker(f.cardTheme.value);f.r.value=prof.roll;f.y.value=prof.year;f.s.value=prof.session;f.ph.value="";f.showPhone.checked=!!prof.showPhone;f.waSame.checked=true;f.wa.value="";syncWhatsAppFields("profile");PROFILE_ORIGINAL="";PROFILE_DIRTY=false;getDoc(doc(db,"users",me.uid)).then(d=>{if(d.exists()){f.ph.value=d.data().phone||"";if(!f.gender.value&&["male","female"].includes(d.data().gender))f.gender.value=d.data().gender;f.waSame.checked=d.data().whatsappSame!==false;f.wa.value=d.data().whatsappPhone&&d.data().whatsappPhone!==d.data().phone?d.data().whatsappPhone:"";syncWhatsAppFields("profile");PROFILE_ORIGINAL=profileSnapshot();syncProfileSave();}}).catch(()=>{});PROFILE_ORIGINAL=profileSnapshot();$("profileSaveMsg").textContent="";$("profileSave").disabled=true;$("profileSave").textContent=LG==="bn"?"কোনো পরিবর্তন নেই":"No changes"}
-  if(k=="mine")loadMine();if(k=="reg"&&$("login").open)$("login").close();if(k==="reg"){const rf=$("rf");rf.elements.nickname.value="";setNicknameField("reg",false)}$(k).showModal()}
+  if(k=="mine")loadMine();if(k=="reg"&&$("login").open)$("login").close();if(k==="reg"){const rf=$("rf");rf.elements.nickname.value="";setNicknameField("reg",false)}if(!$(k).open)$(k).showModal()}
  if(e.target.closest("[data-notice-back]")){e.preventDefault();$("nd").close();location.hash="#/notices";return}
  const nt=e.target.closest("[data-notice-open]");if(nt){location.hash="notice="+encodeURIComponent(nt.dataset.noticeOpen);return}
  if(e.target.closest("[data-page-back]")){const d=e.target.closest("dialog");if(!d)return;
@@ -1089,20 +1098,24 @@ function route(){
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-// Android WebView touch recovery: replay one tap for interactive controls if the
-// WebView drops its synthesized click. Suppress only the matching trusted follow-up.
-let nativeFallbackTarget=null,nativeFallbackAt=0;
+// Android WebView touch recovery: allow the native click first; synthesize a
+// single fallback only when WebView fails to dispatch that click.
+let nativePendingTap=null,nativePendingTimer=0;
+const nativeTapSelector='button,a,[role="button"],.btn,.ct,.tabbar a,nav>a';
 document.addEventListener("pointerup",e=>{
  if(!window.Capacitor?.isNativePlatform?.()||e.pointerType!=="touch")return;
- const target=e.target?.closest?.('button,a,[role="button"],.btn,.ct,.tabbar a,nav>a');
+ const target=e.target?.closest?.(nativeTapSelector);
  if(!target||target.disabled||target.getAttribute("aria-disabled")==="true")return;
- nativeFallbackTarget=target;nativeFallbackAt=Date.now();e.preventDefault();
- target.click();
+ const pending={target};nativePendingTap=pending;clearTimeout(nativePendingTimer);
+ nativePendingTimer=setTimeout(()=>{
+  if(nativePendingTap!==pending)return;nativePendingTap=null;
+  if(target.isConnected&&!target.disabled&&target.getAttribute("aria-disabled")!=="true")target.click();
+ },220);
 },true);
 document.addEventListener("click",e=>{
- if(window.Capacitor?.isNativePlatform?.()&&e.isTrusted&&nativeFallbackTarget&&
-    Date.now()-nativeFallbackAt<700&&e.target?.closest?.('button,a,[role="button"],.btn,.ct,.tabbar a,nav>a')===nativeFallbackTarget){
-  e.preventDefault();e.stopImmediatePropagation();nativeFallbackTarget=null;return;
+ if(window.Capacitor?.isNativePlatform?.()&&e.isTrusted&&nativePendingTap&&
+    e.target?.closest?.(nativeTapSelector)===nativePendingTap.target){
+  clearTimeout(nativePendingTimer);nativePendingTap=null;
  }
  const a=e.target.closest('a[href^="#/"],.tabbar a[href="#top"]');if(!a)return;
  const target=a.getAttribute("href");if(!target)return;e.preventDefault();
