@@ -1089,7 +1089,23 @@ function route(){
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#/"],.tabbar a[href="#top"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(a.closest("nav"))menu(false);if(target==="#top"){if(location.hash)location.hash="";else route();scrollTo(0,0)}else if(location.hash!==target)location.hash=target;else route()},true);
+// Native Android touch fallback: route taps on the main page links from pointerup,
+ // even on WebView builds where the synthesized click is intermittently lost.
+let nativeNavPointerAt=0;
+document.addEventListener("pointerup",e=>{
+ if(!window.Capacitor?.isNativePlatform?.()||e.pointerType!=="touch")return;
+ const a=e.target?.closest?.('a[href^="#/"],.tabbar a[href="#top"]');
+ if(!a)return;
+ const target=a.getAttribute("href");if(!target)return;
+ nativeNavPointerAt=Date.now();e.preventDefault();
+ if(a.closest("nav"))menu(false);
+ if(target==="#top"){if(location.hash)location.hash="";else route();scrollTo(0,0)}
+ else if(location.hash!==target)location.hash=target;else route();
+},true);
+document.addEventListener("click",e=>{
+ if(window.Capacitor?.isNativePlatform?.()&&Date.now()-nativeNavPointerAt<700){e.preventDefault();e.stopImmediatePropagation();return}
+ const a=e.target.closest('a[href^="#/"],.tabbar a[href="#top"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(a.closest("nav"))menu(false);if(target==="#top"){if(location.hash)location.hash="";else route();scrollTo(0,0)}else if(location.hash!==target)location.hash=target;else route()
+},true);
 addEventListener("hashchange",route);addEventListener("popstate",route);
 route();
 // Keep the native Android launch splash visible until loadPub() completes its first render.
