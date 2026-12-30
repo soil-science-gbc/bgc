@@ -482,9 +482,9 @@ onAuthStateChanged(auth,async u=>{
  if(u){try{
   const idToken=await u.getIdToken(),response=await offlineRequest(fetch("https://bgc-push-api.saidur-r-saimoon.workers.dev/auth/check-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})}),3500);
   if(authRun!==AUTH_EVENT_SEQ)return;
-  if(response.status===401){clearPrivateOfflineCache(u.uid);await signOut(auth);return}
+  if(response.status===401){clearPrivateOfflineCache(u.uid);await signOutEverywhere();return}
   const check=await response.json().catch(()=>({}));
-  if(response.ok&&check.ok&&check.blocked){clearPrivateOfflineCache(u.uid);await signOut(auth);setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}
+  if(response.ok&&check.ok&&check.blocked){clearPrivateOfflineCache(u.uid);await signOutEverywhere();setTimeout(()=>toast("This account has been permanently deleted and cannot be used again."),250);return}
  }catch(e){if(!isNetworkFailure(e))console.warn("Deleted-account check failed",e)}}
  if(authRun!==AUTH_EVENT_SEQ)return;
 
@@ -579,7 +579,8 @@ function detachPushToken(u){
  try{if(nativePushPlugin)nativePushPlugin.unregister().catch(()=>{})}catch(e){}
 }
 
-async function logoutCurrentUser(){const u=me||auth.currentUser;if(u)detachPushToken(u);try{if(window.Capacitor?.isNativePlatform?.()){const nativeAuth=await import("./native-auth.js");await nativeAuth.signOutFromGoogle()}}catch(e){console.warn("Native auth sign-out failed",e)}await signOut(auth);$("settings")?.close();location.reload()}
+async function signOutEverywhere(){if(window.Capacitor?.isNativePlatform?.()){try{const nativeAuth=await import("./native-auth.js");await nativeAuth.signOutFromGoogle()}catch(e){console.warn("Native auth sign-out failed",e)}}await signOut(auth)}
+async function logoutCurrentUser(){const u=me||auth.currentUser;if(u)detachPushToken(u);await signOutEverywhere();$("settings")?.close();location.reload()}
 $("logout").onclick=logoutCurrentUser;
 let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="",removeProfilePhoto=false;const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.nickname.value.trim(),f.gender.value,removeProfilePhoto?"__REMOVE_PHOTO__":(pendingProfilePhoto||prof?.photoData||""),!!f.showPhone.checked,!!f.waSame.checked,f.wa.value.trim(),f.facebookUrl.value.trim(),f.cardTheme.value])};function setStudentThemePicker(value){const chosen=/^theme-0[1-9]$/.test(value||"")?value:"theme-01";$("studentCardTheme").value=chosen;document.querySelectorAll("[data-card-theme-choice]").forEach(b=>{const active=b.dataset.cardThemeChoice===chosen;b.classList.toggle("active",active);b.setAttribute("aria-pressed",active?"true":"false")})} $("studentThemeOptions").addEventListener("click",e=>{const b=e.target.closest("[data-card-theme-choice]");if(!b)return;setStudentThemePicker(b.dataset.cardThemeChoice);syncProfileSave()});function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
 $("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
