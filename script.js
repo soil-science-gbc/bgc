@@ -1089,22 +1089,26 @@ function route(){
  if(!PG&&AUTH_READY)loadPub();
  if(PG!==lastPG){lastPG=PG;scrollTo(0,0)}
 }
-// Native Android touch fallback: route taps on the main page links from pointerup,
- // even on WebView builds where the synthesized click is intermittently lost.
-let nativeNavPointerAt=0;
+// Android WebView touch recovery: replay one tap for interactive controls if the
+// WebView drops its synthesized click. Suppress only the matching trusted follow-up.
+let nativeFallbackTarget=null,nativeFallbackAt=0;
 document.addEventListener("pointerup",e=>{
  if(!window.Capacitor?.isNativePlatform?.()||e.pointerType!=="touch")return;
- const a=e.target?.closest?.('a[href^="#/"],.tabbar a[href="#top"]');
- if(!a)return;
- const target=a.getAttribute("href");if(!target)return;
- nativeNavPointerAt=Date.now();e.preventDefault();
+ const target=e.target?.closest?.('button,a,[role="button"],.btn,.ct,.tabbar a,nav>a');
+ if(!target||target.disabled||target.getAttribute("aria-disabled")==="true")return;
+ nativeFallbackTarget=target;nativeFallbackAt=Date.now();e.preventDefault();
+ target.click();
+},true);
+document.addEventListener("click",e=>{
+ if(window.Capacitor?.isNativePlatform?.()&&e.isTrusted&&nativeFallbackTarget&&
+    Date.now()-nativeFallbackAt<700&&e.target?.closest?.('button,a,[role="button"],.btn,.ct,.tabbar a,nav>a')===nativeFallbackTarget){
+  e.preventDefault();e.stopImmediatePropagation();nativeFallbackTarget=null;return;
+ }
+ const a=e.target.closest('a[href^="#/"],.tabbar a[href="#top"]');if(!a)return;
+ const target=a.getAttribute("href");if(!target)return;e.preventDefault();
  if(a.closest("nav"))menu(false);
  if(target==="#top"){if(location.hash)location.hash="";else route();scrollTo(0,0)}
  else if(location.hash!==target)location.hash=target;else route();
-},true);
-document.addEventListener("click",e=>{
- if(window.Capacitor?.isNativePlatform?.()&&Date.now()-nativeNavPointerAt<700){e.preventDefault();e.stopImmediatePropagation();return}
- const a=e.target.closest('a[href^="#/"],.tabbar a[href="#top"]');if(!a)return;const target=a.getAttribute("href");if(!target)return;e.preventDefault();if(a.closest("nav"))menu(false);if(target==="#top"){if(location.hash)location.hash="";else route();scrollTo(0,0)}else if(location.hash!==target)location.hash=target;else route()
 },true);
 addEventListener("hashchange",route);addEventListener("popstate",route);
 route();
