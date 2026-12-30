@@ -898,6 +898,8 @@ let nativeHomeSplashReady=false;
 const dismissNativeSplash=()=>{
  if(nativeSplashDismissed)return;
  nativeSplashDismissed=true;
+ document.documentElement.classList.remove("native-splash-active");
+ B.classList.remove("native-splash-active");
  if(!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform()))return;
  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(async()=>{
   try{const {SplashScreen}=await import("@capacitor/splash-screen");await SplashScreen.hide({fadeOutDuration:220})}catch(e){console.warn("Native splash hide failed",e)}
