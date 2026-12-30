@@ -579,7 +579,7 @@ function detachPushToken(u){
  try{if(nativePushPlugin)nativePushPlugin.unregister().catch(()=>{})}catch(e){}
 }
 
-async function logoutCurrentUser(){const u=me||auth.currentUser;if(u)detachPushToken(u);await signOut(auth);$("settings")?.close();location.reload()}
+async function logoutCurrentUser(){const u=me||auth.currentUser;if(u)detachPushToken(u);try{if(window.Capacitor?.isNativePlatform?.()){const nativeAuth=await import("./native-auth.js");await nativeAuth.signOutFromGoogle()}}catch(e){console.warn("Native auth sign-out failed",e)}await signOut(auth);$("settings")?.close();location.reload()}
 $("logout").onclick=logoutCurrentUser;
 let PROFILE_ORIGINAL="",PROFILE_DIRTY=false,pendingProfilePhoto="",removeProfilePhoto=false;const profileSnapshot=()=>{const f=$("mf").elements;return JSON.stringify([f.n.value.trim(),f.nickname.value.trim(),f.gender.value,removeProfilePhoto?"__REMOVE_PHOTO__":(pendingProfilePhoto||prof?.photoData||""),!!f.showPhone.checked,!!f.waSame.checked,f.wa.value.trim(),f.facebookUrl.value.trim(),f.cardTheme.value])};function setStudentThemePicker(value){const chosen=/^theme-0[1-9]$/.test(value||"")?value:"theme-01";$("studentCardTheme").value=chosen;document.querySelectorAll("[data-card-theme-choice]").forEach(b=>{const active=b.dataset.cardThemeChoice===chosen;b.classList.toggle("active",active);b.setAttribute("aria-pressed",active?"true":"false")})} $("studentThemeOptions").addEventListener("click",e=>{const b=e.target.closest("[data-card-theme-choice]");if(!b)return;setStudentThemePicker(b.dataset.cardThemeChoice);syncProfileSave()});function syncProfileSave(){PROFILE_DIRTY=!!PROFILE_ORIGINAL&&profileSnapshot()!==PROFILE_ORIGINAL;$("profileSave").disabled=!PROFILE_DIRTY;$("profileSave").textContent=PROFILE_DIRTY?(LG==="bn"?"পরিবর্তন সেভ করুন":"Save changes"):(LG==="bn"?"কোনো পরিবর্তন নেই":"No changes")}
 $("mf").addEventListener("input",syncProfileSave);$("mf").addEventListener("change",syncProfileSave);
@@ -793,7 +793,7 @@ $("acsv").onclick=async()=>{try{const [s,p]=await Promise.all([getDocs(collectio
 // ui
 $("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;[].forEach.call($("chips").children,c=>c.classList.toggle("on",c==b));render()};
 let qT=0;$("q").oninput=()=>{clearTimeout(qT);qT=setTimeout(render,180)};$("sub").onchange=render;
-function menu(o){const n=$("nav");n.classList.toggle("open",o);$("mbk").classList.toggle("on",o);$("bg").classList.toggle("open",o);$("bg").innerHTML=(o?ico("x"):ico("menu"))+'<span id="menuNotificationBadge" class="nav-badge" hidden></span>';if(adm)refreshAdminPendingBadge();else if(typeof drawNotifications==="function")drawNotifications();
+function menu(o){if(document.body.classList.contains("pg-not"))o=false;const n=$("nav"),backdrop=$("mbk");n.classList.toggle("open",!!o);backdrop.classList.toggle("on",!!o);backdrop.style.display=o?"block":"none";backdrop.style.pointerEvents=o?"auto":"none";backdrop.setAttribute("aria-hidden",o?"false":"true");$("bg").classList.toggle("open",!!o);$("bg").innerHTML=(o?ico("x"):ico("menu"))+'<span id="menuNotificationBadge" class="nav-badge" hidden></span>';if(adm)refreshAdminPendingBadge();else if(typeof drawNotifications==="function")drawNotifications();
  if(o)[].forEach.call(n.children,(c,i)=>c.style.setProperty("--i",i))}
 $("bg").onclick=()=>menu(!$("nav").classList.contains("open"));
 $("mbk").onclick=()=>menu(false);
@@ -1085,8 +1085,8 @@ $("fsm").onclick=()=>setFS(FS-.1);$("fsp").onclick=()=>setFS(FS+.1);setFS(FS);
 // ---- pages: #/students  #/library  #/routine ----
 let lastPG="";
 function route(){
- // Close the navigation drawer and its dimming backdrop whenever the active page changes.
- if($("nav")?.classList.contains("open")||$("mbk")?.classList.contains("on")||$("bg")?.classList.contains("open"))menu(false);
+ // Always clear the drawer and backdrop before switching page layouts, especially the standalone Notices view.
+ menu(false);
  const hash=location.hash.split("?")[0],noticeMatch=hash.match(/^#notice=(.+)$/);
  if(noticeMatch){
   const nid=decodeURIComponent(noticeMatch[1]);PG="not";
